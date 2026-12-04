@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<link rel="preconnect" href="https://telegram.org" crossorigin>
+<link rel="preload" as="image" href="/miniapp/assets/banners/home-telegram-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">
+<link rel="preload" as="image" href="/miniapp/assets/banners/home-number-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">
+
+<title>ولترا پرمیوم 💎 | veltra premium</title>
+<meta property="og:title" content="ولترا پرمیوم 💎 | veltra premium">
+<meta property="og:site_name" content="ولترا پرمیوم 💎 | veltra premium">
+<meta property="og:description" content="Premium digital services in one secure experience.">
+<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.4d91a0124dd4c5b729db.js" fetchpriority="high">
+
+<script>
+/*
+ * ولترا پرمیوم 💎 | veltra premium early Telegram bridge.
+ * The first render never waits for telegram.org or another remote script.
+ * We use Telegram's documented native bridge events and load the official
+ * WebApp SDK only after the document load event has already fired.
+ */
+(()=>{'use strict';
+  const readParams=raw=>{try{return new URLSearchParams(String(raw||'').replace(/^#/,'').replace(/^\?/,''))}catch(_){return new URLSearchParams()}};
+  const hashParams=readParams(location.hash),queryParams=readParams(location.search);
+  const launchData=hashParams.get('tgWebAppData')||queryParams.get('tgWebAppData')||'';
+  let readySent=false,readyRetries=0,readyRetryTimer=null;
+  const dispatch=(name)=>{try{window.dispatchEvent(new Event(name))}catch(_){}};
+  const postEvent=(eventType,eventData)=>{
+    const payload=eventData===undefined?'':JSON.stringify(eventData);
+    try{
+      const proxy=window.TelegramWebviewProxy;
+      if(proxy&&typeof proxy.postEvent==='function'){
+        proxy.postEvent(String(eventType),payload);
+        return true;
+      }
+    }catch(_){}
+    try{
+      if(window.external&&typeof window.external.notify==='function'){
+        window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));
+        return true;
+      }
+    }catch(_){}
+    try{
+      const handlers=window.webkit&&window.webkit.messageHandlers;
+      const handler=handlers&&(handlers.performAction||handlers.telegramWebviewProxy);
+      if(handler&&typeof handler.postMessage==='function'){
+        handler.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});
+        return true;
+      }
+    }catch(_){}
+    try{
+      if(window.parent&&window.parent!==window){
+        // Telegram Web clients receive Mini App events through the parent frame.
+        window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),'*');
+        return true;
+      }
+    }catch(_){}
+    return false;
+  };
+  const signalReady=()=>{
+    if(readySent)return true;
+    try{
+      const nativeApp=window.Telegram&&window.Telegram.WebApp;
+      if(nativeApp&&typeof nativeApp.ready==='function'){
+        nativeApp.ready();readySent=true;
+        if(readyRetryTimer)clearTimeout(readyRetryTimer);
+        return true;
+      }
+    }catch(_){}
+    if(postEvent('web_app_ready')){
+      readySent=true;
+      if(readyRetryTimer)clearTimeout(readyRetryTimer);
+      return true;
+    }
+    // Some Telegram WebViews expose their bridge slightly after DOM parsing.
+    // Retry only the idempotent ready signal for a short bounded period.
+    if(readyRetries<30&&!readyRetryTimer){
+      readyRetries++;
+      readyRetryTimer=setTimeout(()=>{readyRetryTimer=null;signalReady()},100);
+    }
+    return false;
+  };
+  const expand=()=>{
+    try{
+      const nativeApp=window.Telegram&&window.Telegram.WebApp;
+      if(nativeApp&&typeof nativeApp.expand==='function'){nativeApp.expand();return true;}
+    }catch(_){}
+    return postEvent('web_app_expand');
+  };
+  let fullscreenRequested=false;
+  const enterPreferredFullscreen=()=>{
+    try{
+      const nativeApp=window.Telegram&&window.Telegram.WebApp;
+      if(nativeApp&&typeof nativeApp.requestFullscreen==='function'&&
+         (!nativeApp.isVersionAtLeast||nativeApp.isVersionAtLeast('8.0'))){
+        if(nativeApp.isFullscreen===true)return true;
+        if(fullscreenRequested)return true;
+        fullscreenRequested=true;
+        nativeApp.requestFullscreen();
+        return true;
+      }
+    }catch(_){fullscreenRequested=false;}
+    return expand();
+  };
+  window.__SEYED_MINIAPP_TMA={
+    getInitData:()=>{try{return (window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData)||launchData||''}catch(_){return launchData||''}},
+    postEvent,ready:signalReady,expand,
+    sdk:()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}}
+  };
+  const onDomReady=()=>{
+    // The document already contains the complete static shell and skeleton here.
+    if(launchData)document.body.classList.add('veltra-in-telegram');
+    signalReady();enterPreferredFullscreen();
+    if(launchData)postEvent('web_app_setup_swipe_behavior',{allow_vertical_swipe:false});
+    try{configureTelegramUi()}catch(_){}
+    dispatch('seyed:tma-ready');
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',onDomReady,{once:true});
+  else onDomReady();
+
+  const syncTelegramSafeAreas=()=>{
+    try{
+      const api=window.Telegram&&window.Telegram.WebApp;
+      if(!api)return;
+      const safe=api.safeAreaInset||{},content=api.contentSafeAreaInset||{};
+      const numeric=v=>Math.max(0,Number(v)||0);
+      const set=(name,value)=>document.documentElement.style.setProperty(name,numeric(value)+'px');
+      set('--veltra-safe-top',safe.top);set('--veltra-safe-bottom',safe.bottom);
+      set('--veltra-content-top',content.top);set('--veltra-content-bottom',content.bottom);
+      set('--veltra-safe-left',safe.left);set('--veltra-safe-right',safe.right);
+      // Device safe area and Telegram content safe area are separate insets.
+      // Combine their actual reported values; never inject a guessed fixed toolbar gap.
+      const safeTop=numeric(safe.top),contentTop=numeric(content.top);
+      set('--veltra-layout-top',safeTop+contentTop);
+      document.body.classList.add('veltra-in-telegram');
+    }catch(_){}
+  };
+  const configureTelegramUi=()=>{
+    try{
+      const api=window.Telegram&&window.Telegram.WebApp;
+      if(!api)return false;
+      try{api.ready()}catch(_){}
+      try{enterPreferredFullscreen()}catch(_){}
+      try{if(typeof api.disableVerticalSwipes==='function')api.disableVerticalSwipes()}catch(_){}
+      try{if(typeof api.setHeaderColor==='function')api.setHeaderColor('#020203')}catch(_){}
+      try{if(typeof api.setBackgroundColor==='function')api.setBackgroundColor('#020203')}catch(_){}
+      syncTelegramSafeAreas();
+      if(typeof api.onEvent==='function'){
+        ['safeAreaChanged','contentSafeAreaChanged','viewportChanged','fullscreenChanged'].forEach(event=>{try{api.onEvent(event,syncTelegramSafeAreas)}catch(_){}});
+        try{api.onEvent('fullscreenFailed',()=>{fullscreenRequested=false;try{api.expand()}catch(_){}syncTelegramSafeAreas()})}catch(_){}
+      }
+      return true;
+    }catch(_){return false}
+  };
+  const loadOfficialSdkAfterFirstLoad=()=>{
+    // The remote SDK never blocks the first render. It is still loaded in the
+    // background when signed initData exists so fullscreen/safe-area APIs work.
+    if(window.Telegram&&window.Telegram.WebApp){
+      configureTelegramUi();dispatch('seyed:tma-sdk-ready');signalReady();enterPreferredFullscreen();return;
+    }
+    const sdk=document.createElement('script');
+    sdk.src='https://telegram.org/js/telegram-web-app.js?64';
+    sdk.async=true;
+    try{sdk.fetchPriority='high'}catch(_){}
+    sdk.onload=()=>{configureTelegramUi();dispatch('seyed:tma-sdk-ready');signalReady();enterPreferredFullscreen()};
+    sdk.onerror=()=>{window.__SEYED_TMA_SDK_STATUS='unavailable';document.body.classList.toggle('veltra-in-telegram',!!launchData);dispatch('seyed:tma-sdk-ready')};
+    try{document.head.appendChild(sdk)}catch(_){window.__SEYED_TMA_SDK_STATUS='unavailable';dispatch('seyed:tma-sdk-ready')}
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadOfficialSdkAfterFirstLoad,{once:true});else loadOfficialSdkAfterFirstLoad();
+})();
+</script>
+<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.0bd84c182a3be697a382.css" fetchpriority="high">
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</head><body class="veltra-luxury-theme"><div id="app"><header class="sp-brand-header sp-live-header" aria-label="سربرگ ثابت VELTRA PREMIUM">
+  <div class="sp-brand-identity">
+    <img class="sp-brand-logo-image" src="/miniapp/assets/icons/veltra-logo.webp?v=20261202-global-header-r3" alt="لوگوی VELTRA PREMIUM" width="60" height="60" decoding="async" fetchpriority="high">
+    <div class="sp-brand-copy">
+      <b><span class="sp-brand-name">VELTRA <em>PREMIUM</em></span><svg class="sp-brand-verified" viewBox="0 0 24 24" aria-label="تأییدشده" role="img"><circle cx="12" cy="12" r="11" fill="#168cf5"/><path d="m6.7 12.2 3.35 3.35 7.3-7.35" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></b>
+      <small class="sp-brand-bot">VeltraPremiumBot</small>
+    </div>
+  </div>
+  <div class="sp-brand-actions">
+    <button type="button" class="sp-top-action sp-notification-action" aria-label="اعلان‌ها" onclick="go('notifications')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+      <span class="sp-notification-count" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="sp-top-action sp-support-action" aria-label="پشتیبانی" onclick="go('support')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13a2 2 0 0 0 2 2h2V9H5a2 2 0 0 0-2 2v2Zm18 0a2 2 0 0 1-2 2h-2V9h2a2 2 0 0 1 2 2v2ZM16 19a4 4 0 0 1-4 2h-1"/></svg>
+    </button>
+  </div>
+</header>
+<section class="vl-home-wallet-strip vl-shared-wallet-strip" aria-label="موجودی کیف پول و افزایش موجودی">
+  <button type="button" class="vl-home-wallet-add" onclick="go('wallet-amount')" aria-label="افزایش موجودی کیف پول"><span>افزایش موجودی</span><strong aria-hidden="true">＋</strong></button>
+  <button type="button" class="vl-home-wallet-meta" onclick="go('wallet')" aria-label="مشاهده موجودی کیف پول"><span>موجودی کیف پول:</span><strong id="vlSharedWalletBalance" aria-live="polite">—</strong><small>تومان</small></button>
+  <button type="button" class="vl-home-wallet-icon" onclick="go('wallet')" aria-label="ورود به کیف پول"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-14a2 2 0 0 1 2-2h18"/><path d="M4 11h22M21 17h7v5h-7a2.5 2.5 0 0 1 0-5Z"/><circle cx="22" cy="19.5" r=".8"/></svg></button>
+</section>
+<main id="view"><div class="skeleton"></div></main></div>
+<nav class="bottom sp-bottom-bar" aria-label="منوی اصلی">
+<div class="sp-primary-nav" dir="ltr" aria-label="ناوبری اصلی VELTRA PREMIUM">
+  <button type="button" data-page="settings" aria-label="تنظیمات">
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.8-1.6 2.8-1.3-.5a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-3.3l-.2-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.5-1.6-2.8 1.1-.8a7.4 7.4 0 0 1 0-1.9l-1.1-.8 1.6-2.8 1.3.5a7.8 7.8 0 0 1 1.6-.9l.2-1.4h3.3l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.5 1.6 2.8-1.1.8a7.4 7.4 0 0 1 0 1.9Z"/></svg>
+    <span class="nav-label">تنظیمات</span>
+  </button>
+  <button type="button" data-page="support" aria-label="پشتیبانی">
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13v-1.5a8.5 8.5 0 0 1 17 0V13"/><path d="M4 12h2.5a1.5 1.5 0 0 1 1.5 1.5v4A1.5 1.5 0 0 1 6.5 19H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2Z"/><path d="M20 12h-2.5a1.5 1.5 0 0 0-1.5 1.5v4a1.5 1.5 0 0 0 1.5 1.5H19a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2Z"/><path d="M17 20c-.8 1-2.1 1.5-4 1.5"/></svg>
+    <span class="nav-label">پشتیبانی</span>
+  </button>
+  <button type="button" data-page="home" class="active" aria-current="page" aria-label="خانه">
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10.5 9-7 9 7M5.5 9.5V21h13V9.5M9.5 21v-7h5v7"/></svg>
+    <span class="nav-label">خانه</span>
+  </button>
+  <button type="button" data-page="orders" aria-label="سفارش‌ها">
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="12" height="17" rx="1.8"/><path d="M9 9h6M9 13h6M9 17h4"/><path d="M9 2.8h6a1.5 1.5 0 0 1 1.5 1.5v1.2h-9V4.3A1.5 1.5 0 0 1 9 2.8Z"/></svg>
+    <span class="nav-label">سفارش‌ها</span>
+  </button>
+  <button type="button" data-page="missions" aria-label="جوایز و هدایا">
+    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18v11H3zM2 6h20v4H2zM12 6v15"/><path d="M12 6H8.5A2.5 2.5 0 1 1 11 3.5L12 6Zm0 0h3.5A2.5 2.5 0 1 0 13 3.5L12 6Z"/></svg>
+    <span class="nav-label">جوایز و هدایا</span>
+  </button>
+</div>
+</nav><div id="toast" class="toast"></div><div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
+<script src="/miniapp/assets/miniapp/miniapp-services.4d91a0124dd4c5b729db.js"></script><script id="veltra-english-digit-display-normalizer">
+(()=>{'use strict';const from='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',to='01234567890123456789';const normalize=v=>String(v??'').replace(/[۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩]/g,ch=>to[from.indexOf(ch)]).replace(/\u066c/g,',').replace(/\u066b/g,'.');const skip=n=>!!(n&&n.parentElement&&n.parentElement.closest('script,style,noscript'));const attrs=['placeholder','title','aria-label','alt','value'];const normEl=e=>{if(!e||e.nodeType!==1)return;for(const a of attrs)if(e.hasAttribute(a)){const v=e.getAttribute(a),x=normalize(v);if(v!==x)e.setAttribute(a,x)}if(/^(INPUT|TEXTAREA)$/.test(e.tagName)&&typeof e.value==='string'){const v=e.value,x=normalize(v);if(v!==x){const s=e.selectionStart,t=e.selectionEnd;e.value=x;try{if(s!=null&&t!=null)e.setSelectionRange(s,t)}catch(_){}}}};const scan=root=>{if(!root)return;if(root.nodeType===3){if(!skip(root)){const v=normalize(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v}return}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1){normEl(root);if(root.matches('script,style,noscript'))return}const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!skip(n)){const v=normalize(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}if(root.querySelectorAll)root.querySelectorAll('[placeholder],[title],[aria-label],[alt],[value]').forEach(normEl)};document.addEventListener('input',e=>normEl(e.target),true);scan(document.body);const mo=new MutationObserver(rs=>{for(const r of rs){if(r.type==='characterData')scan(r.target);else if(r.type==='attributes')normEl(r.target);else for(const n of r.addedNodes)scan(n)}});mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});window.__VELTRA_ENGLISH_DIGITS_READY=true})();
+</script>
+
+<style id="veltra-wallet-case-pixel-style">
+.vlw-case-page .vlw-pagehead{border-color:#d6d8dc;background:linear-gradient(115deg,#050506,#17070b 52%,#050506);box-shadow:inset 0 1px 4px #fff4,0 0 18px #f20c2b45}
+.vlw-case-banner{position:relative;text-align:center;margin:10px 0 13px;padding:13px 10px 16px;border:1px solid #aeb2b8;border-radius:18px;background:linear-gradient(112deg,#070708,#18090d 52%,#070708);box-shadow:inset 0 1px 5px #fff4,0 0 17px #f3133255;overflow:hidden}
+.vlw-case-banner:before{content:"";position:absolute;inset:5px;border:1px solid #f3133266;border-radius:14px;pointer-events:none}
+.vlw-case-crown{font-size:27px;color:#ffdf72;text-shadow:0 0 9px #f6a900;margin-bottom:1px}.vlw-case-brandline{font-size:clamp(18px,5vw,25px);font-weight:1000;font-style:italic;letter-spacing:.5px;text-shadow:0 0 12px #fff4}.vlw-case-brandline span{color:#ff233e}.vlw-case-banner>small{display:block;color:#f5d774;font-size:9px;letter-spacing:1.4px;margin:4px 0 8px}.vlw-case-banner>b{display:block;font-size:14px}
+.vlw-case-status{margin:10px 0;padding:13px;border:1px solid #f3bb35;border-radius:15px;background:linear-gradient(110deg,#251706,#0c0a08);box-shadow:0 0 14px #f4b52d22;text-align:center}.vlw-case-status strong{display:block;color:#ffd45a;font-size:14px}.vlw-case-status small{display:block;margin-top:5px;color:#ccc;font-size:10px;line-height:1.8}.vlw-case-status.paid{border-color:#19ec62;background:linear-gradient(110deg,#001d0b,#041007);box-shadow:0 0 13px #19e95b55}.vlw-case-status.paid strong{color:#23f26d}.vlw-case-status.rejected{border-color:#f31332;background:linear-gradient(110deg,#27040b,#0d0507)}.vlw-case-status.rejected strong{color:#ff697a}
+.vlw-case-amount{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:11px 0;padding:16px;border:1px solid #d4d6db;border-radius:18px;background:radial-gradient(ellipse at 45% 80%,#171a1c,#050506 65%);box-shadow:inset 0 1px 4px #fff5,0 0 18px #f3133255}.vlw-case-amount>div{display:grid;gap:5px;min-width:0}.vlw-case-amount small{font-size:10px;color:#c4c5c8}.vlw-case-amount strong{font-size:clamp(25px,7vw,38px);font-weight:1000;color:#21ee6b;line-height:1.2;text-shadow:0 0 12px #12e95b66;overflow-wrap:anywhere}.vlw-case-amount strong span{font-size:14px}.vlw-case-coins{font-size:24px;line-height:.75;color:#ffd54b;text-shadow:0 0 11px #ffbb25;letter-spacing:-3px;white-space:nowrap}
+.vlw-case-grid{display:grid;grid-template-columns:1fr;gap:2px}.vlw-case-panel h2,.vlw-case-receipt h2,.vlw-case-security h2,.vlw-case-decision h2{font-size:13px;margin:0 0 12px;color:#f5f5f6}.vlw-case-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.vlw-case-field{min-width:0;display:grid;gap:5px;padding:9px;border:1px solid #ffffff23;border-radius:10px;background:linear-gradient(120deg,#151518,#070708)}.vlw-case-field small{font-size:9px;line-height:1.5;color:#b5b6ba}.vlw-case-field b{font-size:11px;line-height:1.7;overflow-wrap:anywhere;color:#f1f1f3}.vlw-case-note{font-size:10px;line-height:1.9;color:#b9bbc0;margin-top:10px}.vlw-case-sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.vlw-case-sectionhead small{font-size:9px;color:#aeb0b6;overflow-wrap:anywhere}.vlw-case-receipt-img{max-height:460px;width:100%;object-fit:contain;cursor:zoom-in;border:1px solid #d9dade;border-radius:12px;background:#080809;box-shadow:0 0 14px #000}.vlw-case-hash{display:block;margin-top:7px;font-size:8px;color:#85888e;overflow-wrap:anywhere;direction:ltr;text-align:left}.vlw-case-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.vlw-case-checks>div{min-width:0;display:grid;justify-items:center;gap:5px;padding:11px 5px;border:1px solid #6c7076;border-radius:10px;background:#09090a;text-align:center}.vlw-case-checks b{font-size:19px}.vlw-case-checks strong{font-size:9px}.vlw-case-checks small{font-size:8px;line-height:1.5;color:#b2b4b8}.vlw-case-checks .ok{border-color:#18e764;box-shadow:0 0 9px #18e76426}.vlw-case-checks .ok b{color:#1cef69}.vlw-case-checks .bad{border-color:#ff3049}.vlw-case-checks .bad b{color:#ff5367}.vlw-case-checks .warn b{color:#ffd45a}.vlw-case-warning{margin-top:11px;padding:10px;border:1px solid #ffbd3c66;border-radius:10px;background:#271b082b;color:#f5d58a;font-size:9px;line-height:1.9}.vlw-case-raw summary{color:#d2d3d5;font-size:11px;cursor:pointer}.vlw-case-raw pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;text-align:start;background:#070708;border:1px solid #ffffff20;border-radius:10px;padding:10px;font:10px/1.9 Tahoma,Arial,sans-serif}.vlw-case-rawline{margin:7px 0;padding:7px;border:1px solid #ffffff18;border-radius:8px;font-size:10px;overflow-wrap:anywhere}.vlw-case-timeline{position:relative;margin:4px 0;padding-right:14px;border-right:2px solid #1add62}.vlw-case-event{position:relative;display:flex;gap:8px;padding:0 4px 14px 0}.vlw-case-event>i{position:absolute;right:-21px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid #25ed72;background:#080809;box-shadow:0 0 8px #15e65e}.vlw-case-event div{display:grid;gap:5px}.vlw-case-event b{font-size:10px}.vlw-case-event small,.vlw-case-message small{font-size:9px;color:#a3a5ab;line-height:1.7}.vlw-case-message{margin:7px 0;padding:9px;border:1px solid #ffffff20;border-radius:10px;background:#070708;font-size:10px;line-height:1.8}.vlw-case-message.admin{border-color:#f3133255}.vlw-case-message small{display:block;margin-bottom:3px}.vlw-case-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.vlw-case-actions button{min-height:59px;border-radius:13px;font-size:11px;font-weight:900}.vlw-case-actions .approve{background:linear-gradient(130deg,#00531e,#06190c);border:1px solid #1bef65;box-shadow:0 0 12px #16e86244}.vlw-case-actions .reject{background:linear-gradient(130deg,#590719,#180509);border:1px solid #ff304a;box-shadow:0 0 12px #f3133244}.vlw-case-actions .delay{background:linear-gradient(130deg,#242529,#080809);border:1px solid #92969d}.vlw-case-actions .info{background:linear-gradient(130deg,#082d62,#080b12);border:1px solid #2485f4}.vlw-case-actions button:disabled{opacity:.4;filter:grayscale(1)}
+@media(min-width:650px){.vlw-case-grid{grid-template-columns:1fr 1fr}.vlw-case-page{max-width:700px}.vlw-case-amount{padding:20px 24px}}
+@media(max-width:390px){.vlw-case-fields{grid-template-columns:1fr 1fr}.vlw-case-field{padding:8px 6px}.vlw-case-field b{font-size:10px}.vlw-case-checks{grid-template-columns:1fr 1fr}.vlw-case-checks>div:last-child{grid-column:1/-1}}
+</style>
+
+<style id="veltra-phase3-premium-art">
+.sp-store-premium-hero{position:relative;isolation:isolate;overflow:hidden;margin:2px 0 14px;min-height:180px;border:1px solid #c5cbd6a6;border-radius:22px;background:#08090d;box-shadow:inset 0 1px 5px #fff3,0 0 22px #ef15363b}
+.sp-store-premium-hero:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,#050609f0 0%,#08090d99 42%,#08090d00 100%),linear-gradient(135deg,#ef193522,transparent 58%);pointer-events:none}
+.sp-store-premium-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;z-index:-1}
+.sp-store-premium-copy{position:relative;z-index:1;display:grid;gap:7px;max-width:70%;padding:22px 18px 20px;text-shadow:0 2px 12px #000}
+.sp-store-premium-copy small{color:#ff6277;font-size:9px;font-weight:900;letter-spacing:1.2px;direction:ltr;text-align:right}
+.sp-store-premium-copy b{font-size:clamp(16px,4.7vw,22px);font-weight:1000;color:#fff;line-height:1.45}
+.sp-store-premium-copy span{font-size:10px;line-height:1.9;color:#d9dce4}
+@media(max-width:390px){.sp-store-premium-hero{min-height:158px}.sp-store-premium-copy{max-width:76%;padding:16px 13px}.sp-store-premium-copy span{font-size:9px}}
+</style>
+
+
+<style id="veltra-enterprise-admin">
+.vle-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}.vle-toolbar .btn{flex:1;min-width:64px}.vle-summary{border:1px solid #d5dce655;border-radius:15px;padding:12px 14px;background:linear-gradient(130deg,#ffffff10,#d8dfe80a);display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}.vle-summary small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.vle-click-row{width:100%;text-align:right;background:linear-gradient(125deg,#ffffff0b,#d8e0ec05);border:1px solid #d5dce62e;border-radius:15px;margin-bottom:8px;color:inherit;cursor:pointer}.vle-click-row span{display:flex;flex-direction:column;gap:5px}.vle-click-row small,.vle-assignment small,.vle-finance-row small{display:block;color:var(--muted);font-size:10px;line-height:1.8}.vle-chart{display:grid;gap:10px}.vle-bar-row{display:grid;grid-template-columns:78px minmax(30px,1fr) 82px;gap:8px;align-items:center}.vle-bar-row small{font-size:9px;color:var(--muted);direction:ltr;text-align:left}.vle-bar-row b{font-size:10px;text-align:left;direction:ltr}.vle-bar-track{height:9px;border-radius:99px;background:#ffffff12;overflow:hidden}.vle-bar-track i{height:100%;display:block;border-radius:99px;background:linear-gradient(90deg,#8c9aaa,#ff304d);box-shadow:0 0 10px #f21b3c70}.vle-rule{padding:12px;margin-bottom:10px;border:1px solid #d5dce63b;border-radius:16px;background:linear-gradient(135deg,#171b22e8,#08090df2);box-shadow:inset 0 1px #ffffff10,0 0 16px #f21b3c14}.vle-switch{position:relative;display:inline-flex;flex:0 0 45px;width:45px;height:25px}.vle-switch input{opacity:0;width:0;height:0}.vle-switch span{position:absolute;inset:0;border-radius:30px;background:#434751;border:1px solid #9fa8b855;transition:.18s}.vle-switch span:before{content:"";position:absolute;width:17px;height:17px;top:3px;right:4px;border-radius:50%;background:#c9d0dc;transition:.18s}.vle-switch input:checked+span{background:#a4132c;box-shadow:0 0 12px #fb224c66}.vle-switch input:checked+span:before{transform:translateX(-19px);background:#fff}.vle-assignment{align-items:flex-start}.vle-assignment select{max-width:126px;min-width:100px;padding:8px 5px}.vle-finance-row{align-items:flex-start}.vle-finance-row .btn{font-size:10px;padding:8px}.vle-note-list{margin-top:12px;max-height:230px;overflow:auto}.vle-enterprise-grid{margin:8px 0 14px}.vle-stars-daily,.vle-spend-xtr{display:block;color:#ffbd53;font-size:9px;direction:ltr;text-align:left;margin-top:3px}@media(max-width:390px){.vle-bar-row{grid-template-columns:66px minmax(24px,1fr) 72px;gap:5px}.vle-bar-row b{font-size:9px}.vle-toolbar .btn{font-size:10px;padding:8px 4px}}
+</style>
+
+</body></html>
