@@ -21344,9 +21344,21 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(content)
 
+    def _redirect(self, status, location):
+        # Keep the public host root useful while preserving /miniapp as the
+        # canonical Telegram Mini App entry point.
+        self.send_response(status)
+        self.send_header("Location", location)
+        self.send_header("Content-Length", "0")
+        self.send_header("Cache-Control", "no-store, max-age=0")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+
     def do_GET(self):
         # All web features share this listener and the host-provided PORT.
         route = urlsplit(self.path).path
+        if route == "/":
+            return self._redirect(302, "/miniapp")
         if route in {"/ai/auth/google/start", "/ai/auth/google/callback"}:
             return self._send(410, {"ok": False, "error": "این مسیر ورود قدیمی غیرفعال است؛ برای مرورگر از OpenID Connect رسمی تلگرام استفاده کن."})
         if route == "/api/veltra/oidc/start":
