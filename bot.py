@@ -1441,6 +1441,25 @@ def validate_coupon_for_order(con, code, user_id, price, category, product_name=
             return {"ok": False, "reason": "⛔ تخفیف برای این محصول فعال نشد؛ هزینه تأمین و حاشیه سود واقعی آن در سامانه ثبت/قابل‌تأیید نیست."}
         if discount > verified_margin:
             return {"ok": False, "reason": "⛔ مبلغ تخفیف از سود خالص قابل‌استفاده این محصول بیشتر است؛ این کد برای سفارش فعلی قابل استفاده نیست."}
+    if clean_code.startswith(("LP-", "SO-")):
+        config = _customer_loyalty_get_config(con)
+        profit = _customer_coupon_verified_profit(con, category, product_name, original_price)
+        if profit is None or profit <= 0:
+            return {"ok": False, "reason": "⛔ این پیشنهاد فقط روی محصول دارای هزینه تأمین و سود تأییدشده قابل استفاده است."}
+        if clean_code.startswith("LP-"):
+            order_cap_pct = float(config["points"]["order_cap_percent"])
+            profit_cap_pct = float(config["points"]["profit_cap_percent"])
+            point_value = int(config["points"]["value_toman"])
+            discount = min(discount, int(original_price * order_cap_pct / 100), int(profit * profit_cap_pct / 100))
+            discount = (discount // point_value) * point_value
+        else:
+            offer_cfg = config["offers"]
+            discount = min(discount, int(original_price * float(offer_cfg["order_cap_percent"]) / 100),
+                           int(profit * float(offer_cfg["profit_cap_percent"]) / 100),
+                           int(offer_cfg["max_discount_toman"]))
+        if discount <= 0:
+            return {"ok": False, "reason": "⛔ سود قابل استفاده این محصول برای اعمال این پیشنهاد کافی نیست."}
+
     if discount > original_price:
         return {"ok": False, "reason": "❌ مبلغ ثابت تخفیف از مبلغ سفارش بیشتر است."}
     return {"ok": True, "row": row, "code": clean_code, "discount": discount, "final_price": original_price - discount}
@@ -15634,7 +15653,7 @@ _MINIAPP_WALLET_NOTIFY_LOCK = threading.Lock()
 _MINIAPP_WALLET_NOTIFY_PENDING = set()  # top-up IDs with a background admin notification in flight
 _MINIAPP_AI_LOCKS = {}
 _MINIAPP_STARS_RECONCILIATION_LOCK = threading.Lock()
-_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="theme-color" content="#050506">\n<link rel="preconnect" href="https://telegram.org" crossorigin>\n<link rel="preload" as="image" href="/miniapp/assets/banners/home-telegram-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">\n<link rel="preload" as="image" href="/miniapp/assets/banners/home-number-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">\n\n<title>ولترا پرمیوم 💎 | veltra premium</title>\n<meta property="og:title" content="ولترا پرمیوم 💎 | veltra premium">\n<meta property="og:site_name" content="ولترا پرمیوم 💎 | veltra premium">\n<meta property="og:description" content="Premium digital services in one secure experience.">\n<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.4d91a0124dd4c5b729db.js" fetchpriority="high">\n\n<script>\n/*\n * ولترا پرمیوم 💎 | veltra premium early Telegram bridge.\n * The first render never waits for telegram.org or another remote script.\n * We use Telegram\'s documented native bridge events and load the official\n * WebApp SDK only after the document load event has already fired.\n */\n(()=>{\'use strict\';\n  const readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\'))}catch(_){return new URLSearchParams()}};\n  const hashParams=readParams(location.hash),queryParams=readParams(location.search);\n  const launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\n  let readySent=false,readyRetries=0,readyRetryTimer=null;\n  const dispatch=(name)=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\n  const postEvent=(eventType,eventData)=>{\n    const payload=eventData===undefined?\'\':JSON.stringify(eventData);\n    try{\n      const proxy=window.TelegramWebviewProxy;\n      if(proxy&&typeof proxy.postEvent===\'function\'){\n        proxy.postEvent(String(eventType),payload);\n        return true;\n      }\n    }catch(_){}\n    try{\n      if(window.external&&typeof window.external.notify===\'function\'){\n        window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));\n        return true;\n      }\n    }catch(_){}\n    try{\n      const handlers=window.webkit&&window.webkit.messageHandlers;\n      const handler=handlers&&(handlers.performAction||handlers.telegramWebviewProxy);\n      if(handler&&typeof handler.postMessage===\'function\'){\n        handler.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});\n        return true;\n      }\n    }catch(_){}\n    try{\n      if(window.parent&&window.parent!==window){\n        // Telegram Web clients receive Mini App events through the parent frame.\n        window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');\n        return true;\n      }\n    }catch(_){}\n    return false;\n  };\n  const signalReady=()=>{\n    if(readySent)return true;\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.ready===\'function\'){\n        nativeApp.ready();readySent=true;\n        if(readyRetryTimer)clearTimeout(readyRetryTimer);\n        return true;\n      }\n    }catch(_){}\n    if(postEvent(\'web_app_ready\')){\n      readySent=true;\n      if(readyRetryTimer)clearTimeout(readyRetryTimer);\n      return true;\n    }\n    // Some Telegram WebViews expose their bridge slightly after DOM parsing.\n    // Retry only the idempotent ready signal for a short bounded period.\n    if(readyRetries<30&&!readyRetryTimer){\n      readyRetries++;\n      readyRetryTimer=setTimeout(()=>{readyRetryTimer=null;signalReady()},100);\n    }\n    return false;\n  };\n  const expand=()=>{\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.expand===\'function\'){nativeApp.expand();return true;}\n    }catch(_){}\n    return postEvent(\'web_app_expand\');\n  };\n  let fullscreenRequested=false;\n  const enterPreferredFullscreen=()=>{\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.requestFullscreen===\'function\'&&\n         (!nativeApp.isVersionAtLeast||nativeApp.isVersionAtLeast(\'8.0\'))){\n        if(nativeApp.isFullscreen===true)return true;\n        if(fullscreenRequested)return true;\n        fullscreenRequested=true;\n        nativeApp.requestFullscreen();\n        return true;\n      }\n    }catch(_){fullscreenRequested=false;}\n    return expand();\n  };\n  window.__SEYED_MINIAPP_TMA={\n    getInitData:()=>{try{return (window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData)||launchData||\'\'}catch(_){return launchData||\'\'}},\n    postEvent,ready:signalReady,expand,\n    sdk:()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}}\n  };\n  const onDomReady=()=>{\n    // The document already contains the complete static shell and skeleton here.\n    if(launchData)document.body.classList.add(\'veltra-in-telegram\');\n    signalReady();enterPreferredFullscreen();\n    if(launchData)postEvent(\'web_app_setup_swipe_behavior\',{allow_vertical_swipe:false});\n    try{configureTelegramUi()}catch(_){}\n    dispatch(\'seyed:tma-ready\');\n  };\n  if(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onDomReady,{once:true});\n  else onDomReady();\n\n  const syncTelegramSafeAreas=()=>{\n    try{\n      const api=window.Telegram&&window.Telegram.WebApp;\n      if(!api)return;\n      const safe=api.safeAreaInset||{},content=api.contentSafeAreaInset||{};\n      const numeric=v=>Math.max(0,Number(v)||0);\n      const set=(name,value)=>document.documentElement.style.setProperty(name,numeric(value)+\'px\');\n      set(\'--veltra-safe-top\',safe.top);set(\'--veltra-safe-bottom\',safe.bottom);\n      set(\'--veltra-content-top\',content.top);set(\'--veltra-content-bottom\',content.bottom);\n      set(\'--veltra-safe-left\',safe.left);set(\'--veltra-safe-right\',safe.right);\n      // Device safe area and Telegram content safe area are separate insets.\n      // Combine their actual reported values; never inject a guessed fixed toolbar gap.\n      const safeTop=numeric(safe.top),contentTop=numeric(content.top);\n      set(\'--veltra-layout-top\',safeTop+contentTop);\n      document.body.classList.add(\'veltra-in-telegram\');\n    }catch(_){}\n  };\n  const configureTelegramUi=()=>{\n    try{\n      const api=window.Telegram&&window.Telegram.WebApp;\n      if(!api)return false;\n      try{api.ready()}catch(_){}\n      try{enterPreferredFullscreen()}catch(_){}\n      try{if(typeof api.disableVerticalSwipes===\'function\')api.disableVerticalSwipes()}catch(_){}\n      try{if(typeof api.setHeaderColor===\'function\')api.setHeaderColor(\'#020203\')}catch(_){}\n      try{if(typeof api.setBackgroundColor===\'function\')api.setBackgroundColor(\'#020203\')}catch(_){}\n      syncTelegramSafeAreas();\n      if(typeof api.onEvent===\'function\'){\n        [\'safeAreaChanged\',\'contentSafeAreaChanged\',\'viewportChanged\',\'fullscreenChanged\'].forEach(event=>{try{api.onEvent(event,syncTelegramSafeAreas)}catch(_){}});\n        try{api.onEvent(\'fullscreenFailed\',()=>{fullscreenRequested=false;try{api.expand()}catch(_){}syncTelegramSafeAreas()})}catch(_){}\n      }\n      return true;\n    }catch(_){return false}\n  };\n  const loadOfficialSdkAfterFirstLoad=()=>{\n    // The remote SDK never blocks the first render. It is still loaded in the\n    // background when signed initData exists so fullscreen/safe-area APIs work.\n    if(window.Telegram&&window.Telegram.WebApp){\n      configureTelegramUi();dispatch(\'seyed:tma-sdk-ready\');signalReady();enterPreferredFullscreen();return;\n    }\n    const sdk=document.createElement(\'script\');\n    sdk.src=\'https://telegram.org/js/telegram-web-app.js?64\';\n    sdk.async=true;\n    try{sdk.fetchPriority=\'high\'}catch(_){}\n    sdk.onload=()=>{configureTelegramUi();dispatch(\'seyed:tma-sdk-ready\');signalReady();enterPreferredFullscreen()};\n    sdk.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';document.body.classList.toggle(\'veltra-in-telegram\',!!launchData);dispatch(\'seyed:tma-sdk-ready\')};\n    try{document.head.appendChild(sdk)}catch(_){window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')}\n  };\n  if(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',loadOfficialSdkAfterFirstLoad,{once:true});else loadOfficialSdkAfterFirstLoad();\n})();\n</script>\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.e032512be176efcee6ac.css" fetchpriority="high">\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n</head><body class="veltra-luxury-theme"><div id="app"><header class="sp-brand-header sp-live-header" aria-label="سربرگ ثابت VELTRA PREMIUM">\n  <div class="sp-brand-identity">\n    <img class="sp-brand-logo-image" src="/miniapp/assets/icons/veltra-logo.webp?v=20261202-global-header-r3" alt="لوگوی VELTRA PREMIUM" width="60" height="60" decoding="async" fetchpriority="high">\n    <div class="sp-brand-copy">\n      <b><span class="sp-brand-name">VELTRA <em>PREMIUM</em></span><svg class="sp-brand-verified" viewBox="0 0 24 24" aria-label="تأییدشده" role="img"><circle cx="12" cy="12" r="11" fill="#168cf5"/><path d="m6.7 12.2 3.35 3.35 7.3-7.35" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></b>\n      <small class="sp-brand-bot">VeltraPremiumBot</small>\n    </div>\n  </div>\n  <div class="sp-brand-actions">\n    <button type="button" class="sp-top-action sp-notification-action" aria-label="اعلان\u200cها" onclick="go(\'notifications\')">\n      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>\n      <span class="sp-notification-count" aria-hidden="true"></span>\n    </button>\n    <button type="button" class="sp-top-action sp-support-action" aria-label="پشتیبانی" onclick="go(\'support\')">\n      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13a2 2 0 0 0 2 2h2V9H5a2 2 0 0 0-2 2v2Zm18 0a2 2 0 0 1-2 2h-2V9h2a2 2 0 0 1 2 2v2ZM16 19a4 4 0 0 1-4 2h-1"/></svg>\n    </button>\n  </div>\n</header>\n<section class="vl-home-wallet-strip vl-shared-wallet-strip" aria-label="موجودی کیف پول و افزایش موجودی">\n  <button type="button" class="vl-home-wallet-add" onclick="go(\'wallet-amount\')" aria-label="افزایش موجودی کیف پول"><span>افزایش موجودی</span><strong aria-hidden="true">＋</strong></button>\n  <button type="button" class="vl-home-wallet-meta" onclick="go(\'wallet\')" aria-label="مشاهده موجودی کیف پول"><span>موجودی کیف پول:</span><strong id="vlSharedWalletBalance" aria-live="polite">—</strong><small>تومان</small></button>\n  <button type="button" class="vl-home-wallet-icon" onclick="go(\'wallet\')" aria-label="ورود به کیف پول"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-14a2 2 0 0 1 2-2h18"/><path d="M4 11h22M21 17h7v5h-7a2.5 2.5 0 0 1 0-5Z"/><circle cx="22" cy="19.5" r=".8"/></svg></button>\n</section>\n<main id="view"><div class="skeleton"></div></main></div>\n<nav class="bottom sp-bottom-bar" aria-label="منوی اصلی">\n<div class="sp-primary-nav" dir="ltr" aria-label="ناوبری اصلی VELTRA PREMIUM">\n  <button type="button" data-page="settings" aria-label="تنظیمات">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/><path d="m19.4 13.5 1.1.8-1.6 2.8-1.3-.5a7.8 7.8 0 0 1-1.6.9l-.2 1.4h-3.3l-.2-1.4a7.8 7.8 0 0 1-1.6-.9l-1.3.5-1.6-2.8 1.1-.8a7.4 7.4 0 0 1 0-1.9l-1.1-.8 1.6-2.8 1.3.5a7.8 7.8 0 0 1 1.6-.9l.2-1.4h3.3l.2 1.4a7.8 7.8 0 0 1 1.6.9l1.3-.5 1.6 2.8-1.1.8a7.4 7.4 0 0 1 0 1.9Z"/></svg>\n    <span class="nav-label">تنظیمات</span>\n  </button>\n  <button type="button" data-page="support" aria-label="پشتیبانی">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 13v-1.5a8.5 8.5 0 0 1 17 0V13"/><path d="M4 12h2.5a1.5 1.5 0 0 1 1.5 1.5v4A1.5 1.5 0 0 1 6.5 19H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2Z"/><path d="M20 12h-2.5a1.5 1.5 0 0 0-1.5 1.5v4a1.5 1.5 0 0 0 1.5 1.5H19a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2Z"/><path d="M17 20c-.8 1-2.1 1.5-4 1.5"/></svg>\n    <span class="nav-label">پشتیبانی</span>\n  </button>\n  <button type="button" data-page="home" class="active" aria-current="page" aria-label="خانه">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10.5 9-7 9 7M5.5 9.5V21h13V9.5M9.5 21v-7h5v7"/></svg>\n    <span class="nav-label">خانه</span>\n  </button>\n  <button type="button" data-page="orders" aria-label="سفارش\u200cها">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="12" height="17" rx="1.8"/><path d="M9 9h6M9 13h6M9 17h4"/><path d="M9 2.8h6a1.5 1.5 0 0 1 1.5 1.5v1.2h-9V4.3A1.5 1.5 0 0 1 9 2.8Z"/></svg>\n    <span class="nav-label">سفارش\u200cها</span>\n  </button>\n  <button type="button" data-page="missions" aria-label="جوایز و هدایا">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18v11H3zM2 6h20v4H2zM12 6v15"/><path d="M12 6H8.5A2.5 2.5 0 1 1 11 3.5L12 6Zm0 0h3.5A2.5 2.5 0 1 0 13 3.5L12 6Z"/></svg>\n    <span class="nav-label">جوایز و هدایا</span>\n  </button>\n</div>\n</nav><div id="toast" class="toast"></div><div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>\n<script src="/miniapp/assets/miniapp/miniapp-services.4d91a0124dd4c5b729db.js"></script><script id="veltra-english-digit-display-normalizer">\n(()=>{\'use strict\';const from=\'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩\',to=\'01234567890123456789\';const normalize=v=>String(v??\'\').replace(/[۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩]/g,ch=>to[from.indexOf(ch)]).replace(/\\u066c/g,\',\').replace(/\\u066b/g,\'.\');const skip=n=>!!(n&&n.parentElement&&n.parentElement.closest(\'script,style,noscript\'));const attrs=[\'placeholder\',\'title\',\'aria-label\',\'alt\',\'value\'];const normEl=e=>{if(!e||e.nodeType!==1)return;for(const a of attrs)if(e.hasAttribute(a)){const v=e.getAttribute(a),x=normalize(v);if(v!==x)e.setAttribute(a,x)}if(/^(INPUT|TEXTAREA)$/.test(e.tagName)&&typeof e.value===\'string\'){const v=e.value,x=normalize(v);if(v!==x){const s=e.selectionStart,t=e.selectionEnd;e.value=x;try{if(s!=null&&t!=null)e.setSelectionRange(s,t)}catch(_){}}}};const scan=root=>{if(!root)return;if(root.nodeType===3){if(!skip(root)){const v=normalize(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v}return}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1){normEl(root);if(root.matches(\'script,style,noscript\'))return}const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!skip(n)){const v=normalize(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}if(root.querySelectorAll)root.querySelectorAll(\'[placeholder],[title],[aria-label],[alt],[value]\').forEach(normEl)};document.addEventListener(\'input\',e=>normEl(e.target),true);scan(document.body);const mo=new MutationObserver(rs=>{for(const r of rs){if(r.type===\'characterData\')scan(r.target);else if(r.type===\'attributes\')normEl(r.target);else for(const n of r.addedNodes)scan(n)}});mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});window.__VELTRA_ENGLISH_DIGITS_READY=true})();\n</script>\n\n<style id="veltra-wallet-case-pixel-style">\n.vlw-case-page .vlw-pagehead{border-color:#d6d8dc;background:linear-gradient(115deg,#050506,#17070b 52%,#050506);box-shadow:inset 0 1px 4px #fff4,0 0 18px #f20c2b45}\n.vlw-case-banner{position:relative;text-align:center;margin:10px 0 13px;padding:13px 10px 16px;border:1px solid #aeb2b8;border-radius:18px;background:linear-gradient(112deg,#070708,#18090d 52%,#070708);box-shadow:inset 0 1px 5px #fff4,0 0 17px #f3133255;overflow:hidden}\n.vlw-case-banner:before{content:"";position:absolute;inset:5px;border:1px solid #f3133266;border-radius:14px;pointer-events:none}\n.vlw-case-crown{font-size:27px;color:#ffdf72;text-shadow:0 0 9px #f6a900;margin-bottom:1px}.vlw-case-brandline{font-size:clamp(18px,5vw,25px);font-weight:1000;font-style:italic;letter-spacing:.5px;text-shadow:0 0 12px #fff4}.vlw-case-brandline span{color:#ff233e}.vlw-case-banner>small{display:block;color:#f5d774;font-size:9px;letter-spacing:1.4px;margin:4px 0 8px}.vlw-case-banner>b{display:block;font-size:14px}\n.vlw-case-status{margin:10px 0;padding:13px;border:1px solid #f3bb35;border-radius:15px;background:linear-gradient(110deg,#251706,#0c0a08);box-shadow:0 0 14px #f4b52d22;text-align:center}.vlw-case-status strong{display:block;color:#ffd45a;font-size:14px}.vlw-case-status small{display:block;margin-top:5px;color:#ccc;font-size:10px;line-height:1.8}.vlw-case-status.paid{border-color:#19ec62;background:linear-gradient(110deg,#001d0b,#041007);box-shadow:0 0 13px #19e95b55}.vlw-case-status.paid strong{color:#23f26d}.vlw-case-status.rejected{border-color:#f31332;background:linear-gradient(110deg,#27040b,#0d0507)}.vlw-case-status.rejected strong{color:#ff697a}\n.vlw-case-amount{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:11px 0;padding:16px;border:1px solid #d4d6db;border-radius:18px;background:radial-gradient(ellipse at 45% 80%,#171a1c,#050506 65%);box-shadow:inset 0 1px 4px #fff5,0 0 18px #f3133255}.vlw-case-amount>div{display:grid;gap:5px;min-width:0}.vlw-case-amount small{font-size:10px;color:#c4c5c8}.vlw-case-amount strong{font-size:clamp(25px,7vw,38px);font-weight:1000;color:#21ee6b;line-height:1.2;text-shadow:0 0 12px #12e95b66;overflow-wrap:anywhere}.vlw-case-amount strong span{font-size:14px}.vlw-case-coins{font-size:24px;line-height:.75;color:#ffd54b;text-shadow:0 0 11px #ffbb25;letter-spacing:-3px;white-space:nowrap}\n.vlw-case-grid{display:grid;grid-template-columns:1fr;gap:2px}.vlw-case-panel h2,.vlw-case-receipt h2,.vlw-case-security h2,.vlw-case-decision h2{font-size:13px;margin:0 0 12px;color:#f5f5f6}.vlw-case-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.vlw-case-field{min-width:0;display:grid;gap:5px;padding:9px;border:1px solid #ffffff23;border-radius:10px;background:linear-gradient(120deg,#151518,#070708)}.vlw-case-field small{font-size:9px;line-height:1.5;color:#b5b6ba}.vlw-case-field b{font-size:11px;line-height:1.7;overflow-wrap:anywhere;color:#f1f1f3}.vlw-case-note{font-size:10px;line-height:1.9;color:#b9bbc0;margin-top:10px}.vlw-case-sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.vlw-case-sectionhead small{font-size:9px;color:#aeb0b6;overflow-wrap:anywhere}.vlw-case-receipt-img{max-height:460px;width:100%;object-fit:contain;cursor:zoom-in;border:1px solid #d9dade;border-radius:12px;background:#080809;box-shadow:0 0 14px #000}.vlw-case-hash{display:block;margin-top:7px;font-size:8px;color:#85888e;overflow-wrap:anywhere;direction:ltr;text-align:left}.vlw-case-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.vlw-case-checks>div{min-width:0;display:grid;justify-items:center;gap:5px;padding:11px 5px;border:1px solid #6c7076;border-radius:10px;background:#09090a;text-align:center}.vlw-case-checks b{font-size:19px}.vlw-case-checks strong{font-size:9px}.vlw-case-checks small{font-size:8px;line-height:1.5;color:#b2b4b8}.vlw-case-checks .ok{border-color:#18e764;box-shadow:0 0 9px #18e76426}.vlw-case-checks .ok b{color:#1cef69}.vlw-case-checks .bad{border-color:#ff3049}.vlw-case-checks .bad b{color:#ff5367}.vlw-case-checks .warn b{color:#ffd45a}.vlw-case-warning{margin-top:11px;padding:10px;border:1px solid #ffbd3c66;border-radius:10px;background:#271b082b;color:#f5d58a;font-size:9px;line-height:1.9}.vlw-case-raw summary{color:#d2d3d5;font-size:11px;cursor:pointer}.vlw-case-raw pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;text-align:start;background:#070708;border:1px solid #ffffff20;border-radius:10px;padding:10px;font:10px/1.9 Tahoma,Arial,sans-serif}.vlw-case-rawline{margin:7px 0;padding:7px;border:1px solid #ffffff18;border-radius:8px;font-size:10px;overflow-wrap:anywhere}.vlw-case-timeline{position:relative;margin:4px 0;padding-right:14px;border-right:2px solid #1add62}.vlw-case-event{position:relative;display:flex;gap:8px;padding:0 4px 14px 0}.vlw-case-event>i{position:absolute;right:-21px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid #25ed72;background:#080809;box-shadow:0 0 8px #15e65e}.vlw-case-event div{display:grid;gap:5px}.vlw-case-event b{font-size:10px}.vlw-case-event small,.vlw-case-message small{font-size:9px;color:#a3a5ab;line-height:1.7}.vlw-case-message{margin:7px 0;padding:9px;border:1px solid #ffffff20;border-radius:10px;background:#070708;font-size:10px;line-height:1.8}.vlw-case-message.admin{border-color:#f3133255}.vlw-case-message small{display:block;margin-bottom:3px}.vlw-case-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.vlw-case-actions button{min-height:59px;border-radius:13px;font-size:11px;font-weight:900}.vlw-case-actions .approve{background:linear-gradient(130deg,#00531e,#06190c);border:1px solid #1bef65;box-shadow:0 0 12px #16e86244}.vlw-case-actions .reject{background:linear-gradient(130deg,#590719,#180509);border:1px solid #ff304a;box-shadow:0 0 12px #f3133244}.vlw-case-actions .delay{background:linear-gradient(130deg,#242529,#080809);border:1px solid #92969d}.vlw-case-actions .info{background:linear-gradient(130deg,#082d62,#080b12);border:1px solid #2485f4}.vlw-case-actions button:disabled{opacity:.4;filter:grayscale(1)}\n@media(min-width:650px){.vlw-case-grid{grid-template-columns:1fr 1fr}.vlw-case-page{max-width:700px}.vlw-case-amount{padding:20px 24px}}\n@media(max-width:390px){.vlw-case-fields{grid-template-columns:1fr 1fr}.vlw-case-field{padding:8px 6px}.vlw-case-field b{font-size:10px}.vlw-case-checks{grid-template-columns:1fr 1fr}.vlw-case-checks>div:last-child{grid-column:1/-1}}\n</style>\n\n<style id="veltra-phase3-premium-art">\n.sp-store-premium-hero{position:relative;isolation:isolate;overflow:hidden;margin:2px 0 14px;min-height:180px;border:1px solid #c5cbd6a6;border-radius:22px;background:#08090d;box-shadow:inset 0 1px 5px #fff3,0 0 22px #ef15363b}\n.sp-store-premium-hero:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,#050609f0 0%,#08090d99 42%,#08090d00 100%),linear-gradient(135deg,#ef193522,transparent 58%);pointer-events:none}\n.sp-store-premium-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;z-index:-1}\n.sp-store-premium-copy{position:relative;z-index:1;display:grid;gap:7px;max-width:70%;padding:22px 18px 20px;text-shadow:0 2px 12px #000}\n.sp-store-premium-copy small{color:#ff6277;font-size:9px;font-weight:900;letter-spacing:1.2px;direction:ltr;text-align:right}\n.sp-store-premium-copy b{font-size:clamp(16px,4.7vw,22px);font-weight:1000;color:#fff;line-height:1.45}\n.sp-store-premium-copy span{font-size:10px;line-height:1.9;color:#d9dce4}\n@media(max-width:390px){.sp-store-premium-hero{min-height:158px}.sp-store-premium-copy{max-width:76%;padding:16px 13px}.sp-store-premium-copy span{font-size:9px}}\n</style>\n\n\n<style id="veltra-enterprise-admin">\n.vle-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}.vle-toolbar .btn{flex:1;min-width:64px}.vle-summary{border:1px solid #d5dce655;border-radius:15px;padding:12px 14px;background:linear-gradient(130deg,#ffffff10,#d8dfe80a);display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}.vle-summary small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.vle-click-row{width:100%;text-align:right;background:linear-gradient(125deg,#ffffff0b,#d8e0ec05);border:1px solid #d5dce62e;border-radius:15px;margin-bottom:8px;color:inherit;cursor:pointer}.vle-click-row span{display:flex;flex-direction:column;gap:5px}.vle-click-row small,.vle-assignment small,.vle-finance-row small{display:block;color:var(--muted);font-size:10px;line-height:1.8}.vle-chart{display:grid;gap:10px}.vle-bar-row{display:grid;grid-template-columns:78px minmax(30px,1fr) 82px;gap:8px;align-items:center}.vle-bar-row small{font-size:9px;color:var(--muted);direction:ltr;text-align:left}.vle-bar-row b{font-size:10px;text-align:left;direction:ltr}.vle-bar-track{height:9px;border-radius:99px;background:#ffffff12;overflow:hidden}.vle-bar-track i{height:100%;display:block;border-radius:99px;background:linear-gradient(90deg,#8c9aaa,#ff304d);box-shadow:0 0 10px #f21b3c70}.vle-rule{padding:12px;margin-bottom:10px;border:1px solid #d5dce63b;border-radius:16px;background:linear-gradient(135deg,#171b22e8,#08090df2);box-shadow:inset 0 1px #ffffff10,0 0 16px #f21b3c14}.vle-switch{position:relative;display:inline-flex;flex:0 0 45px;width:45px;height:25px}.vle-switch input{opacity:0;width:0;height:0}.vle-switch span{position:absolute;inset:0;border-radius:30px;background:#434751;border:1px solid #9fa8b855;transition:.18s}.vle-switch span:before{content:"";position:absolute;width:17px;height:17px;top:3px;right:4px;border-radius:50%;background:#c9d0dc;transition:.18s}.vle-switch input:checked+span{background:#a4132c;box-shadow:0 0 12px #fb224c66}.vle-switch input:checked+span:before{transform:translateX(-19px);background:#fff}.vle-assignment{align-items:flex-start}.vle-assignment select{max-width:126px;min-width:100px;padding:8px 5px}.vle-finance-row{align-items:flex-start}.vle-finance-row .btn{font-size:10px;padding:8px}.vle-note-list{margin-top:12px;max-height:230px;overflow:auto}.vle-enterprise-grid{margin:8px 0 14px}.vle-stars-daily,.vle-spend-xtr{display:block;color:#ffbd53;font-size:9px;direction:ltr;text-align:left;margin-top:3px}@media(max-width:390px){.vle-bar-row{grid-template-columns:66px minmax(24px,1fr) 72px;gap:5px}.vle-bar-row b{font-size:9px}.vle-toolbar .btn{font-size:10px;padding:8px 4px}}\n</style>\n\n</body></html>'
+_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="theme-color" content="#050506">\n<link rel="preconnect" href="https://telegram.org" crossorigin>\n<link rel="preload" as="image" href="/miniapp/assets/banners/home-telegram-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">\n<link rel="preload" as="image" href="/miniapp/assets/banners/home-number-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">\n\n<title>ولترا پرمیوم 💎 | veltra premium</title>\n<meta property="og:title" content="ولترا پرمیوم 💎 | veltra premium">\n<meta property="og:site_name" content="ولترا پرمیوم 💎 | veltra premium">\n<meta property="og:description" content="Premium digital services in one secure experience.">\n<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.269773f198107b87da78.js" fetchpriority="high">\n\n<script>\n/*\n * ولترا پرمیوم 💎 | veltra premium early Telegram bridge.\n * The first render never waits for telegram.org or another remote script.\n * We use Telegram\'s documented native bridge events and load the official\n * WebApp SDK only after the document load event has already fired.\n */\n(()=>{\'use strict\';\n  const readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\'))}catch(_){return new URLSearchParams()}};\n  const hashParams=readParams(location.hash),queryParams=readParams(location.search);\n  const launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\n  let readySent=false,readyRetries=0,readyRetryTimer=null;\n  const dispatch=(name)=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\n  const postEvent=(eventType,eventData)=>{\n    const payload=eventData===undefined?\'\':JSON.stringify(eventData);\n    try{\n      const proxy=window.TelegramWebviewProxy;\n      if(proxy&&typeof proxy.postEvent===\'function\'){\n        proxy.postEvent(String(eventType),payload);\n        return true;\n      }\n    }catch(_){}\n    try{\n      if(window.external&&typeof window.external.notify===\'function\'){\n        window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));\n        return true;\n      }\n    }catch(_){}\n    try{\n      const handlers=window.webkit&&window.webkit.messageHandlers;\n      const handler=handlers&&(handlers.performAction||handlers.telegramWebviewProxy);\n      if(handler&&typeof handler.postMessage===\'function\'){\n        handler.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});\n        return true;\n      }\n    }catch(_){}\n    try{\n      if(window.parent&&window.parent!==window){\n        // Telegram Web clients receive Mini App events through the parent frame.\n        window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');\n        return true;\n      }\n    }catch(_){}\n    return false;\n  };\n  const signalReady=()=>{\n    if(readySent)return true;\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.ready===\'function\'){\n        nativeApp.ready();readySent=true;\n        if(readyRetryTimer)clearTimeout(readyRetryTimer);\n        return true;\n      }\n    }catch(_){}\n    if(postEvent(\'web_app_ready\')){\n      readySent=true;\n      if(readyRetryTimer)clearTimeout(readyRetryTimer);\n      return true;\n    }\n    // Some Telegram WebViews expose their bridge slightly after DOM parsing.\n    // Retry only the idempotent ready signal for a short bounded period.\n    if(readyRetries<30&&!readyRetryTimer){\n      readyRetries++;\n      readyRetryTimer=setTimeout(()=>{readyRetryTimer=null;signalReady()},100);\n    }\n    return false;\n  };\n  const expand=()=>{\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.expand===\'function\'){nativeApp.expand();return true;}\n    }catch(_){}\n    return postEvent(\'web_app_expand\');\n  };\n  let fullscreenRequested=false;\n  const enterPreferredFullscreen=()=>{\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.requestFullscreen===\'function\'&&\n         (!nativeApp.isVersionAtLeast||nativeApp.isVersionAtLeast(\'8.0\'))){\n        if(nativeApp.isFullscreen===true)return true;\n        if(fullscreenRequested)return true;\n        fullscreenRequested=true;\n        nativeApp.requestFullscreen();\n        return true;\n      }\n    }catch(_){fullscreenRequested=false;}\n    return expand();\n  };\n  window.__SEYED_MINIAPP_TMA={\n    getInitData:()=>{try{return (window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData)||launchData||\'\'}catch(_){return launchData||\'\'}},\n    postEvent,ready:signalReady,expand,\n    sdk:()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}}\n  };\n  const onDomReady=()=>{\n    // The document already contains the complete static shell and skeleton here.\n    if(launchData)document.body.classList.add(\'veltra-in-telegram\');\n    signalReady();enterPreferredFullscreen();\n    if(launchData)postEvent(\'web_app_setup_swipe_behavior\',{allow_vertical_swipe:false});\n    try{configureTelegramUi()}catch(_){}\n    dispatch(\'seyed:tma-ready\');\n  };\n  if(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onDomReady,{once:true});\n  else onDomReady();\n\n  const syncTelegramSafeAreas=()=>{\n    try{\n      const api=window.Telegram&&window.Telegram.WebApp;\n      if(!api)return;\n      const safe=api.safeAreaInset||{},content=api.contentSafeAreaInset||{};\n      const numeric=v=>Math.max(0,Number(v)||0);\n      const set=(name,value)=>document.documentElement.style.setProperty(name,numeric(value)+\'px\');\n      set(\'--veltra-safe-top\',safe.top);set(\'--veltra-safe-bottom\',safe.bottom);\n      set(\'--veltra-content-top\',content.top);set(\'--veltra-content-bottom\',content.bottom);\n      set(\'--veltra-safe-left\',safe.left);set(\'--veltra-safe-right\',safe.right);\n      // Device safe area and Telegram content safe area are separate insets.\n      // Combine their actual reported values; never inject a guessed fixed toolbar gap.\n      const safeTop=numeric(safe.top),contentTop=numeric(content.top);\n      set(\'--veltra-layout-top\',safeTop+contentTop);\n      document.body.classList.add(\'veltra-in-telegram\');\n    }catch(_){}\n  };\n  const configureTelegramUi=()=>{\n    try{\n      const api=window.Telegram&&window.Telegram.WebApp;\n      if(!api)return false;\n      try{api.ready()}catch(_){}\n      try{enterPreferredFullscreen()}catch(_){}\n      try{if(typeof api.disableVerticalSwipes===\'function\')api.disableVerticalSwipes()}catch(_){}\n      try{if(typeof api.setHeaderColor===\'function\')api.setHeaderColor(\'#020203\')}catch(_){}\n      try{if(typeof api.setBackgroundColor===\'function\')api.setBackgroundColor(\'#020203\')}catch(_){}\n      syncTelegramSafeAreas();\n      if(typeof api.onEvent===\'function\'){\n        [\'safeAreaChanged\',\'contentSafeAreaChanged\',\'viewportChanged\',\'fullscreenChanged\'].forEach(event=>{try{api.onEvent(event,syncTelegramSafeAreas)}catch(_){}});\n        try{api.onEvent(\'fullscreenFailed\',()=>{fullscreenRequested=false;try{api.expand()}catch(_){}syncTelegramSafeAreas()})}catch(_){}\n      }\n      return true;\n    }catch(_){return false}\n  };\n  const loadOfficialSdkAfterFirstLoad=()=>{\n    // The remote SDK never blocks the first render. It is still loaded in the\n    // background when signed initData exists so fullscreen/safe-area APIs work.\n    if(window.Telegram&&window.Telegram.WebApp){\n      configureTelegramUi();dispatch(\'seyed:tma-sdk-ready\');signalReady();enterPreferredFullscreen();return;\n    }\n    const sdk=document.createElement(\'script\');\n    sdk.src=\'https://telegram.org/js/telegram-web-app.js?64\';\n    sdk.async=true;\n    try{sdk.fetchPriority=\'high\'}catch(_){}\n    sdk.onload=()=>{configureTelegramUi();dispatch(\'seyed:tma-sdk-ready\');signalReady();enterPreferredFullscreen()};\n    sdk.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';document.body.classList.toggle(\'veltra-in-telegram\',!!launchData);dispatch(\'seyed:tma-sdk-ready\')};\n    try{document.head.appendChild(sdk)}catch(_){window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')}\n  };\n  if(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',loadOfficialSdkAfterFirstLoad,{once:true});else loadOfficialSdkAfterFirstLoad();\n})();\n</script>\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.fa702e1d5b9d1b49f491.css" fetchpriority="high">\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n</head><body class="veltra-luxury-theme"><div id="app"><header class="sp-brand-header sp-live-header" aria-label="سربرگ ثابت VELTRA PREMIUM">\n  <div class="sp-brand-identity">\n    <img class="sp-brand-logo-image" src="/miniapp/assets/icons/veltra-logo.webp?v=20261202-global-header-r3" alt="لوگوی VELTRA PREMIUM" width="60" height="60" decoding="async" fetchpriority="high">\n    <div class="sp-brand-copy">\n      <b><span class="sp-brand-name">VELTRA <em>PREMIUM</em></span><svg class="sp-brand-verified" viewBox="0 0 24 24" aria-label="تأییدشده" role="img"><circle cx="12" cy="12" r="11" fill="#168cf5"/><path d="m6.7 12.2 3.35 3.35 7.3-7.35" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></b>\n      <small class="sp-brand-bot">VeltraPremiumBot</small>\n    </div>\n  </div>\n  <div class="sp-brand-actions">\n    <button type="button" class="sp-top-action sp-notification-action" aria-label="اعلان\u200cها" onclick="go(\'notifications\')">\n      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>\n      <span class="sp-notification-count" aria-hidden="true"></span>\n    </button>\n    <button type="button" class="sp-top-action sp-support-action" aria-label="پشتیبانی" onclick="go(\'support\')">\n      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13a2 2 0 0 0 2 2h2V9H5a2 2 0 0 0-2 2v2Zm18 0a2 2 0 0 1-2 2h-2V9h2a2 2 0 0 1 2 2v2ZM16 19a4 4 0 0 1-4 2h-1"/></svg>\n    </button>\n  </div>\n</header>\n<section class="vl-home-wallet-strip vl-shared-wallet-strip" aria-label="موجودی کیف پول و افزایش موجودی">\n  <button type="button" class="vl-home-wallet-add" onclick="go(\'wallet-amount\')" aria-label="افزایش موجودی کیف پول"><span>افزایش موجودی</span><strong aria-hidden="true">＋</strong></button>\n  <button type="button" class="vl-home-wallet-meta" onclick="go(\'wallet\')" aria-label="مشاهده موجودی کیف پول"><span>موجودی کیف پول:</span><strong id="vlSharedWalletBalance" aria-live="polite">—</strong><small>تومان</small></button>\n  <button type="button" class="vl-home-wallet-icon" onclick="go(\'wallet\')" aria-label="ورود به کیف پول"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-14a2 2 0 0 1 2-2h18"/><path d="M4 11h22M21 17h7v5h-7a2.5 2.5 0 0 1 0-5Z"/><circle cx="22" cy="19.5" r=".8"/></svg></button>\n</section>\n<main id="view"><div class="skeleton"></div></main></div>\n<nav class="bottom sp-bottom-bar" aria-label="منوی اصلی">\n<div class="sp-primary-nav" dir="ltr" aria-label="ناوبری اصلی VELTRA PREMIUM">\n  <button type="button" data-page="earn" aria-label="کسب درآمد">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 16l5-5 3 2 6-7"/><path d="M15 6h4v4M6 21v-3M11 21v-6M16 21v-4"/></svg>\n    <span class="nav-label">کسب درآمد</span>\n  </button>\n  <button type="button" data-page="wallet" aria-label="کیف پول">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4Z"/><circle cx="17" cy="14" r=".7"/></svg>\n    <span class="nav-label">کیف پول</span>\n  </button>\n  <button type="button" data-page="home" class="active" aria-current="page" aria-label="خانه">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10.5 9-7 9 7M5.5 9.5V21h13V9.5M9.5 21v-7h5v7"/></svg>\n    <span class="nav-label">خانه</span>\n  </button>\n  <button type="button" data-page="orders" aria-label="سفارش\u200cها">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="12" height="17" rx="1.8"/><path d="M9 9h6M9 13h6M9 17h4"/><path d="M9 2.8h6a1.5 1.5 0 0 1 1.5 1.5v1.2h-9V4.3A1.5 1.5 0 0 1 9 2.8Z"/></svg>\n    <span class="nav-label">سفارش\u200cها</span>\n  </button>\n  <button type="button" data-page="account" aria-label="حساب کاربری">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21v-1.5a8 8 0 0 1 16 0V21Z"/></svg>\n    <span class="nav-label">حساب کاربری</span>\n  </button>\n</div>\n</nav><div id="toast" class="toast"></div><div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>\n<script src="/miniapp/assets/miniapp/miniapp-services.269773f198107b87da78.js"></script><script id="veltra-english-digit-display-normalizer">\n(()=>{\'use strict\';const from=\'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩\',to=\'01234567890123456789\';const normalize=v=>String(v??\'\').replace(/[۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩]/g,ch=>to[from.indexOf(ch)]).replace(/\\u066c/g,\',\').replace(/\\u066b/g,\'.\');const skip=n=>!!(n&&n.parentElement&&n.parentElement.closest(\'script,style,noscript\'));const attrs=[\'placeholder\',\'title\',\'aria-label\',\'alt\',\'value\'];const normEl=e=>{if(!e||e.nodeType!==1)return;for(const a of attrs)if(e.hasAttribute(a)){const v=e.getAttribute(a),x=normalize(v);if(v!==x)e.setAttribute(a,x)}if(/^(INPUT|TEXTAREA)$/.test(e.tagName)&&typeof e.value===\'string\'){const v=e.value,x=normalize(v);if(v!==x){const s=e.selectionStart,t=e.selectionEnd;e.value=x;try{if(s!=null&&t!=null)e.setSelectionRange(s,t)}catch(_){}}}};const scan=root=>{if(!root)return;if(root.nodeType===3){if(!skip(root)){const v=normalize(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v}return}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1){normEl(root);if(root.matches(\'script,style,noscript\'))return}const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!skip(n)){const v=normalize(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}if(root.querySelectorAll)root.querySelectorAll(\'[placeholder],[title],[aria-label],[alt],[value]\').forEach(normEl)};document.addEventListener(\'input\',e=>normEl(e.target),true);scan(document.body);const mo=new MutationObserver(rs=>{for(const r of rs){if(r.type===\'characterData\')scan(r.target);else if(r.type===\'attributes\')normEl(r.target);else for(const n of r.addedNodes)scan(n)}});mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});window.__VELTRA_ENGLISH_DIGITS_READY=true})();\n</script>\n\n<style id="veltra-wallet-case-pixel-style">\n.vlw-case-page .vlw-pagehead{border-color:#d6d8dc;background:linear-gradient(115deg,#050506,#17070b 52%,#050506);box-shadow:inset 0 1px 4px #fff4,0 0 18px #f20c2b45}\n.vlw-case-banner{position:relative;text-align:center;margin:10px 0 13px;padding:13px 10px 16px;border:1px solid #aeb2b8;border-radius:18px;background:linear-gradient(112deg,#070708,#18090d 52%,#070708);box-shadow:inset 0 1px 5px #fff4,0 0 17px #f3133255;overflow:hidden}\n.vlw-case-banner:before{content:"";position:absolute;inset:5px;border:1px solid #f3133266;border-radius:14px;pointer-events:none}\n.vlw-case-crown{font-size:27px;color:#ffdf72;text-shadow:0 0 9px #f6a900;margin-bottom:1px}.vlw-case-brandline{font-size:clamp(18px,5vw,25px);font-weight:1000;font-style:italic;letter-spacing:.5px;text-shadow:0 0 12px #fff4}.vlw-case-brandline span{color:#ff233e}.vlw-case-banner>small{display:block;color:#f5d774;font-size:9px;letter-spacing:1.4px;margin:4px 0 8px}.vlw-case-banner>b{display:block;font-size:14px}\n.vlw-case-status{margin:10px 0;padding:13px;border:1px solid #f3bb35;border-radius:15px;background:linear-gradient(110deg,#251706,#0c0a08);box-shadow:0 0 14px #f4b52d22;text-align:center}.vlw-case-status strong{display:block;color:#ffd45a;font-size:14px}.vlw-case-status small{display:block;margin-top:5px;color:#ccc;font-size:10px;line-height:1.8}.vlw-case-status.paid{border-color:#19ec62;background:linear-gradient(110deg,#001d0b,#041007);box-shadow:0 0 13px #19e95b55}.vlw-case-status.paid strong{color:#23f26d}.vlw-case-status.rejected{border-color:#f31332;background:linear-gradient(110deg,#27040b,#0d0507)}.vlw-case-status.rejected strong{color:#ff697a}\n.vlw-case-amount{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:11px 0;padding:16px;border:1px solid #d4d6db;border-radius:18px;background:radial-gradient(ellipse at 45% 80%,#171a1c,#050506 65%);box-shadow:inset 0 1px 4px #fff5,0 0 18px #f3133255}.vlw-case-amount>div{display:grid;gap:5px;min-width:0}.vlw-case-amount small{font-size:10px;color:#c4c5c8}.vlw-case-amount strong{font-size:clamp(25px,7vw,38px);font-weight:1000;color:#21ee6b;line-height:1.2;text-shadow:0 0 12px #12e95b66;overflow-wrap:anywhere}.vlw-case-amount strong span{font-size:14px}.vlw-case-coins{font-size:24px;line-height:.75;color:#ffd54b;text-shadow:0 0 11px #ffbb25;letter-spacing:-3px;white-space:nowrap}\n.vlw-case-grid{display:grid;grid-template-columns:1fr;gap:2px}.vlw-case-panel h2,.vlw-case-receipt h2,.vlw-case-security h2,.vlw-case-decision h2{font-size:13px;margin:0 0 12px;color:#f5f5f6}.vlw-case-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.vlw-case-field{min-width:0;display:grid;gap:5px;padding:9px;border:1px solid #ffffff23;border-radius:10px;background:linear-gradient(120deg,#151518,#070708)}.vlw-case-field small{font-size:9px;line-height:1.5;color:#b5b6ba}.vlw-case-field b{font-size:11px;line-height:1.7;overflow-wrap:anywhere;color:#f1f1f3}.vlw-case-note{font-size:10px;line-height:1.9;color:#b9bbc0;margin-top:10px}.vlw-case-sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.vlw-case-sectionhead small{font-size:9px;color:#aeb0b6;overflow-wrap:anywhere}.vlw-case-receipt-img{max-height:460px;width:100%;object-fit:contain;cursor:zoom-in;border:1px solid #d9dade;border-radius:12px;background:#080809;box-shadow:0 0 14px #000}.vlw-case-hash{display:block;margin-top:7px;font-size:8px;color:#85888e;overflow-wrap:anywhere;direction:ltr;text-align:left}.vlw-case-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.vlw-case-checks>div{min-width:0;display:grid;justify-items:center;gap:5px;padding:11px 5px;border:1px solid #6c7076;border-radius:10px;background:#09090a;text-align:center}.vlw-case-checks b{font-size:19px}.vlw-case-checks strong{font-size:9px}.vlw-case-checks small{font-size:8px;line-height:1.5;color:#b2b4b8}.vlw-case-checks .ok{border-color:#18e764;box-shadow:0 0 9px #18e76426}.vlw-case-checks .ok b{color:#1cef69}.vlw-case-checks .bad{border-color:#ff3049}.vlw-case-checks .bad b{color:#ff5367}.vlw-case-checks .warn b{color:#ffd45a}.vlw-case-warning{margin-top:11px;padding:10px;border:1px solid #ffbd3c66;border-radius:10px;background:#271b082b;color:#f5d58a;font-size:9px;line-height:1.9}.vlw-case-raw summary{color:#d2d3d5;font-size:11px;cursor:pointer}.vlw-case-raw pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;text-align:start;background:#070708;border:1px solid #ffffff20;border-radius:10px;padding:10px;font:10px/1.9 Tahoma,Arial,sans-serif}.vlw-case-rawline{margin:7px 0;padding:7px;border:1px solid #ffffff18;border-radius:8px;font-size:10px;overflow-wrap:anywhere}.vlw-case-timeline{position:relative;margin:4px 0;padding-right:14px;border-right:2px solid #1add62}.vlw-case-event{position:relative;display:flex;gap:8px;padding:0 4px 14px 0}.vlw-case-event>i{position:absolute;right:-21px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid #25ed72;background:#080809;box-shadow:0 0 8px #15e65e}.vlw-case-event div{display:grid;gap:5px}.vlw-case-event b{font-size:10px}.vlw-case-event small,.vlw-case-message small{font-size:9px;color:#a3a5ab;line-height:1.7}.vlw-case-message{margin:7px 0;padding:9px;border:1px solid #ffffff20;border-radius:10px;background:#070708;font-size:10px;line-height:1.8}.vlw-case-message.admin{border-color:#f3133255}.vlw-case-message small{display:block;margin-bottom:3px}.vlw-case-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.vlw-case-actions button{min-height:59px;border-radius:13px;font-size:11px;font-weight:900}.vlw-case-actions .approve{background:linear-gradient(130deg,#00531e,#06190c);border:1px solid #1bef65;box-shadow:0 0 12px #16e86244}.vlw-case-actions .reject{background:linear-gradient(130deg,#590719,#180509);border:1px solid #ff304a;box-shadow:0 0 12px #f3133244}.vlw-case-actions .delay{background:linear-gradient(130deg,#242529,#080809);border:1px solid #92969d}.vlw-case-actions .info{background:linear-gradient(130deg,#082d62,#080b12);border:1px solid #2485f4}.vlw-case-actions button:disabled{opacity:.4;filter:grayscale(1)}\n@media(min-width:650px){.vlw-case-grid{grid-template-columns:1fr 1fr}.vlw-case-page{max-width:700px}.vlw-case-amount{padding:20px 24px}}\n@media(max-width:390px){.vlw-case-fields{grid-template-columns:1fr 1fr}.vlw-case-field{padding:8px 6px}.vlw-case-field b{font-size:10px}.vlw-case-checks{grid-template-columns:1fr 1fr}.vlw-case-checks>div:last-child{grid-column:1/-1}}\n</style>\n\n<style id="veltra-phase3-premium-art">\n.sp-store-premium-hero{position:relative;isolation:isolate;overflow:hidden;margin:2px 0 14px;min-height:180px;border:1px solid #c5cbd6a6;border-radius:22px;background:#08090d;box-shadow:inset 0 1px 5px #fff3,0 0 22px #ef15363b}\n.sp-store-premium-hero:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,#050609f0 0%,#08090d99 42%,#08090d00 100%),linear-gradient(135deg,#ef193522,transparent 58%);pointer-events:none}\n.sp-store-premium-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;z-index:-1}\n.sp-store-premium-copy{position:relative;z-index:1;display:grid;gap:7px;max-width:70%;padding:22px 18px 20px;text-shadow:0 2px 12px #000}\n.sp-store-premium-copy small{color:#ff6277;font-size:9px;font-weight:900;letter-spacing:1.2px;direction:ltr;text-align:right}\n.sp-store-premium-copy b{font-size:clamp(16px,4.7vw,22px);font-weight:1000;color:#fff;line-height:1.45}\n.sp-store-premium-copy span{font-size:10px;line-height:1.9;color:#d9dce4}\n@media(max-width:390px){.sp-store-premium-hero{min-height:158px}.sp-store-premium-copy{max-width:76%;padding:16px 13px}.sp-store-premium-copy span{font-size:9px}}\n</style>\n\n\n<style id="veltra-enterprise-admin">\n.vle-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}.vle-toolbar .btn{flex:1;min-width:64px}.vle-summary{border:1px solid #d5dce655;border-radius:15px;padding:12px 14px;background:linear-gradient(130deg,#ffffff10,#d8dfe80a);display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}.vle-summary small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.vle-click-row{width:100%;text-align:right;background:linear-gradient(125deg,#ffffff0b,#d8e0ec05);border:1px solid #d5dce62e;border-radius:15px;margin-bottom:8px;color:inherit;cursor:pointer}.vle-click-row span{display:flex;flex-direction:column;gap:5px}.vle-click-row small,.vle-assignment small,.vle-finance-row small{display:block;color:var(--muted);font-size:10px;line-height:1.8}.vle-chart{display:grid;gap:10px}.vle-bar-row{display:grid;grid-template-columns:78px minmax(30px,1fr) 82px;gap:8px;align-items:center}.vle-bar-row small{font-size:9px;color:var(--muted);direction:ltr;text-align:left}.vle-bar-row b{font-size:10px;text-align:left;direction:ltr}.vle-bar-track{height:9px;border-radius:99px;background:#ffffff12;overflow:hidden}.vle-bar-track i{height:100%;display:block;border-radius:99px;background:linear-gradient(90deg,#8c9aaa,#ff304d);box-shadow:0 0 10px #f21b3c70}.vle-rule{padding:12px;margin-bottom:10px;border:1px solid #d5dce63b;border-radius:16px;background:linear-gradient(135deg,#171b22e8,#08090df2);box-shadow:inset 0 1px #ffffff10,0 0 16px #f21b3c14}.vle-switch{position:relative;display:inline-flex;flex:0 0 45px;width:45px;height:25px}.vle-switch input{opacity:0;width:0;height:0}.vle-switch span{position:absolute;inset:0;border-radius:30px;background:#434751;border:1px solid #9fa8b855;transition:.18s}.vle-switch span:before{content:"";position:absolute;width:17px;height:17px;top:3px;right:4px;border-radius:50%;background:#c9d0dc;transition:.18s}.vle-switch input:checked+span{background:#a4132c;box-shadow:0 0 12px #fb224c66}.vle-switch input:checked+span:before{transform:translateX(-19px);background:#fff}.vle-assignment{align-items:flex-start}.vle-assignment select{max-width:126px;min-width:100px;padding:8px 5px}.vle-finance-row{align-items:flex-start}.vle-finance-row .btn{font-size:10px;padding:8px}.vle-note-list{margin-top:12px;max-height:230px;overflow:auto}.vle-enterprise-grid{margin:8px 0 14px}.vle-stars-daily,.vle-spend-xtr{display:block;color:#ffbd53;font-size:9px;direction:ltr;text-align:left;margin-top:3px}@media(max-width:390px){.vle-bar-row{grid-template-columns:66px minmax(24px,1fr) 72px;gap:5px}.vle-bar-row b{font-size:9px}.vle-toolbar .btn{font-size:10px;padding:8px 4px}}\n</style>\n\n</body></html>'
 _MINIAPP_HTML_BYTES = _MINIAPP_HTML.encode("utf-8")
 _MINIAPP_HTML_GZIP = gzip.compress(_MINIAPP_HTML_BYTES, compresslevel=6, mtime=0)
 _MINIAPP_HTML_BR = _miniapp_brotli.compress(_MINIAPP_HTML_BYTES, quality=5) if _miniapp_brotli else None
@@ -17799,12 +17818,13 @@ def _miniapp_profile(user):
         row = con.execute("SELECT user_id,username,joined_at FROM users WHERE user_id=?", (user_id,)).fetchone()
         count = int(con.execute("SELECT COUNT(*) FROM orders WHERE user_id=?", (user_id,)).fetchone()[0])
     if row is None:
+        created_at = iran_timestamp_now()
         with db() as con:
             con.execute("INSERT OR IGNORE INTO users(user_id,username,balance,joined_at) VALUES(?,?,0,?)",
-                        (user_id, user.get("username", ""), iran_timestamp_now()))
-        joined_at, username = "", user.get("username", "")
-    else:
-        joined_at, username = str(row["joined_at"] or ""), str(row["username"] or "")
+                        (user_id, user.get("username", ""), created_at))
+            row = con.execute("SELECT joined_at,username FROM users WHERE user_id=?", (user_id,)).fetchone()
+    joined_at = str(row["joined_at"] or "") if row else str(created_at if "created_at" in locals() else "")
+    username = str(row["username"] or "") if row else str(user.get("username", ""))
     admin_access = _miniapp_admin_context(user_id)
     return {"user_id": user_id, "username": username,
             "full_name": (user.get("first_name", "") + " " + user.get("last_name", "")).strip(),
@@ -18715,6 +18735,716 @@ def _miniapp_catalog_listing_all():
 
 
 
+
+# ============================================================================
+# VELTRA PREMIUM — Customer VIP, purchase loyalty points and smart offers.
+# Additive-only schema; existing referral points, referral commissions, coupons,
+# wallet transactions and order/payment records remain separate and untouched.
+# ============================================================================
+
+_CUSTOMER_VIP_TIER_ORDER = ("regular", "silver", "gold", "platinum", "diamond")
+_CUSTOMER_VIP_TIER_LABELS = {
+    "regular": "عادی", "silver": "نقره‌ای", "gold": "طلایی",
+    "platinum": "پلاتینیوم", "diamond": "الماس",
+}
+_CUSTOMER_DELIVERED_STATUSES = {
+    "DELIVERED", "FULFILLED", "COMPLETE", "COMPLETED",
+    "تحویل‌شده", "تحویل شده", "تکمیل شد", "تکمیل‌شده",
+}
+
+
+def _customer_loyalty_default_config():
+    return {
+        "enabled": True,
+        "earn": {"rate_percent": 1.0, "profit_cap_percent": 20.0},
+        "points": {
+            "value_toman": 100, "minimum_redeem_points": 200,
+            "minimum_order_toman": 500000, "order_cap_percent": 10.0,
+            "profit_cap_percent": 20.0, "expiry_days": 365,
+            "coupon_valid_days": 30,
+        },
+        "vip": {
+            "lookback_days": 90, "grace_days": 14,
+            "tiers": {
+                "silver": {"min_orders": 3, "min_profit_toman": 250000, "points_multiplier": 1.10},
+                "gold": {"min_orders": 5, "min_profit_toman": 750000, "points_multiplier": 1.20},
+                "platinum": {"min_orders": 8, "min_profit_toman": 2000000, "points_multiplier": 1.35},
+                "diamond": {"min_orders": 12, "min_profit_toman": 5000000, "points_multiplier": 1.50},
+            },
+        },
+        "offers": {
+            "enabled": True, "cooldown_days": 14,
+            "inactive_days": 21, "discount_percent": 5,
+            "max_discount_toman": 150000, "minimum_order_toman": 500000,
+            "valid_days": 3, "order_cap_percent": 10.0,
+            "profit_cap_percent": 20.0,
+        },
+    }
+
+
+def _customer_loyalty_merge_config(raw):
+    defaults = _customer_loyalty_default_config()
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except Exception:
+            raw = {}
+    if not isinstance(raw, dict):
+        raw = {}
+    for key in ("earn", "points", "vip", "offers"):
+        incoming = raw.get(key)
+        if isinstance(incoming, dict):
+            defaults[key].update(incoming)
+    if isinstance(raw.get("vip"), dict) and isinstance(raw["vip"].get("tiers"), dict):
+        for tier_key in ("silver", "gold", "platinum", "diamond"):
+            incoming = raw["vip"]["tiers"].get(tier_key)
+            if isinstance(incoming, dict):
+                defaults["vip"]["tiers"][tier_key].update(incoming)
+    if "enabled" in raw:
+        defaults["enabled"] = bool(raw["enabled"])
+    # Clamp persisted settings at read-time too; malformed admin values never
+    # widen a financial limit beyond the supported range.
+    defaults["earn"]["rate_percent"] = min(5.0, max(0.0, float(defaults["earn"].get("rate_percent", 1.0))))
+    defaults["earn"]["profit_cap_percent"] = min(20.0, max(0.0, float(defaults["earn"].get("profit_cap_percent", 20.0))))
+    p = defaults["points"]
+    p["value_toman"] = min(100000, max(1, int(p.get("value_toman", 100))))
+    p["minimum_redeem_points"] = min(1000000, max(1, int(p.get("minimum_redeem_points", 200))))
+    p["minimum_order_toman"] = min(MAX_WALLET_AMOUNT_TOMAN, max(0, int(p.get("minimum_order_toman", 500000))))
+    p["order_cap_percent"] = min(10.0, max(0.0, float(p.get("order_cap_percent", 10.0))))
+    p["profit_cap_percent"] = min(20.0, max(0.0, float(p.get("profit_cap_percent", 20.0))))
+    p["expiry_days"] = min(730, max(30, int(p.get("expiry_days", 365))))
+    p["coupon_valid_days"] = min(30, max(1, int(p.get("coupon_valid_days", 30))))
+    v = defaults["vip"]
+    v["lookback_days"] = min(365, max(30, int(v.get("lookback_days", 90))))
+    v["grace_days"] = min(60, max(0, int(v.get("grace_days", 14))))
+    previous_orders = 0
+    previous_profit = 0
+    for tier_key in ("silver", "gold", "platinum", "diamond"):
+        item = v["tiers"][tier_key]
+        item["min_orders"] = min(10000, max(previous_orders + 1, int(item.get("min_orders", previous_orders + 1))))
+        item["min_profit_toman"] = min(MAX_WALLET_AMOUNT_TOMAN, max(previous_profit + 1, int(item.get("min_profit_toman", previous_profit + 1))))
+        item["points_multiplier"] = min(2.0, max(1.0, float(item.get("points_multiplier", 1.0))))
+        previous_orders = item["min_orders"]
+        previous_profit = item["min_profit_toman"]
+    o = defaults["offers"]
+    o["enabled"] = bool(o.get("enabled", True))
+    o["cooldown_days"] = min(90, max(1, int(o.get("cooldown_days", 14))))
+    o["inactive_days"] = min(365, max(7, int(o.get("inactive_days", 21))))
+    o["discount_percent"] = min(15, max(1, int(o.get("discount_percent", 5))))
+    o["max_discount_toman"] = min(MAX_WALLET_AMOUNT_TOMAN, max(1000, int(o.get("max_discount_toman", 150000))))
+    o["minimum_order_toman"] = min(MAX_WALLET_AMOUNT_TOMAN, max(0, int(o.get("minimum_order_toman", 500000))))
+    o["valid_days"] = min(14, max(1, int(o.get("valid_days", 3))))
+    o["order_cap_percent"] = min(10.0, max(0.0, float(o.get("order_cap_percent", 10.0))))
+    o["profit_cap_percent"] = min(20.0, max(0.0, float(o.get("profit_cap_percent", 20.0))))
+    return defaults
+
+
+def _customer_loyalty_ensure_schema(con):
+    """Create customer loyalty tables without dropping or rewriting existing data."""
+    con.execute("""CREATE TABLE IF NOT EXISTS customer_loyalty_config (
+        id INTEGER PRIMARY KEY CHECK(id=1), config_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL, updated_by INTEGER
+    )""")
+    con.execute("INSERT OR IGNORE INTO customer_loyalty_config(id,config_json,updated_at,updated_by) VALUES(1,?,?,NULL)",
+                (json.dumps(_customer_loyalty_default_config(), ensure_ascii=False), iran_timestamp_now()))
+    con.execute("""CREATE TABLE IF NOT EXISTS customer_vip_state (
+        user_id INTEGER PRIMARY KEY, tier_key TEXT NOT NULL DEFAULT 'regular',
+        tier_since TEXT NOT NULL DEFAULT '', evaluated_at TEXT NOT NULL,
+        grace_until TEXT NOT NULL DEFAULT '', previous_tier TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS customer_vip_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+        old_tier TEXT NOT NULL, new_tier TEXT NOT NULL, changed_at TEXT NOT NULL,
+        reason TEXT NOT NULL DEFAULT '', actor_user_id INTEGER
+    )""")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_customer_vip_history_user ON customer_vip_history(user_id,id DESC)")
+    con.execute("""CREATE TABLE IF NOT EXISTS customer_purchase_points_ledger (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+        order_id INTEGER NOT NULL UNIQUE, revenue_toman INTEGER NOT NULL,
+        net_profit_toman INTEGER NOT NULL, reward_toman INTEGER NOT NULL,
+        points INTEGER NOT NULL CHECK(points>0), tier_key TEXT NOT NULL,
+        tier_multiplier REAL NOT NULL, created_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'ACTIVE'
+    )""")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_purchase_points_user ON customer_purchase_points_ledger(user_id,status,expires_at,id DESC)")
+    con.execute("""CREATE TABLE IF NOT EXISTS customer_points_redemptions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+        points_reserved INTEGER NOT NULL CHECK(points_reserved>0),
+        points_used INTEGER NOT NULL DEFAULT 0,
+        discount_cap_toman INTEGER NOT NULL, discount_applied_toman INTEGER NOT NULL DEFAULT 0,
+        coupon_code TEXT NOT NULL UNIQUE, status TEXT NOT NULL DEFAULT 'ISSUED',
+        created_at TEXT NOT NULL, expires_at TEXT NOT NULL,
+        used_order_id INTEGER, used_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_points_redemptions_user ON customer_points_redemptions(user_id,status,id DESC)")
+    con.execute("""CREATE TABLE IF NOT EXISTS customer_offer_campaigns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, campaign_key TEXT NOT NULL UNIQUE,
+        title TEXT NOT NULL, segment TEXT NOT NULL DEFAULT 'inactive',
+        inactive_days INTEGER NOT NULL DEFAULT 21,
+        discount_percent INTEGER NOT NULL DEFAULT 5,
+        max_discount_toman INTEGER NOT NULL DEFAULT 150000,
+        minimum_order_toman INTEGER NOT NULL DEFAULT 500000,
+        valid_days INTEGER NOT NULL DEFAULT 3,
+        active INTEGER NOT NULL DEFAULT 1,
+        starts_at TEXT NOT NULL DEFAULT '', ends_at TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL, created_by INTEGER
+    )""")
+    campaign_columns = {str(r[1]) for r in con.execute("PRAGMA table_info(customer_offer_campaigns)").fetchall()}
+    if "budget_toman" not in campaign_columns:
+        con.execute("ALTER TABLE customer_offer_campaigns ADD COLUMN budget_toman INTEGER NOT NULL DEFAULT 5000000")
+    if "max_issued" not in campaign_columns:
+        con.execute("ALTER TABLE customer_offer_campaigns ADD COLUMN max_issued INTEGER NOT NULL DEFAULT 50")
+    con.execute("""CREATE TABLE IF NOT EXISTS customer_offer_issues (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, campaign_id INTEGER NOT NULL,
+        user_id INTEGER NOT NULL, coupon_code TEXT NOT NULL UNIQUE,
+        segment_snapshot TEXT NOT NULL DEFAULT '', issued_at TEXT NOT NULL,
+        expires_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'ISSUED',
+        UNIQUE(campaign_id,user_id)
+    )""")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_customer_offer_user ON customer_offer_issues(user_id,status,id DESC)")
+    con.execute("""CREATE TABLE IF NOT EXISTS miniapp_user_addresses (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
+        label TEXT NOT NULL DEFAULT '', recipient_name TEXT NOT NULL,
+        phone TEXT NOT NULL, province TEXT NOT NULL DEFAULT '',
+        city TEXT NOT NULL, postal_code TEXT NOT NULL DEFAULT '',
+        address_text TEXT NOT NULL, is_default INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )""")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_miniapp_addresses_user ON miniapp_user_addresses(user_id,is_default DESC,id DESC)")
+    con.execute("""INSERT OR IGNORE INTO customer_offer_campaigns
+        (campaign_key,title,segment,inactive_days,discount_percent,max_discount_toman,minimum_order_toman,valid_days,budget_toman,max_issued,active,starts_at,ends_at,created_at,created_by)
+        VALUES('default-inactive-winback','بازگشت مشتریان غیرفعال','inactive',21,5,150000,500000,3,5000000,50,1,'','',?,0)""", (iran_timestamp_now(),))
+    return True
+
+
+def _customer_loyalty_get_config(con):
+    _customer_loyalty_ensure_schema(con)
+    row = con.execute("SELECT config_json FROM customer_loyalty_config WHERE id=1").fetchone()
+    return _customer_loyalty_merge_config(row[0] if row else {})
+
+
+def _customer_order_net_profit(row):
+    """Use only immutable order-time cost/profit snapshots; unknown cost fails closed."""
+    try:
+        revenue = int(row["price"] or 0)
+        supplier_fee = int(row["reward_supplier_fee_snapshot"] or 0)
+        direct_cost = int(row["reward_direct_cost_snapshot"] or 0)
+        supplier_snapshot = row["reward_supplier_cost_snapshot"]
+        configured_profit = row["reward_net_profit_snapshot_toman"]
+        if revenue <= 0 or supplier_fee < 0 or direct_cost < 0:
+            return None
+        if configured_profit is not None:
+            profit = int(configured_profit)
+            if profit <= 0 or profit + supplier_fee + direct_cost > revenue:
+                return None
+            return profit
+        if supplier_snapshot is None:
+            return None
+        supplier_cost = int(supplier_snapshot)
+        if supplier_cost < 0:
+            return None
+        profit = revenue - supplier_cost - supplier_fee - direct_cost
+        return profit if profit > 0 else None
+    except (TypeError, ValueError, KeyError, OverflowError):
+        return None
+
+
+def _customer_order_is_reward_eligible(row):
+    try:
+        if not str(row["delivered_at"] or "").strip() or not str(row["payment_verified_at"] or "").strip():
+            return False
+        status = str(row["status"] or "").strip().upper()
+        currency = str(row["currency"] or "تومان").strip().lower()
+        return status in {x.upper() for x in _CUSTOMER_DELIVERED_STATUSES} and currency in {"تومان", "toman", "irt"}
+    except (TypeError, KeyError):
+        return False
+
+
+def _customer_loyalty_vip_snapshot(con, user_id, config=None):
+    config = config or _customer_loyalty_get_config(con)
+    vip_cfg = config["vip"]
+    now = utc_now()
+    now_text = now.isoformat(timespec="seconds")
+    cutoff = (now - timedelta(days=int(vip_cfg["lookback_days"]))).isoformat(timespec="seconds")
+    rows = con.execute("""SELECT id,price,currency,status,delivered_at,payment_verified_at,
+        reward_supplier_cost_snapshot,reward_supplier_fee_snapshot,reward_direct_cost_snapshot,
+        reward_net_profit_snapshot_toman FROM orders
+        WHERE user_id=? AND COALESCE(delivered_at,'')<>'' AND COALESCE(payment_verified_at,'')<>''
+          AND delivered_at>=? AND LOWER(COALESCE(currency,'تومان')) IN ('تومان','toman','irt')
+          AND UPPER(TRIM(COALESCE(status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')
+        ORDER BY delivered_at DESC,id DESC LIMIT 1000""", (int(user_id), cutoff)).fetchall()
+    qualified = []
+    for row in rows:
+        profit = _customer_order_net_profit(row)
+        if profit is not None and profit > 0:
+            qualified.append((row, profit))
+    order_count = len(qualified)
+    profit_total = sum(p for _r, p in qualified)
+    revenue_total = sum(int(r["price"] or 0) for r, _p in qualified)
+    calculated = "regular"
+    for tier_key in reversed(_CUSTOMER_VIP_TIER_ORDER[1:]):
+        rule = vip_cfg["tiers"][tier_key]
+        if order_count >= int(rule["min_orders"]) and profit_total >= int(rule["min_profit_toman"]):
+            calculated = tier_key
+            break
+    state = con.execute("SELECT tier_key,tier_since,grace_until FROM customer_vip_state WHERE user_id=?", (int(user_id),)).fetchone()
+    old_tier = str(state["tier_key"] if state else "regular")
+    if old_tier not in _CUSTOMER_VIP_TIER_ORDER:
+        old_tier = "regular"
+    old_index = _CUSTOMER_VIP_TIER_ORDER.index(old_tier)
+    new_index = _CUSTOMER_VIP_TIER_ORDER.index(calculated)
+    current_tier = calculated
+    grace_until = ""
+    tier_since = str(state["tier_since"] or "") if state else ""
+    if state and new_index < old_index and int(vip_cfg["grace_days"]) > 0:
+        existing_grace = str(state["grace_until"] or "")
+        if existing_grace and existing_grace > now_text:
+            current_tier = old_tier
+            grace_until = existing_grace
+        elif not existing_grace:
+            grace_until = (now + timedelta(days=int(vip_cfg["grace_days"]))).isoformat(timespec="seconds")
+            current_tier = old_tier
+        else:
+            current_tier = calculated
+    if current_tier != old_tier or not tier_since:
+        tier_since = now_text
+    if current_tier == calculated:
+        grace_until = ""
+    con.execute("""INSERT INTO customer_vip_state(user_id,tier_key,tier_since,evaluated_at,grace_until,previous_tier)
+        VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
+        tier_key=excluded.tier_key,tier_since=excluded.tier_since,evaluated_at=excluded.evaluated_at,
+        grace_until=excluded.grace_until,previous_tier=excluded.previous_tier""",
+        (int(user_id), current_tier, tier_since, now_text, grace_until, old_tier if current_tier != old_tier else ""))
+    if current_tier != old_tier:
+        con.execute("INSERT INTO customer_vip_history(user_id,old_tier,new_tier,changed_at,reason,actor_user_id) VALUES(?,?,?,?,?,NULL)",
+                    (int(user_id), old_tier, current_tier, now_text,
+                     "ارتقای خودکار بر اساس سود خالص سفارش‌های پرداخت‌شده و تحویل‌شده" if _CUSTOMER_VIP_TIER_ORDER.index(current_tier) > old_index else "کاهش سطح پس از پایان مهلت ارفاقی"))
+    rules = vip_cfg["tiers"]
+    current_index = _CUSTOMER_VIP_TIER_ORDER.index(current_tier)
+    next_tier = _CUSTOMER_VIP_TIER_ORDER[current_index + 1] if current_index + 1 < len(_CUSTOMER_VIP_TIER_ORDER) else None
+    next_rule = rules.get(next_tier) if next_tier else None
+    if next_rule:
+        order_progress = min(1.0, order_count / max(1, int(next_rule["min_orders"])))
+        profit_progress = min(1.0, profit_total / max(1, int(next_rule["min_profit_toman"])))
+        progress_pct = round(min(order_progress, profit_progress) * 100, 1)
+        remaining_orders = max(0, int(next_rule["min_orders"]) - order_count)
+        remaining_profit = max(0, int(next_rule["min_profit_toman"]) - profit_total)
+    else:
+        progress_pct = 100.0
+        remaining_orders = 0
+        remaining_profit = 0
+    user_row = con.execute("SELECT joined_at FROM users WHERE user_id=?", (int(user_id),)).fetchone()
+    multiplier = 1.0 if current_tier == "regular" else float(rules[current_tier]["points_multiplier"])
+    history = con.execute("SELECT old_tier,new_tier,changed_at,reason FROM customer_vip_history WHERE user_id=? ORDER BY id DESC LIMIT 12", (int(user_id),)).fetchall()
+    tier_cards = []
+    for key in _CUSTOMER_VIP_TIER_ORDER:
+        if key == "regular":
+            item = {"key": key, "name": "عادی", "min_orders": 0, "min_profit_toman": 0, "points_multiplier": 1.0}
+        else:
+            r = rules[key]
+            item = {"key": key, "name": _CUSTOMER_VIP_TIER_LABELS[key], "min_orders": int(r["min_orders"]),
+                    "min_profit_toman": int(r["min_profit_toman"]), "points_multiplier": float(r["points_multiplier"])}
+        item["is_current"] = key == current_tier
+        tier_cards.append(item)
+    return {
+        "tier_key": current_tier, "tier_name": _CUSTOMER_VIP_TIER_LABELS[current_tier],
+        "calculated_tier_key": calculated, "tier_since": tier_since,
+        "membership_joined_at": str(user_row["joined_at"] or "") if user_row else "",
+        "grace_until": grace_until, "lookback_days": int(vip_cfg["lookback_days"]),
+        "qualifying_orders": order_count, "verified_net_profit_toman": profit_total,
+        "verified_revenue_toman": revenue_total, "points_multiplier": multiplier,
+        "next_tier_key": next_tier, "next_tier_name": _CUSTOMER_VIP_TIER_LABELS.get(next_tier, ""),
+        "progress_percent": progress_pct, "orders_remaining": remaining_orders,
+        "profit_remaining_toman": remaining_profit, "tiers": tier_cards,
+        "history": [dict(r) for r in history],
+    }
+
+
+def _customer_loyalty_finalize_redemptions(con, user_id=None):
+    where = "r.status='ISSUED'"
+    params = []
+    if user_id is not None:
+        where += " AND r.user_id=?"
+        params.append(int(user_id))
+    rows = con.execute("""SELECT r.id,r.user_id,r.points_reserved,r.coupon_code,r.expires_at,
+        cu.order_id,cu.discount_amount,cu.status AS coupon_status,
+        o.payment_verified_at,o.status AS order_status
+        FROM customer_points_redemptions r
+        LEFT JOIN coupon_usage cu ON UPPER(cu.code)=UPPER(r.coupon_code) AND cu.user_id=r.user_id
+        LEFT JOIN orders o ON o.id=cu.order_id AND o.user_id=r.user_id
+        WHERE """ + where + " ORDER BY r.id", tuple(params)).fetchall()
+    now_text = utc_now().isoformat(timespec="seconds")
+    for row in rows:
+        order_status = str(row["order_status"] or "").strip().lower()
+        paid = bool(str(row["payment_verified_at"] or "").strip())
+        # A coupon may be attached to a draft/pending order before payment.
+        # Reserve points at issuance; consume them only after verified payment.
+        used = paid and bool(row["order_id"])
+        if used:
+            config = _customer_loyalty_get_config(con)
+            point_value = int(config["points"]["value_toman"])
+            discount = max(0, int(row["discount_amount"] or 0))
+            points_used = min(int(row["points_reserved"]), discount // point_value)
+            con.execute("UPDATE customer_points_redemptions SET status='USED',points_used=?,discount_applied_toman=?,used_order_id=?,used_at=? WHERE id=? AND status='ISSUED'",
+                        (points_used, discount, int(row["order_id"]), now_text, int(row["id"])))
+        elif any(x in order_status for x in ("لغو", "رد شد", "رد شده", "cancel", "reject", "failed")) and not paid:
+            con.execute("UPDATE customer_points_redemptions SET status='CANCELLED' WHERE id=? AND status='ISSUED'", (int(row["id"]),))
+            con.execute("UPDATE discount_codes SET active=0 WHERE UPPER(code)=UPPER(?)", (str(row["coupon_code"]),))
+        elif str(row["expires_at"] or "") <= now_text:
+            con.execute("UPDATE customer_points_redemptions SET status='EXPIRED' WHERE id=? AND status='ISSUED'", (int(row["id"]),))
+            con.execute("UPDATE discount_codes SET active=0 WHERE UPPER(code)=UPPER(?)", (str(row["coupon_code"]),))
+
+
+def _customer_loyalty_award_order_in_connection(con, order_id, config=None):
+    config = config or _customer_loyalty_get_config(con)
+    if not config.get("enabled"):
+        return None
+    _customer_loyalty_ensure_schema(con)
+    existing = con.execute("SELECT id FROM customer_purchase_points_ledger WHERE order_id=?", (int(order_id),)).fetchone()
+    if existing:
+        return None
+    row = con.execute("""SELECT id,user_id,price,currency,status,delivered_at,payment_verified_at,
+        reward_supplier_cost_snapshot,reward_supplier_fee_snapshot,reward_direct_cost_snapshot,
+        reward_net_profit_snapshot_toman FROM orders WHERE id=?""", (int(order_id),)).fetchone()
+    if not row or not _customer_order_is_reward_eligible(row):
+        return None
+    profit = _customer_order_net_profit(row)
+    revenue = int(row["price"] or 0)
+    if profit is None or profit <= 0 or revenue <= 0:
+        return None
+    vip = _customer_loyalty_vip_snapshot(con, int(row["user_id"]), config)
+    earn = config["earn"]
+    point_value = int(config["points"]["value_toman"])
+    base_reward = int((Decimal(revenue) * Decimal(str(earn["rate_percent"])) / Decimal("100")).quantize(Decimal("1"), rounding=ROUND_DOWN))
+    profit_cap = int((Decimal(profit) * Decimal(str(earn["profit_cap_percent"])) / Decimal("100")).quantize(Decimal("1"), rounding=ROUND_DOWN))
+    multiplied = int((Decimal(base_reward) * Decimal(str(vip["points_multiplier"]))).quantize(Decimal("1"), rounding=ROUND_DOWN))
+    reward_toman = min(multiplied, profit_cap)
+    points = reward_toman // point_value
+    if points <= 0:
+        return None
+    now = utc_now()
+    created_at = now.isoformat(timespec="seconds")
+    expires_at = (now + timedelta(days=int(config["points"]["expiry_days"]))).isoformat(timespec="seconds")
+    cur = con.execute("""INSERT OR IGNORE INTO customer_purchase_points_ledger
+        (user_id,order_id,revenue_toman,net_profit_toman,reward_toman,points,tier_key,tier_multiplier,created_at,expires_at,status)
+        VALUES(?,?,?,?,?,?,?,?,?,?,'ACTIVE')""",
+        (int(row["user_id"]), int(order_id), revenue, profit, reward_toman, points, vip["tier_key"],
+         float(vip["points_multiplier"]), created_at, expires_at))
+    if cur.rowcount != 1:
+        return None
+    return {"user_id": int(row["user_id"]), "order_id": int(order_id), "points": points,
+            "reward_toman": reward_toman, "net_profit_toman": profit, "tier_key": vip["tier_key"]}
+
+
+def _customer_loyalty_award_order_points_after_delivery(order_id, actor_admin_id=None):
+    """Idempotent hook; user reward is only issued after verified payment and delivery."""
+    try:
+        with db() as con:
+            con.execute("BEGIN IMMEDIATE")
+            _customer_loyalty_ensure_schema(con)
+            result = _customer_loyalty_award_order_in_connection(con, int(order_id))
+            _customer_loyalty_finalize_redemptions(con)
+        return result
+    except Exception:
+        logger.exception("Customer purchase-loyalty award failed for order_id=%s", order_id)
+        return None
+
+
+def _customer_loyalty_reconcile_user(con, user_id, config=None):
+    """Backfill only delivered orders with verified costs; unique order ledger prevents duplicates."""
+    owns_transaction = not con.in_transaction
+    if owns_transaction:
+        con.execute("BEGIN IMMEDIATE")
+    try:
+        config = config or _customer_loyalty_get_config(con)
+        _customer_loyalty_ensure_schema(con)
+        con.execute("UPDATE customer_purchase_points_ledger SET status='EXPIRED' WHERE user_id=? AND status='ACTIVE' AND expires_at<=?",
+                    (int(user_id), utc_now().isoformat(timespec="seconds")))
+        _customer_loyalty_finalize_redemptions(con, int(user_id))
+        rows = con.execute("""SELECT o.id FROM orders o WHERE o.user_id=?
+        AND COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>''
+        AND UPPER(TRIM(COALESCE(o.status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')
+        AND LOWER(COALESCE(o.currency,'تومان')) IN ('تومان','toman','irt')
+        AND NOT EXISTS(SELECT 1 FROM customer_purchase_points_ledger l WHERE l.order_id=o.id)
+        ORDER BY o.delivered_at,o.id LIMIT 500""", (int(user_id),)).fetchall()
+        awarded = 0
+        for row in rows:
+            if _customer_loyalty_award_order_in_connection(con, int(row["id"]), config):
+                awarded += 1
+        vip = _customer_loyalty_vip_snapshot(con, int(user_id), config)
+        if owns_transaction:
+            con.commit()
+        return vip, awarded
+    except Exception:
+        if owns_transaction:
+            con.rollback()
+        raise
+
+
+def _customer_loyalty_user_summary(con, user_id, config=None):
+    config = config or _customer_loyalty_get_config(con)
+    _customer_loyalty_reconcile_user(con, int(user_id), config)
+    now_text = utc_now().isoformat(timespec="seconds")
+    value = int(config["points"]["value_toman"])
+    earned = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status='ACTIVE' AND expires_at>?",
+                             (int(user_id), now_text)).fetchone()[0] or 0)
+    lifetime_earned = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=?",
+                                      (int(user_id),)).fetchone()[0] or 0)
+    reserved = int(con.execute("SELECT COALESCE(SUM(points_reserved),0) FROM customer_points_redemptions WHERE user_id=? AND status='ISSUED' AND expires_at>?",
+                               (int(user_id), now_text)).fetchone()[0] or 0)
+    used = int(con.execute("SELECT COALESCE(SUM(points_used),0) FROM customer_points_redemptions WHERE user_id=? AND status='USED'",
+                           (int(user_id),)).fetchone()[0] or 0)
+    expiring_soon = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status='ACTIVE' AND expires_at>? AND expires_at<=?",
+                                    (int(user_id), now_text, (utc_now() + timedelta(days=30)).isoformat(timespec="seconds"))).fetchone()[0] or 0)
+    ledger = con.execute("SELECT order_id,revenue_toman,net_profit_toman,reward_toman,points,tier_key,created_at,expires_at,status FROM customer_purchase_points_ledger WHERE user_id=? ORDER BY id DESC LIMIT 30", (int(user_id),)).fetchall()
+    redemptions = con.execute("SELECT id,points_reserved,points_used,discount_cap_toman,discount_applied_toman,coupon_code,status,created_at,expires_at,used_order_id FROM customer_points_redemptions WHERE user_id=? ORDER BY id DESC LIMIT 25", (int(user_id),)).fetchall()
+    return {
+        "enabled": bool(config.get("enabled")), "value_per_point_toman": value,
+        "lifetime_earned_points": lifetime_earned, "earned_points": earned,
+        "reserved_points": reserved, "used_points": used,
+        "available_points": max(0, earned - reserved - used),
+        "available_value_toman": max(0, earned - reserved - used) * value,
+        "expiring_soon_points": expiring_soon,
+        "minimum_redeem_points": int(config["points"]["minimum_redeem_points"]),
+        "minimum_order_toman": int(config["points"]["minimum_order_toman"]),
+        "ledger": [dict(r) for r in ledger], "redemptions": [dict(r) for r in redemptions],
+    }
+
+
+def _customer_offer_user_segment(con, user_id, config):
+    vip = _customer_loyalty_vip_snapshot(con, int(user_id), config)
+    rows = con.execute("SELECT delivered_at FROM orders WHERE user_id=? AND COALESCE(delivered_at,'')<>'' AND COALESCE(payment_verified_at,'')<>'' AND UPPER(TRIM(COALESCE(status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده') ORDER BY delivered_at DESC,id DESC LIMIT 1", (int(user_id),)).fetchone()
+    total = int(con.execute("SELECT COUNT(*) FROM orders WHERE user_id=? AND COALESCE(payment_verified_at,'')<>'' AND COALESCE(delivered_at,'')<>'' AND UPPER(TRIM(COALESCE(status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')", (int(user_id),)).fetchone()[0] or 0)
+    if not rows:
+        return "new", 0, vip
+    try:
+        last = datetime.fromisoformat(str(rows["delivered_at"]).replace("Z", "+00:00"))
+        if last.tzinfo is None:
+            last = last.replace(tzinfo=timezone.utc)
+        days = max(0, (utc_now() - last.astimezone(timezone.utc)).days)
+    except Exception:
+        days = 0
+    if vip["tier_key"] in {"gold", "platinum", "diamond"}:
+        return "vip", days, vip
+    if days >= int(config["offers"]["inactive_days"]):
+        return "inactive", days, vip
+    if total >= 2 and days <= 30:
+        return "returning", days, vip
+    return "active", days, vip
+
+
+def _customer_loyalty_prepare_offers(con, user_id, config=None):
+    config = config or _customer_loyalty_get_config(con)
+    _customer_loyalty_ensure_schema(con)
+    _customer_loyalty_vip_snapshot(con, int(user_id), config)
+    _customer_loyalty_finalize_redemptions(con, int(user_id))
+    offer_cfg = config["offers"]
+    now = utc_now()
+    now_text = now.isoformat(timespec="seconds")
+    con.execute("UPDATE customer_offer_issues SET status='EXPIRED' WHERE status='ISSUED' AND expires_at<=?", (now_text,))
+    if offer_cfg.get("enabled"):
+        segment, days_inactive, vip = _customer_offer_user_segment(con, int(user_id), config)
+        cooldown_cutoff = (now - timedelta(days=int(offer_cfg["cooldown_days"]))).isoformat(timespec="seconds")
+        recent = con.execute("SELECT id FROM customer_offer_issues WHERE user_id=? AND issued_at>? LIMIT 1", (int(user_id), cooldown_cutoff)).fetchone()
+        costed_product = con.execute("""SELECT id FROM products WHERE active=1 AND price>0
+            AND LOWER(COALESCE(currency,'تومان')) IN ('تومان','toman','irt')
+            AND ((purchase_cost_toman IS NOT NULL AND purchase_cost_toman>=0)
+              OR (referral_profit_toman IS NOT NULL AND referral_profit_toman>0))
+            AND COALESCE(supplier_fee_toman,0)>=0 AND COALESCE(direct_cost_toman,0)>=0
+            LIMIT 1""").fetchone()
+        if not recent and costed_product:
+            campaigns = con.execute("""SELECT * FROM customer_offer_campaigns WHERE active=1
+                AND (starts_at='' OR starts_at<=?) AND (ends_at='' OR ends_at>=?) ORDER BY id""", (now_text, now_text)).fetchall()
+            for campaign in campaigns:
+                target = str(campaign["segment"] or "all").lower()
+                if target not in {"all", segment}:
+                    continue
+                if target == "inactive" and days_inactive < int(campaign["inactive_days"]):
+                    continue
+                exists = con.execute("SELECT id FROM customer_offer_issues WHERE campaign_id=? AND user_id=?", (int(campaign["id"]), int(user_id))).fetchone()
+                if exists:
+                    continue
+                campaign_cap = int(campaign["max_discount_toman"] or 0)
+                budget = int(campaign["budget_toman"] or 0)
+                max_issued = int(campaign["max_issued"] or 0)
+                issued_count = int(con.execute("SELECT COUNT(*) FROM customer_offer_issues WHERE campaign_id=?", (int(campaign["id"]),)).fetchone()[0] or 0)
+                reserved_budget = int(con.execute("""SELECT COALESCE(SUM(CASE WHEN EXISTS(
+                    SELECT 1 FROM coupon_usage cu WHERE UPPER(cu.code)=UPPER(i.coupon_code) AND cu.status IN ('pending','used'))
+                    THEN 0 ELSE ? END),0) FROM customer_offer_issues i
+                    WHERE i.campaign_id=? AND i.status='ISSUED'""", (campaign_cap, int(campaign["id"]))).fetchone()[0] or 0)
+                pending_budget = int(con.execute("SELECT COALESCE(SUM(cu.discount_amount),0) FROM customer_offer_issues i JOIN coupon_usage cu ON UPPER(cu.code)=UPPER(i.coupon_code) WHERE i.campaign_id=? AND cu.status='pending'", (int(campaign["id"]),)).fetchone()[0] or 0)
+                spent_budget = int(con.execute("SELECT COALESCE(SUM(cu.discount_amount),0) FROM customer_offer_issues i JOIN coupon_usage cu ON UPPER(cu.code)=UPPER(i.coupon_code) WHERE i.campaign_id=? AND cu.status='used'", (int(campaign["id"]),)).fetchone()[0] or 0)
+                # Reserve the maximum possible value per issued code. This is intentionally
+                # conservative: the campaign cannot overspend even before actual redemptions.
+                if campaign_cap <= 0 or budget <= 0 or issued_count >= max_issued or reserved_budget + pending_budget + spent_budget + campaign_cap > budget:
+                    continue
+                code = "SO-" + secrets.token_hex(4).upper()
+                expires = now + timedelta(days=int(campaign["valid_days"]))
+                campaign_end = str(campaign["ends_at"] or "")
+                expires_text = expires.isoformat(timespec="seconds")
+                if campaign_end and campaign_end < expires_text:
+                    expires_text = campaign_end
+                con.execute("""INSERT INTO discount_codes
+                    (code,discount_amount,category,product_name,active,discount_type,expires_at,expiry_label,
+                     min_order_amount,max_uses,per_user_limit,total_uses,recipient_type,recipient_ids,created_by,created_at,max_discount_amount)
+                    VALUES(?,?, 'all',NULL,1,'percent',?,'پیشنهاد اختصاصی',?,?,1,0,'users',?,?,?,?)""",
+                    (code, int(campaign["discount_percent"]), expires_text,
+                     int(campaign["minimum_order_toman"]), 1, json.dumps([str(int(user_id))]), 0, now_text,
+                     int(campaign["max_discount_toman"])))
+                con.execute("INSERT INTO customer_offer_issues(campaign_id,user_id,coupon_code,segment_snapshot,issued_at,expires_at,status) VALUES(?,?,?,?,?,?,'ISSUED')",
+                            (int(campaign["id"]), int(user_id), code, segment, now_text, expires_text))
+                # One offer per customer per cooldown window.
+                break
+    now_text = utc_now().isoformat(timespec="seconds")
+    rows = con.execute("""SELECT i.id,i.campaign_id,i.coupon_code,i.segment_snapshot,i.issued_at,i.expires_at,i.status,
+        c.title,c.discount_percent,c.max_discount_toman,c.minimum_order_toman,c.active AS campaign_active,
+        d.active AS code_active,d.total_uses,
+        COALESCE((SELECT COUNT(*) FROM coupon_usage cu WHERE UPPER(cu.code)=UPPER(i.coupon_code) AND cu.status='used'),0) AS paid_uses
+        FROM customer_offer_issues i JOIN customer_offer_campaigns c ON c.id=i.campaign_id
+        LEFT JOIN discount_codes d ON UPPER(d.code)=UPPER(i.coupon_code)
+        WHERE i.user_id=? ORDER BY i.id DESC LIMIT 30""", (int(user_id),)).fetchall()
+    result = []
+    for row in rows:
+        status = str(row["status"] or "ISSUED")
+        if status == "ISSUED" and str(row["expires_at"] or "") <= now_text:
+            con.execute("UPDATE customer_offer_issues SET status='EXPIRED' WHERE id=? AND status='ISSUED'", (int(row["id"]),))
+            status = "EXPIRED"
+        elif status == "ISSUED" and int(row["paid_uses"] or 0) > 0:
+            con.execute("UPDATE customer_offer_issues SET status='USED' WHERE id=? AND status='ISSUED'", (int(row["id"]),))
+            status = "USED"
+        item = dict(row)
+        item["status"] = status
+        item["available"] = bool(status == "ISSUED" and row["code_active"] and row["campaign_active"])
+        result.append(item)
+    return result
+
+
+def _customer_loyalty_admin_snapshot(con, module="loyalty"):
+    config = _customer_loyalty_get_config(con)
+    points_summary = con.execute("SELECT COALESCE(SUM(points),0) AS issued,COUNT(*) AS entries,COUNT(DISTINCT user_id) AS customers FROM customer_purchase_points_ledger").fetchone()
+    redemption_summary = con.execute("SELECT COALESCE(SUM(points_used),0) AS used_points,COALESCE(SUM(discount_applied_toman),0) AS discount_toman,COUNT(*) AS requests FROM customer_points_redemptions WHERE status='USED'").fetchone()
+    missing_cost = int(con.execute("""SELECT COUNT(*) FROM orders o WHERE COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>''
+        AND UPPER(TRIM(COALESCE(o.status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')
+        AND LOWER(COALESCE(o.currency,'تومان')) IN ('تومان','toman','irt')
+        AND o.reward_supplier_cost_snapshot IS NULL AND o.reward_net_profit_snapshot_toman IS NULL""").fetchone()[0] or 0)
+    data = {"config": config, "points_summary": dict(points_summary), "redemption_summary": dict(redemption_summary), "orders_missing_cost": missing_cost}
+    if module == "vip":
+        users = con.execute("SELECT user_id,username,first_name,last_name FROM users ORDER BY user_id DESC LIMIT 300").fetchall()
+        counts = {key: 0 for key in _CUSTOMER_VIP_TIER_ORDER}
+        members = []
+        for item in users:
+            snap = _customer_loyalty_vip_snapshot(con, int(item["user_id"]), config)
+            counts[snap["tier_key"]] += 1
+            members.append({
+                "user_id": int(item["user_id"]), "username": str(item["username"] or ""),
+                "full_name": " ".join(x for x in (str(item["first_name"] or "").strip(), str(item["last_name"] or "").strip()) if x),
+                "tier_key": snap["tier_key"], "tier_name": snap["tier_name"],
+                "tier_since": snap["tier_since"], "qualifying_orders": snap["qualifying_orders"],
+                "verified_net_profit_toman": snap["verified_net_profit_toman"],
+                "next_tier_name": snap["next_tier_name"], "orders_remaining": snap["orders_remaining"],
+                "profit_remaining_toman": snap["profit_remaining_toman"],
+            })
+        members.sort(key=lambda x: (_CUSTOMER_VIP_TIER_ORDER.index(x["tier_key"]), x["verified_net_profit_toman"], x["qualifying_orders"]), reverse=True)
+        data["vip_counts_sample"] = counts
+        data["vip_members_sample"] = members[:100]
+        data["vip_history"] = [dict(r) for r in con.execute("SELECT h.user_id,h.old_tier,h.new_tier,h.changed_at,h.reason FROM customer_vip_history h ORDER BY h.id DESC LIMIT 60").fetchall()]
+    elif module == "offers":
+        campaigns = con.execute("""SELECT c.*,COUNT(i.id) AS issued_count,
+            SUM(CASE WHEN i.status='USED' THEN 1 ELSE 0 END) AS used_count,
+            COALESCE((SELECT SUM(CASE WHEN EXISTS(SELECT 1 FROM coupon_usage cu0 WHERE UPPER(cu0.code)=UPPER(i2.coupon_code) AND cu0.status IN ('pending','used')) THEN 0 ELSE c2.max_discount_toman END) FROM customer_offer_issues i2 JOIN customer_offer_campaigns c2 ON c2.id=i2.campaign_id WHERE i2.campaign_id=c.id AND i2.status='ISSUED'),0) AS reserved_budget_toman,
+            COALESCE((SELECT SUM(cu.discount_amount) FROM customer_offer_issues i3 JOIN coupon_usage cu ON UPPER(cu.code)=UPPER(i3.coupon_code) WHERE i3.campaign_id=c.id AND cu.status='pending'),0) AS pending_budget_toman,
+            COALESCE((SELECT SUM(cu.discount_amount) FROM customer_offer_issues i3 JOIN coupon_usage cu ON UPPER(cu.code)=UPPER(i3.coupon_code) WHERE i3.campaign_id=c.id AND cu.status='used'),0) AS spent_budget_toman
+            FROM customer_offer_campaigns c LEFT JOIN customer_offer_issues i ON i.campaign_id=c.id
+            GROUP BY c.id ORDER BY c.id DESC""").fetchall()
+        campaign_items = []
+        for row in campaigns:
+            item = dict(row)
+            item["remaining_budget_toman"] = max(0, int(item.get("budget_toman") or 0) - int(item.get("reserved_budget_toman") or 0) - int(item.get("pending_budget_toman") or 0) - int(item.get("spent_budget_toman") or 0))
+            campaign_items.append(item)
+        data["campaigns"] = campaign_items
+        data["issues"] = [dict(r) for r in con.execute("SELECT i.id,i.user_id,i.campaign_id,i.coupon_code,i.segment_snapshot,i.issued_at,i.expires_at,i.status,c.title FROM customer_offer_issues i JOIN customer_offer_campaigns c ON c.id=i.campaign_id ORDER BY i.id DESC LIMIT 100").fetchall()]
+    else:
+        data["ledger"] = [dict(r) for r in con.execute("SELECT l.id,l.user_id,l.order_id,l.revenue_toman,l.net_profit_toman,l.reward_toman,l.points,l.tier_key,l.created_at,l.expires_at,l.status,u.username FROM customer_purchase_points_ledger l LEFT JOIN users u ON u.user_id=l.user_id ORDER BY l.id DESC LIMIT 100").fetchall()]
+        data["redemptions"] = [dict(r) for r in con.execute("SELECT r.id,r.user_id,r.points_reserved,r.points_used,r.discount_cap_toman,r.discount_applied_toman,r.coupon_code,r.status,r.created_at,r.expires_at,r.used_order_id,u.username FROM customer_points_redemptions r LEFT JOIN users u ON u.user_id=r.user_id ORDER BY r.id DESC LIMIT 100").fetchall()]
+    return data
+
+
+def _customer_loyalty_validate_settings(con, module, body, actor_uid):
+    config = _customer_loyalty_get_config(con)
+    if module == "vip":
+        vip = config["vip"]
+        if "lookback_days" in body: vip["lookback_days"] = max(30, min(365, int(body["lookback_days"])))
+        if "grace_days" in body: vip["grace_days"] = max(0, min(60, int(body["grace_days"])))
+        for tier in ("silver", "gold", "platinum", "diamond"):
+            incoming = body.get(tier)
+            if isinstance(incoming, dict):
+                vip["tiers"][tier]["min_orders"] = max(1, min(10000, int(incoming.get("min_orders", vip["tiers"][tier]["min_orders"]))))
+                vip["tiers"][tier]["min_profit_toman"] = max(1, min(MAX_WALLET_AMOUNT_TOMAN, int(incoming.get("min_profit_toman", vip["tiers"][tier]["min_profit_toman"]))))
+                vip["tiers"][tier]["points_multiplier"] = max(1.0, min(2.0, float(incoming.get("points_multiplier", vip["tiers"][tier]["points_multiplier"]))))
+        order_prev = profit_prev = 0
+        for tier in ("silver", "gold", "platinum", "diamond"):
+            rule = vip["tiers"][tier]
+            if rule["min_orders"] <= order_prev or rule["min_profit_toman"] <= profit_prev:
+                raise ValueError("آستانه‌های سطح VIP باید به‌ترتیب افزایشی باشند.")
+            order_prev, profit_prev = rule["min_orders"], rule["min_profit_toman"]
+    elif module == "loyalty":
+        earn, points = config["earn"], config["points"]
+        if "rate_percent" in body: earn["rate_percent"] = max(0.0, min(5.0, float(body["rate_percent"])))
+        if "earn_profit_cap_percent" in body:
+            earn["profit_cap_percent"] = max(0.0, min(20.0, float(body["earn_profit_cap_percent"])))
+        elif "profit_cap_percent" in body:
+            earn["profit_cap_percent"] = max(0.0, min(20.0, float(body["profit_cap_percent"])))
+        if "value_toman" in body: points["value_toman"] = max(1, min(100000, int(body["value_toman"])))
+        if "minimum_redeem_points" in body: points["minimum_redeem_points"] = max(1, min(1000000, int(body["minimum_redeem_points"])))
+        if "minimum_order_toman" in body: points["minimum_order_toman"] = max(0, min(MAX_WALLET_AMOUNT_TOMAN, int(body["minimum_order_toman"])))
+        if "order_cap_percent" in body: points["order_cap_percent"] = max(0.0, min(10.0, float(body["order_cap_percent"])))
+        if "points_profit_cap_percent" in body:
+            points["profit_cap_percent"] = max(0.0, min(20.0, float(body["points_profit_cap_percent"])))
+        elif "profit_cap_percent" in body:
+            points["profit_cap_percent"] = max(0.0, min(20.0, float(body["profit_cap_percent"])))
+        if "expiry_days" in body: points["expiry_days"] = max(30, min(730, int(body["expiry_days"])))
+        if "coupon_valid_days" in body: points["coupon_valid_days"] = max(1, min(30, int(body["coupon_valid_days"])))
+    elif module == "offers":
+        offers = config["offers"]
+        if "enabled" in body: offers["enabled"] = bool(body["enabled"])
+        if "cooldown_days" in body: offers["cooldown_days"] = max(1, min(90, int(body["cooldown_days"])))
+        if "inactive_days" in body: offers["inactive_days"] = max(7, min(365, int(body["inactive_days"])))
+        if "discount_percent" in body: offers["discount_percent"] = max(1, min(15, int(body["discount_percent"])))
+        if "max_discount_toman" in body: offers["max_discount_toman"] = max(1000, min(MAX_WALLET_AMOUNT_TOMAN, int(body["max_discount_toman"])))
+        if "minimum_order_toman" in body: offers["minimum_order_toman"] = max(0, min(MAX_WALLET_AMOUNT_TOMAN, int(body["minimum_order_toman"])))
+        if "valid_days" in body: offers["valid_days"] = max(1, min(14, int(body["valid_days"])))
+        if "order_cap_percent" in body: offers["order_cap_percent"] = max(0.0, min(10.0, float(body["order_cap_percent"])))
+        if "profit_cap_percent" in body: offers["profit_cap_percent"] = max(0.0, min(20.0, float(body["profit_cap_percent"])))
+    else:
+        raise ValueError("ماژول مدیریتی معتبر نیست.")
+    _customer_loyalty_ensure_schema(con)
+    con.execute("UPDATE customer_loyalty_config SET config_json=?,updated_at=?,updated_by=? WHERE id=1",
+                (json.dumps(config, ensure_ascii=False, separators=(",", ":")), iran_timestamp_now(), int(actor_uid)))
+    return config
+
+
+def _customer_coupon_verified_profit(con, category, product_name, original_price):
+    category_key = str(category or "").strip().lower()
+    if category_key == "stars":
+        quantity_match = re.search(r"([0-9]{1,7})", str(product_name or ""))
+        quote = stars_pricing_quote(int(quantity_match.group(1))) if quantity_match else None
+        return int(quote.get("profit_toman") or 0) if quote else None
+    product = con.execute("""SELECT purchase_cost_toman,supplier_fee_toman,direct_cost_toman,referral_profit_toman
+        FROM products WHERE LOWER(category)=LOWER(?) AND LOWER(name)=LOWER(?) AND active=1 LIMIT 1""",
+        (category_key, str(product_name or "").strip())).fetchone()
+    if not product:
+        return None
+    supplier_fee = int(product["supplier_fee_toman"] or 0)
+    direct_cost = int(product["direct_cost_toman"] or 0)
+    if product["referral_profit_toman"] is not None:
+        profit = int(product["referral_profit_toman"])
+        return profit if 0 < profit and profit + supplier_fee + direct_cost <= int(original_price) else None
+    if product["purchase_cost_toman"] is None:
+        return None
+    profit = int(original_price) - int(product["purchase_cost_toman"] or 0) - supplier_fee - direct_cost
+    return profit if profit > 0 else None
+
+
 def _miniapp_http_get(handler, route):
     # This dispatcher is called only from BaseHTTPRequestHandler.do_GET.
     # Define the HTTP verb explicitly for route guards.
@@ -19488,6 +20218,75 @@ def _miniapp_http_get(handler, route):
             with db() as con:
                 rows = con.execute("SELECT id,case_code,user_id,source,category,risk_level,reason,status,action_note,created_at,updated_at FROM security_cases ORDER BY id DESC LIMIT 100").fetchall()
             return _miniapp_send_json(handler, 200, {"ok": True, "cases": [dict(r) for r in rows]})
+        if route == "/api/miniapp/vip":
+            with db() as con:
+                config = _customer_loyalty_get_config(con)
+                vip, _awarded = _customer_loyalty_reconcile_user(con, uid, config)
+            return _miniapp_send_json(handler, 200, {"ok": True, "vip": vip, "config": {"lookback_days": config["vip"]["lookback_days"], "grace_days": config["vip"]["grace_days"]}})
+        if route == "/api/miniapp/loyalty":
+            with db() as con:
+                config = _customer_loyalty_get_config(con)
+                summary = _customer_loyalty_user_summary(con, uid, config)
+            return _miniapp_send_json(handler, 200, {"ok": True, "loyalty": summary})
+        if route == "/api/miniapp/offers":
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                _customer_loyalty_ensure_schema(con)
+                config = _customer_loyalty_get_config(con)
+                offers = _customer_loyalty_prepare_offers(con, uid, config)
+                segment, inactive_days, vip = _customer_offer_user_segment(con, uid, config)
+                con.commit()
+            return _miniapp_send_json(handler, 200, {"ok": True, "offers": offers,
+                "segment": segment, "inactive_days": inactive_days, "vip_tier": vip["tier_key"]})
+        if route == "/api/miniapp/discounts":
+            _customer_loyalty_ensure_schema_for_request = True
+            with db() as con:
+                ensure_discount_schema(con)
+                now_text = utc_now().isoformat(timespec="seconds")
+                rows = con.execute("""SELECT d.code,d.discount_amount,d.discount_type,d.category,d.product_name,d.expires_at,
+                    d.min_order_amount,d.max_discount_amount,d.total_uses,d.max_uses,d.per_user_limit,d.active,d.created_at,
+                    COALESCE((SELECT COUNT(*) FROM coupon_usage cu WHERE UPPER(cu.code)=UPPER(d.code) AND cu.user_id=? AND cu.status IN ('used','pending')),0) AS my_uses
+                    FROM discount_codes d WHERE d.active=1 AND (d.expires_at IS NULL OR d.expires_at='' OR d.expires_at>?)
+                    AND (COALESCE(d.recipient_type,'all')='all' OR (COALESCE(d.recipient_type,'all')='users' AND d.recipient_ids LIKE ?))
+                    ORDER BY d.created_at DESC LIMIT 100""", (uid, now_text, '%"'+str(uid)+'"%')).fetchall()
+                items=[]
+                for r in rows:
+                    total_uses = int(r["total_uses"] or 0)
+                    max_uses = int(r["max_uses"] or 0) if r["max_uses"] is not None else 0
+                    per_user = int(r["per_user_limit"] or 0) if r["per_user_limit"] is not None else 0
+                    is_available = (max_uses <= 0 or total_uses < max_uses) and (per_user <= 0 or int(r["my_uses"] or 0) < per_user)
+                    items.append({"code":str(r["code"]),"discount_amount":int(r["discount_amount"] or 0),
+                        "discount_type":str(r["discount_type"] or "fixed"),"category":coupon_category_label(r["category"],con=con),
+                        "product_name":str(r["product_name"] or ""),"expires_at":str(r["expires_at"] or ""),
+                        "min_order_amount":int(r["min_order_amount"] or 0),"max_discount_amount":int(r["max_discount_amount"] or 0),
+                        "total_uses":total_uses,"my_uses":int(r["my_uses"] or 0),"available":bool(is_available),
+                        "source":"پاداش وفاداری" if str(r["code"]).startswith("LP-") else ("پیشنهاد هوشمند" if str(r["code"]).startswith("SO-") else ("معرفی دوستان" if str(r["code"]).startswith("SP-") else "کد تخفیف"))})
+            return _miniapp_send_json(handler, 200, {"ok": True, "discounts": items})
+        if route == "/api/miniapp/addresses":
+            _customer_loyalty_ensure_schema_for_request = True
+            with db() as con:
+                _customer_loyalty_ensure_schema(con)
+                rows = con.execute("SELECT id,label,recipient_name,phone,province,city,postal_code,address_text,is_default,created_at,updated_at FROM miniapp_user_addresses WHERE user_id=? ORDER BY is_default DESC,id DESC", (uid,)).fetchall()
+            return _miniapp_send_json(handler, 200, {"ok": True, "addresses": [dict(r) for r in rows]})
+        if route == "/api/miniapp/admin/customer-loyalty":
+            _miniapp_require_admin(uid, "dashboard")
+            params = dict(parse_qsl(urlsplit(handler.path).query, keep_blank_values=True))
+            module = str(params.get("module") or "loyalty").strip().lower()
+            if module not in {"vip", "loyalty", "offers"}:
+                raise ValueError("ماژول مدیریتی معتبر نیست.")
+            with db() as con:
+                snapshot = _customer_loyalty_admin_snapshot(con, module)
+            return _miniapp_send_json(handler, 200, {"ok": True, "module": module, **snapshot})
+        if route == "/api/miniapp/admin/customer-offers":
+            _miniapp_require_admin(uid, "dashboard")
+            with db() as con:
+                _customer_loyalty_ensure_schema(con)
+                campaigns = con.execute("""SELECT c.*,COUNT(i.id) AS issued_count,
+                    SUM(CASE WHEN i.status='USED' THEN 1 ELSE 0 END) AS used_count
+                    FROM customer_offer_campaigns c LEFT JOIN customer_offer_issues i ON i.campaign_id=c.id
+                    GROUP BY c.id ORDER BY c.id DESC""").fetchall()
+                issues = con.execute("SELECT i.id,i.user_id,i.campaign_id,i.coupon_code,i.segment_snapshot,i.issued_at,i.expires_at,i.status,c.title FROM customer_offer_issues i JOIN customer_offer_campaigns c ON c.id=i.campaign_id ORDER BY i.id DESC LIMIT 100").fetchall()
+            return _miniapp_send_json(handler, 200, {"ok": True, "campaigns": [dict(r) for r in campaigns], "issues": [dict(r) for r in issues]})
         if route == "/api/miniapp/notifications":
             return _miniapp_send_json(handler, 200, {"ok": True, "notifications": _miniapp_notifications(uid)})
         if route == "/api/miniapp/support":
@@ -19739,6 +20538,20 @@ def _miniapp_http_post(handler, route, method):
                     updated_at=excluded.updated_at""",
                     (uid, json.dumps(keys, ensure_ascii=False), 1 if enabled else 0, now_text, now_text))
             return _miniapp_send_json(handler, 200, {"ok": True, "enabled": enabled, "interest_keys": keys})
+        address_delete_match = re.fullmatch(r"/api/miniapp/addresses/([1-9][0-9]{0,8})", route)
+        if address_delete_match:
+            address_id = int(address_delete_match.group(1))
+            with db() as con:
+                _customer_loyalty_ensure_schema(con)
+                cur = con.execute("DELETE FROM miniapp_user_addresses WHERE id=? AND user_id=?", (address_id, uid))
+                if cur.rowcount != 1:
+                    return _miniapp_send_json(handler, 404, {"ok":False,"error":"نشانی پیدا نشد."})
+                remaining = con.execute("SELECT id FROM miniapp_user_addresses WHERE user_id=? ORDER BY id LIMIT 1", (uid,)).fetchone()
+                if remaining:
+                    has_default = con.execute("SELECT id FROM miniapp_user_addresses WHERE user_id=? AND is_default=1 LIMIT 1", (uid,)).fetchone()
+                    if not has_default:
+                        con.execute("UPDATE miniapp_user_addresses SET is_default=1 WHERE id=? AND user_id=?", (int(remaining["id"]),uid))
+            return _miniapp_send_json(handler, 200, {"ok":True,"deleted":True})
         favorite_match = re.fullmatch(r"/api/miniapp/favorites/([1-9][0-9]{0,8})", route)
         if favorite_match and method == "POST":
             if not _miniapp_rate_limit(uid, "miniapp_favorites"):
@@ -19896,6 +20709,160 @@ def _miniapp_http_post(handler, route, method):
                 "rate_updated_at": rate_updated_at,
                 "pricing_mode": "automatic" if cfg.get("auto_enabled") else "manual",
             })
+        if route == "/api/miniapp/loyalty/redeem" and method == "POST":
+            if not _miniapp_rate_limit(uid, "customer_points_redeem"):
+                raise OverflowError("درخواست تبدیل امتیاز زیاد است؛ کمی بعد دوباره تلاش کن.")
+            requested_points = _earnings_parse_amount(body.get("points"), allow_zero=False)
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                ensure_discount_schema(con)
+                config = _customer_loyalty_get_config(con)
+                if not config.get("enabled"):
+                    raise ValueError("سیستم امتیاز وفاداری موقتاً غیرفعال است.")
+                summary = _customer_loyalty_user_summary(con, uid, config)
+                point_cfg = config["points"]
+                minimum = int(point_cfg["minimum_redeem_points"])
+                if requested_points < minimum:
+                    raise ValueError(f"حداقل تبدیل {minimum:,} امتیاز است.")
+                if requested_points > int(summary["available_points"]):
+                    raise ValueError("موجودی امتیاز قابل استفاده کافی نیست.")
+                now = utc_now()
+                valid_until = now + timedelta(days=int(point_cfg["coupon_valid_days"]))
+                # Do not reserve points that are due to expire before the voucher.
+                safe_points = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status='ACTIVE' AND expires_at>?", (uid, valid_until.isoformat(timespec="seconds"))).fetchone()[0] or 0)
+                reserved = int(con.execute("SELECT COALESCE(SUM(points_reserved),0) FROM customer_points_redemptions WHERE user_id=? AND status='ISSUED' AND expires_at>?", (uid, now.isoformat(timespec="seconds"))).fetchone()[0] or 0)
+                if requested_points > max(0, safe_points - reserved):
+                    raise ValueError("بخشی از امتیازهای شما نزدیک انقضاست؛ مقدار کمتری انتخاب کن یا بعداً دوباره تلاش کن.")
+                code = "LP-" + secrets.token_hex(4).upper()
+                discount_cap = requested_points * int(point_cfg["value_toman"])
+                created_at = now.isoformat(timespec="seconds")
+                expires_at = valid_until.isoformat(timespec="seconds")
+                con.execute("""INSERT INTO discount_codes
+                    (code,discount_amount,category,product_name,active,discount_type,expires_at,expiry_label,
+                     min_order_amount,max_uses,per_user_limit,total_uses,recipient_type,recipient_ids,created_by,created_at,max_discount_amount)
+                    VALUES(?,?, 'all',NULL,1,'fixed',?,'اعتبار امتیاز وفاداری',?,1,1,0,'users',?,?,?,?)""",
+                    (code, discount_cap, expires_at, int(point_cfg["minimum_order_toman"]),
+                     json.dumps([str(uid)]), 0, created_at, discount_cap))
+                con.execute("""INSERT INTO customer_points_redemptions
+                    (user_id,points_reserved,points_used,discount_cap_toman,discount_applied_toman,coupon_code,status,created_at,expires_at)
+                    VALUES(?,?,0,?,0,?,'ISSUED',?,?)""",
+                    (uid, requested_points, discount_cap, code, created_at, expires_at))
+                con.commit()
+            return _miniapp_send_json(handler, 201, {"ok": True, "coupon_code": code,
+                "points_reserved": requested_points, "discount_cap_toman": discount_cap,
+                "minimum_order_toman": int(point_cfg["minimum_order_toman"]), "expires_at": expires_at,
+                "message": "کد ساخته شد؛ تخفیف نهایی در زمان خرید و براساس سود تأییدشده محصول محاسبه می‌شود."})
+        if route == "/api/miniapp/admin/customer-loyalty/settings" and method in {"PATCH", "POST"}:
+            _miniapp_require_admin(uid, "dashboard")
+            if int(uid) != int(ADMIN_ID or 0):
+                raise PermissionError("تغییر سیاست‌های مالی و پاداش فقط برای مالک سامانه مجاز است.")
+            module = str(body.get("module") or "").strip().lower()
+            payload = body.get("settings") if isinstance(body.get("settings"), dict) else body
+            payload = {k:v for k,v in payload.items() if k != "module"}
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                config = _customer_loyalty_validate_settings(con, module, payload, uid)
+            return _miniapp_send_json(handler, 200, {"ok": True, "module": module, "config": config})
+        if route == "/api/miniapp/admin/customer-offers" and method == "POST":
+            _miniapp_require_admin(uid, "dashboard")
+            if int(uid) != int(ADMIN_ID or 0):
+                raise PermissionError("ساخت کمپین تخفیف فقط برای مالک سامانه مجاز است.")
+            title_value = str(body.get("title") or "").strip()[:100]
+            segment = str(body.get("segment") or "inactive").strip().lower()
+            if len(title_value) < 3 or segment not in {"all", "new", "inactive", "returning", "vip"}:
+                raise ValueError("عنوان یا گروه هدف کمپین معتبر نیست.")
+            inactive_days = max(7, min(365, int(body.get("inactive_days", 21))))
+            discount_pct = max(1, min(15, int(body.get("discount_percent", 5))))
+            cap = max(1000, min(MAX_WALLET_AMOUNT_TOMAN, int(body.get("max_discount_toman", 150000))))
+            minimum = max(0, min(MAX_WALLET_AMOUNT_TOMAN, int(body.get("minimum_order_toman", 500000))))
+            valid_days = max(1, min(14, int(body.get("valid_days", 3))))
+            budget = max(100000, min(MAX_WALLET_AMOUNT_TOMAN, int(body.get("budget_toman", 5000000))))
+            max_issued = max(1, min(100000, int(body.get("max_issued", 50))))
+            if cap > budget:
+                raise ValueError("بودجه کمپین باید حداقل به اندازه سقف تخفیف هر کد باشد.")
+            active = 1 if bool(body.get("active", True)) else 0
+            key = "campaign-" + secrets.token_hex(6)
+            now_text = utc_now().isoformat(timespec="seconds")
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                _customer_loyalty_ensure_schema(con)
+                cur = con.execute("""INSERT INTO customer_offer_campaigns
+                    (campaign_key,title,segment,inactive_days,discount_percent,max_discount_toman,minimum_order_toman,valid_days,budget_toman,max_issued,active,starts_at,ends_at,created_at,created_by)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,'','',?,?)""",
+                    (key,title_value,segment,inactive_days,discount_pct,cap,minimum,valid_days,budget,max_issued,active,now_text,uid))
+                campaign_id = int(cur.lastrowid)
+                log_admin_action(con, uid, "customer_offer_campaign_created", campaign_id,
+                    f"segment={segment};discount={discount_pct};cap={cap};active={active}")
+            return _miniapp_send_json(handler, 201, {"ok": True, "campaign_id": campaign_id})
+        campaign_match = re.fullmatch(r"/api/miniapp/admin/customer-offers/([1-9][0-9]{0,8})", route)
+        if campaign_match and method == "PATCH":
+            _miniapp_require_admin(uid, "dashboard")
+            if int(uid) != int(ADMIN_ID or 0):
+                raise PermissionError("ویرایش کمپین تخفیف فقط برای مالک سامانه مجاز است.")
+            campaign_id = int(campaign_match.group(1))
+            updates=[]; values=[]
+            if "active" in body:
+                updates.append("active=?"); values.append(1 if bool(body["active"]) else 0)
+            if "title" in body:
+                title_value = str(body.get("title") or "").strip()[:100]
+                if len(title_value) < 3: raise ValueError("عنوان کمپین معتبر نیست.")
+                updates.append("title=?"); values.append(title_value)
+            if not updates:
+                raise ValueError("تغییری برای ذخیره ارسال نشده است.")
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                cur=con.execute("UPDATE customer_offer_campaigns SET "+", ".join(updates)+" WHERE id=?", tuple(values+[campaign_id]))
+                if cur.rowcount != 1: raise ValueError("کمپین پیدا نشد.")
+                log_admin_action(con, uid, "customer_offer_campaign_updated", campaign_id, ";".join(updates))
+            return _miniapp_send_json(handler, 200, {"ok":True,"campaign_id":campaign_id})
+        if route == "/api/miniapp/addresses" and method == "POST":
+            _customer_loyalty_ensure_schema_for_request = True
+            recipient = str(body.get("recipient_name") or "").strip()[:100]
+            phone = normalize_ascii_digits(str(body.get("phone") or "").strip())[:24]
+            city = str(body.get("city") or "").strip()[:100]
+            address_text = str(body.get("address_text") or "").strip()[:1000]
+            if len(recipient)<2 or len(phone)<8 or len(city)<2 or len(address_text)<10:
+                raise ValueError("نام گیرنده، تلفن، شهر و نشانی کامل را وارد کن.")
+            label = str(body.get("label") or "").strip()[:40]
+            province = str(body.get("province") or "").strip()[:100]
+            postal = normalize_ascii_digits(str(body.get("postal_code") or "").strip())[:20]
+            make_default = bool(body.get("is_default"))
+            now_text = iran_timestamp_now()
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                _customer_loyalty_ensure_schema(con)
+                count = int(con.execute("SELECT COUNT(*) FROM miniapp_user_addresses WHERE user_id=?", (uid,)).fetchone()[0] or 0)
+                if count >= 12: raise ValueError("حداکثر ۱۲ نشانی برای هر حساب قابل ذخیره است.")
+                if make_default or count == 0:
+                    con.execute("UPDATE miniapp_user_addresses SET is_default=0 WHERE user_id=?", (uid,))
+                    make_default = True
+                cur=con.execute("""INSERT INTO miniapp_user_addresses
+                    (user_id,label,recipient_name,phone,province,city,postal_code,address_text,is_default,created_at,updated_at)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                    (uid,label,recipient,phone,province,city,postal,address_text,1 if make_default else 0,now_text,now_text))
+                address_id=int(cur.lastrowid)
+            return _miniapp_send_json(handler, 201, {"ok":True,"address_id":address_id})
+        address_patch_match = re.fullmatch(r"/api/miniapp/addresses/([1-9][0-9]{0,8})", route)
+        if address_patch_match and method in {"PATCH", "POST"}:
+            address_id=int(address_patch_match.group(1))
+            with db() as con:
+                _customer_loyalty_ensure_schema(con)
+                row=con.execute("SELECT * FROM miniapp_user_addresses WHERE id=? AND user_id=?",(address_id,uid)).fetchone()
+                if not row: raise ValueError("نشانی پیدا نشد.")
+                current=dict(row)
+                fields={"label":40,"recipient_name":100,"phone":24,"province":100,"city":100,"postal_code":20,"address_text":1000}
+                updates=[]; values=[]
+                for field, cap in fields.items():
+                    if field in body:
+                        val=str(body.get(field) or "").strip()[:cap]
+                        if field=="phone": val=normalize_ascii_digits(val)
+                        updates.append(field+"=?"); values.append(val)
+                make_default=bool(body.get("is_default",current["is_default"]))
+                if make_default: con.execute("UPDATE miniapp_user_addresses SET is_default=0 WHERE user_id=?",(uid,))
+                updates.extend(["is_default=?","updated_at=?"]); values.extend([1 if make_default else 0,iran_timestamp_now()])
+                cur=con.execute("UPDATE miniapp_user_addresses SET "+", ".join(updates)+" WHERE id=? AND user_id=?",tuple(values+[address_id,uid]))
+                if cur.rowcount!=1: raise ValueError("ذخیره نشانی انجام نشد.")
+            return _miniapp_send_json(handler,200,{"ok":True,"address_id":address_id})
         if route == "/api/miniapp/referrals/coupon-request" and method == "POST":
             if not _miniapp_rate_limit(uid, "referral_coupon_request"):
                 raise OverflowError("درخواست‌های ساخت کد تخفیف زیاد است؛ کمی بعد تلاش کن.")
@@ -25274,6 +26241,8 @@ def _earnings_create_commission_for_order(con, order_id, actor_admin_id=None):
 
 def _record_referral_commission_after_delivery(order_id, actor_admin_id=None):
     """Atomically create and deposit a new eligible referral commission into the internal wallet."""
+    # Purchase loyalty points are independent from referral commissions and use a separate ledger.
+    _customer_loyalty_award_order_points_after_delivery(order_id, actor_admin_id)
     try:
         with db() as con:
             con.execute("BEGIN IMMEDIATE")
