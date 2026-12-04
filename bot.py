@@ -5927,6 +5927,13 @@ def main_menu(user_id=None):
         grouped.setdefault(row_no, []).append(item)
 
     rows = []
+    try:
+        miniapp_base_url = _miniapp_public_url()
+    except ValueError:
+        # The bot's ordinary Telegram menu must remain usable when the optional
+        # public Mini App address has not been enabled on the hosting account.
+        miniapp_base_url = None
+        logger.debug("Mini App shortcut buttons are hidden because no public HTTPS URL is configured")
     for row_no in sorted(grouped):
         row = []
         for item in grouped[row_no][:2]:
@@ -5938,21 +5945,25 @@ def main_menu(user_id=None):
             if style not in {"primary", "success", "danger"}:
                 style = _button_style_for(label, callback)
             if item.get("external_url"):
+                if not miniapp_base_url:
+                    continue
                 row.append(InlineKeyboardButton(
                     label,
-                    url=_miniapp_public_url() + "/ai",
+                    url=miniapp_base_url + "/ai",
                     style=style,
                 ))
             elif item.get("web_app"):
+                if not miniapp_base_url:
+                    continue
                 if WebAppInfo is not None:
                     row.append(InlineKeyboardButton(
                         label,
-                        web_app=WebAppInfo(url=_miniapp_public_url() + "/ai?source=telegram-miniapp"),
+                        web_app=WebAppInfo(url=miniapp_base_url + "/ai?source=telegram-miniapp"),
                         style=style,
                     ))
                 else:
                     row.append(InlineKeyboardButton(
-                        label, url=_miniapp_public_url() + "/ai?source=telegram-miniapp", style=style
+                        label, url=miniapp_base_url + "/ai?source=telegram-miniapp", style=style
                     ))
             else:
                 row.append(InlineKeyboardButton(label, callback_data=callback, style=style))
@@ -15653,9 +15664,14 @@ def _miniapp_token():
 
 
 def _miniapp_public_url():
-    candidate = str(os.getenv("MINI_APP_URL") or "").strip().rstrip("/")
+    # FadeHost injects APP_URL automatically while its Web address is enabled.
+    # MINI_APP_URL remains an explicit override for custom domains/other hosts.
+    candidate = str(os.getenv("MINI_APP_URL") or os.getenv("APP_URL") or "").strip().rstrip("/")
     if not candidate:
-        raise ValueError("MINI_APP_URL is not configured; set the current public HTTPS origin in the hosting environment")
+        raise ValueError(
+            "Neither MINI_APP_URL nor APP_URL is configured. Enable the app's public Web address "
+            "in FadeHost Settings or set MINI_APP_URL to its HTTPS origin."
+        )
     parts = urlsplit(candidate)
     if (parts.scheme != "https" or not parts.hostname or parts.username or parts.password
             or parts.query or parts.fragment or parts.path not in ("", "/")):
@@ -26498,18 +26514,22 @@ def _enh_account_text(user_id):
 def _enh_faq_home():
     text_value=("❓ راهنمای جامع | ولترا پرمیوم 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n"
                 "موضوع موردنظر را انتخاب کنید. پاسخ‌ها بر اساس قابلیت‌های فعلی ربات نوشته شده‌اند؛ قابلیت‌های فاقد اتصال واقعی به‌عنوان فعال معرفی نمی‌شوند.")
-    ai_url = _miniapp_public_url() + "/ai?source=telegram-miniapp"
-    if WebAppInfo is not None:
-        ai_launch = InlineKeyboardButton("🧠 هوش مصنوعی پیشرفته AI", web_app=WebAppInfo(url=ai_url), style="danger")
-    else:
-        ai_launch = InlineKeyboardButton("🧠 هوش مصنوعی پیشرفته AI", url=ai_url, style="danger")
-    markup=InlineKeyboardMarkup([
+    rows = [
         [InlineKeyboardButton("📦 سفارش و پیگیری",callback_data="ux_faq_orders"),InlineKeyboardButton("💳 پرداخت و کیف پول",callback_data="ux_faq_wallet")],
         [InlineKeyboardButton("🎧 پشتیبانی و تیکت",callback_data="ux_faq_support"),InlineKeyboardButton("🔐 امنیت حساب",callback_data="ux_faq_security")],
         [InlineKeyboardButton("⭐️ امتیاز و دعوت",callback_data="ux_faq_rewards"),InlineKeyboardButton("🪙 TON و واسطه",callback_data="ux_faq_requests")],
-        [ai_launch],
-        [InlineKeyboardButton("🏠 منوی اصلی",callback_data="home")]])
-    return text_value,markup
+    ]
+    try:
+        ai_url = _miniapp_public_url() + "/ai?source=telegram-miniapp"
+        if WebAppInfo is not None:
+            ai_launch = InlineKeyboardButton("🧠 هوش مصنوعی پیشرفته AI", web_app=WebAppInfo(url=ai_url), style="danger")
+        else:
+            ai_launch = InlineKeyboardButton("🧠 هوش مصنوعی پیشرفته AI", url=ai_url, style="danger")
+        rows.append([ai_launch])
+    except ValueError:
+        logger.debug("FAQ Mini App launch button is hidden because no public HTTPS URL is configured")
+    rows.append([InlineKeyboardButton("🏠 منوی اصلی",callback_data="home")])
+    return text_value, InlineKeyboardMarkup(rows)
 
 
 def _enh_faq_answer(topic):
@@ -28143,6 +28163,30 @@ def main():
         .post_stop(post_stop)
         .build()
     )
+
+    async def telegram_update_error_handler(update, context):
+        """Log unexpected update failures and release callback spinners without leaking internals."""
+        error = getattr(context, "error", None)
+        if error is None:
+            return
+        user = getattr(update, "effective_user", None) if update is not None else None
+        update_id = getattr(update, "update_id", None) if update is not None else None
+        logger.error(
+            "Unhandled Telegram update error | update_id=%s | user_id=%s | error_type=%s",
+            update_id,
+            getattr(user, "id", None),
+            type(error).__name__,
+            exc_info=(type(error), error, getattr(error, "__traceback__", None)),
+        )
+        callback_query = getattr(update, "callback_query", None) if update is not None else None
+        if callback_query is not None:
+            try:
+                await callback_query.answer("خطای موقت رخ داد؛ لطفاً دوباره تلاش کن.", show_alert=False)
+            except Exception:
+                logger.debug("Could not acknowledge failed callback query", exc_info=True)
+
+    app.add_error_handler(telegram_update_error_handler)
+
     async def trace_update(update, context):
         if update.effective_message and update.effective_message.text:
             if update.effective_message.text.split()[0].startswith("/start"):
