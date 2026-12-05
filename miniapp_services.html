@@ -2,8 +2,9 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#FCF5E9">
 <link rel="preconnect" href="https://telegram.org" crossorigin>
+<link rel="preload" as="image" href="/miniapp/assets/backgrounds/veltra-global-background.png?v=20261205-veltra-bg-r1" fetchpriority="high">
 <link rel="preload" as="image" href="/miniapp/assets/banners/home-telegram-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">
 <link rel="preload" as="image" href="/miniapp/assets/banners/home-number-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">
 
@@ -143,8 +144,8 @@
       try{api.ready()}catch(_){}
       try{enterPreferredFullscreen()}catch(_){}
       try{if(typeof api.disableVerticalSwipes==='function')api.disableVerticalSwipes()}catch(_){}
-      try{if(typeof api.setHeaderColor==='function')api.setHeaderColor('#020203')}catch(_){}
-      try{if(typeof api.setBackgroundColor==='function')api.setBackgroundColor('#020203')}catch(_){}
+      try{if(typeof api.setHeaderColor==='function')api.setHeaderColor('#FCF5E9')}catch(_){}
+      try{if(typeof api.setBackgroundColor==='function')api.setBackgroundColor('#FCF5E9')}catch(_){}
       syncTelegramSafeAreas();
       if(typeof api.onEvent==='function'){
         ['safeAreaChanged','contentSafeAreaChanged','viewportChanged','fullscreenChanged'].forEach(event=>{try{api.onEvent(event,syncTelegramSafeAreas)}catch(_){}});
@@ -171,6 +172,7 @@
 })();
 </script>
 <link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.20004f0b516b4bc0c84b.css" fetchpriority="high">
+<link rel="stylesheet" href="/miniapp/assets/miniapp/veltra-global-background.20261205.css" fetchpriority="high">
 
 
 
