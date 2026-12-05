@@ -6,10 +6,12 @@ mutate wallet balances, top-ups, transfers, or wallet UI state.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
 import sqlite3
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Any, Callable
 from urllib.parse import parse_qs, urlsplit
@@ -19,6 +21,7 @@ log = logging.getLogger("veltra.enterprise")
 _SEGMENTS = {"new", "prospect", "first_purchase", "returning", "active", "inactive", "vip", "custom"}
 _SUPPLIER_STATUSES = {"ACTIVE", "INACTIVE"}
 _ASSIGNMENT_STATUSES = {"ASSIGNED", "ACKNOWLEDGED", "PROCESSING", "DELIVERED", "FAILED", "CANCELED"}
+_INTELLIGENCE_RULE_VERSION = "rfm-churn-rules-v1"
 
 
 def _normalized_order_status(value: Any) -> str:
@@ -38,6 +41,10 @@ def _order_status_is_delivered(value: Any) -> bool:
 # Cancellation matching intentionally tolerates Persian spacing/ZWNJ variants.
 _ORDER_ELIGIBLE_SQL = "REPLACE(REPLACE(REPLACE(LOWER(TRIM(COALESCE(status,''))), '‌',''), ' ', ''), '-', '') NOT IN ('لغوشده','لغو','canceled','cancelled','بازپرداختشده','refunded')"
 _ORDER_ELIGIBLE_SQL_O = "REPLACE(REPLACE(REPLACE(LOWER(TRIM(COALESCE(o.status,''))), '‌',''), ' ', ''), '-', '') NOT IN ('لغوشده','لغو','canceled','cancelled','بازپرداختشده','refunded')"
+_CUSTOMER_DELIVERED_SQL = """COALESCE(payment_verified_at,'')<>'' AND COALESCE(delivered_at,'')<>''
+    AND UPPER(REPLACE(REPLACE(REPLACE(TRIM(COALESCE(status,'')),'‌',''),' ',''),'-',''))
+        IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویلشده','تکمیلشد','تکمیلشده')
+    AND """ + _ORDER_ELIGIBLE_SQL
 _AUTOMATION_RULES = {
     "paid_undelivered": ("سفارش پرداخت‌شده و تحویل‌نشده", "سفارش پرداخت‌شده‌ای که از زمان تعیین‌شده هنوز تحویل نشده است.", 30, 1440),
     "payment_exceptions": ("مغایرت پرداخت Stars", "پرداختی که برای بررسی مالی در صف است.", 15, 1440),
@@ -215,6 +222,22 @@ def ensure_schema(db: Callable[[], Any], now_fn: Callable[[], str]) -> None:
             updated_at TEXT NOT NULL DEFAULT ''
         )""")
         con.execute("INSERT OR IGNORE INTO veltra_finance_provider_state(id,next_offset,history_complete,updated_at) VALUES(1,0,0,?)", (now,))
+        con.execute("""CREATE TABLE IF NOT EXISTS veltra_customer_intelligence_decisions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            decision_key TEXT NOT NULL,
+            rule_version TEXT NOT NULL,
+            recommended_action TEXT NOT NULL,
+            evidence_json TEXT NOT NULL DEFAULT '{}',
+            confidence_label TEXT NOT NULL DEFAULT 'low',
+            resolution TEXT NOT NULL DEFAULT 'OBSERVED',
+            admin_note TEXT NOT NULL DEFAULT '',
+            actor_admin_id INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE(user_id,decision_key)
+        )""")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_veltra_intelligence_decisions_user ON veltra_customer_intelligence_decisions(user_id,id DESC)")
         # Seed only disabled automation rules. Nothing is sent to customers or admins
         # until an authorized manager explicitly enables a rule.
         for key, (title, description, threshold, _maximum) in _AUTOMATION_RULES.items():
@@ -872,8 +895,468 @@ def resolve_payment_exception(db: Callable[[], Any], admin_id: int, exception_id
                         f"order_id={order_id};charge={charge_id};provider_amount={int(provider['amount'])};{note}")
     return {"ok":True,"resolved":True,"order_id":order_id,"payment_reconciled":True,"provider_verified":True}
 
+def _table_columns(con: Any, table: str) -> set[str]:
+    try:
+        return {str(row[1]) for row in con.execute(f"PRAGMA table_info({table})").fetchall()}
+    except Exception:
+        return set()
+
+
+def _customer_intelligence_order_is_delivered(row: Any) -> bool:
+    try:
+        if not str(row["payment_verified_at"] or "").strip() or not str(row["delivered_at"] or "").strip():
+            return False
+        status = _normalized_order_status(row["status"])
+        delivered = status in {
+            "delivered", "fulfilled", "complete", "completed", "تحویلشده",
+            "تکمیلشد", "تکمیلشده",
+        }
+        return delivered and not _order_status_is_canceled(row["status"])
+    except (KeyError, TypeError):
+        return False
+
+
+def _customer_intelligence_monetary_population(con: Any, cutoff: str) -> list[int]:
+    rows = con.execute(f"""SELECT user_id,COALESCE(SUM(price),0) AS spend
+        FROM orders WHERE {_CUSTOMER_DELIVERED_SQL} AND LOWER(TRIM(COALESCE(currency,'تومان'))) IN ('تومان','toman','irt')
+          AND delivered_at>=? GROUP BY user_id""", (cutoff,)).fetchall()
+    return [max(0, int(row["spend"] or 0)) for row in rows if int(row["spend"] or 0) > 0]
+
+
+def _customer_rfm_scores(recency_days: int | None, frequency: int, monetary: int, population: list[int]) -> dict:
+    if frequency <= 0 or recency_days is None:
+        return {"recency": None, "frequency": 0, "monetary": 0, "combined": None}
+    r_score = 5 if recency_days <= 30 else 4 if recency_days <= 60 else 3 if recency_days <= 90 else 2 if recency_days <= 180 else 1
+    f_score = 5 if frequency >= 10 else 4 if frequency >= 5 else 3 if frequency >= 3 else 2 if frequency >= 2 else 1
+    if population:
+        lower = sum(1 for value in population if value < monetary)
+        equal = sum(1 for value in population if value == monetary)
+        percentile = (lower + equal / 2) / max(1, len(population))
+        m_score = max(1, min(5, int(min(0.999999, percentile) * 5) + 1))
+    else:
+        m_score = 1
+    return {"recency": r_score, "frequency": f_score, "monetary": m_score,
+            "combined": r_score + f_score + m_score}
+
+
+def _customer_rfm_segment(recency_days: int | None, frequency: int, rfm: dict) -> tuple[str, str]:
+    if frequency <= 0 or recency_days is None:
+        return "no_purchase", "بدون خرید تکمیل‌شده"
+    r = int(rfm.get("recency") or 0)
+    f = int(rfm.get("frequency") or 0)
+    if recency_days > 365:
+        return "lost", "از دست‌رفته"
+    if r >= 4 and f >= 4:
+        return "champions", "مشتریان برتر"
+    if r >= 3 and f >= 4:
+        return "loyal", "وفادار"
+    if r >= 4 and f in {2, 3}:
+        return "potential_loyalist", "مستعد وفاداری"
+    if f == 1 and recency_days <= 30:
+        return "new_customer", "مشتری جدید"
+    if recency_days > 180:
+        return "hibernating", "راکد"
+    if recency_days > 90:
+        return "at_risk", "در معرض ریزش"
+    if recency_days > 45:
+        return "need_attention", "نیازمند توجه"
+    return "promising", "در حال رشد"
+
+
+def _customer_median_purchase_gap(valid_orders: list[dict]) -> float | None:
+    dates = sorted(dt for dt in (_parse_dt(item.get("delivered_at")) for item in valid_orders) if dt)
+    gaps = sorted((dates[i] - dates[i - 1]).total_seconds() / 86400 for i in range(1, len(dates)))
+    if len(gaps) < 2:
+        return None
+    middle = len(gaps) // 2
+    return float(gaps[middle]) if len(gaps) % 2 else float((gaps[middle - 1] + gaps[middle]) / 2)
+
+
+def _customer_intelligence_confidence(order_count: int, interest_count: int = 0) -> dict:
+    if order_count >= 10:
+        level, label = "high", "نمونه خرید نسبتاً کافی"
+    elif order_count >= 5:
+        level, label = "medium", "نمونه خرید محدود اما قابل تحلیل"
+    elif order_count >= 2:
+        level, label = "low", "نمونه خرید کم"
+    elif interest_count > 0:
+        level, label = "low", "سیگنال علاقه وجود دارد؛ سابقه خرید کافی نیست"
+    else:
+        level, label = "insufficient", "داده کافی برای تحلیل رفتاری وجود ندارد"
+    return {"level": level, "label": label, "completed_toman_orders": int(order_count),
+            "interest_signals": int(interest_count), "is_prediction": False}
+
+
+def get_customer_intelligence_profile(db: Callable[[], Any], user_id: int, days: int = 180,
+                                      now_fn: Callable[[], str] | None = None) -> dict:
+    """Build an explainable, first-party customer profile from completed orders and opt-in signals."""
+    uid = _int(user_id, minimum=1, maximum=9_223_372_036_854_775_807)
+    days = max(30, min(int(days), 365))
+    now = _parse_dt(now_fn() if now_fn else datetime.now(timezone.utc).isoformat()) or datetime.now(timezone.utc)
+    cutoff = (now - timedelta(days=days)).isoformat(timespec="seconds")
+    with db() as con:
+        user = con.execute("SELECT user_id,username,first_name,last_name,joined_at FROM users WHERE user_id=?", (uid,)).fetchone()
+        if not user:
+            raise ValueError("کاربر پیدا نشد.")
+        order_columns = _table_columns(con, "orders")
+        product_columns = _table_columns(con, "products")
+        if not order_columns:
+            raise RuntimeError("ساختار جدول سفارش برای تحلیل مشتری در دسترس نیست.")
+        select_extras = []
+        for column, alias in (("product_name_snapshot", "product_name_snapshot"),
+                              ("reward_supplier_cost_snapshot", "reward_supplier_cost_snapshot"),
+                              ("reward_supplier_fee_snapshot", "reward_supplier_fee_snapshot"),
+                              ("reward_direct_cost_snapshot", "reward_direct_cost_snapshot"),
+                              ("reward_net_profit_snapshot_toman", "reward_net_profit_snapshot_toman")):
+            select_extras.append(f"o.{column} AS {alias}" if column in order_columns else f"NULL AS {alias}")
+        category_expr = "p.category" if "category" in product_columns else "''"
+        join_products = "LEFT JOIN products p ON p.id=o.product_id" if "id" in product_columns else ""
+        order_rows = con.execute(f"""SELECT o.id,o.product_id,o.price,o.currency,o.status,o.created_at,
+            o.payment_verified_at,o.delivered_at,{','.join(select_extras)},{category_expr} AS product_category
+            FROM orders o {join_products} WHERE o.user_id=? ORDER BY COALESCE(NULLIF(o.delivered_at,''),o.created_at) DESC,o.id DESC""", (uid,)).fetchall()
+        tickets = 0
+        if _table_columns(con, "support_tickets"):
+            tickets = int(con.execute("SELECT COUNT(*) FROM support_tickets WHERE COALESCE(buyer_user_id,sender_user_id)=?", (uid,)).fetchone()[0] or 0)
+        vip = None
+        if _table_columns(con, "customer_vip_state"):
+            row = con.execute("SELECT tier_key,tier_since,evaluated_at,grace_until FROM customer_vip_state WHERE user_id=?", (uid,)).fetchone()
+            vip = dict(row) if row else None
+        available_points = None
+        loyalty_columns = _table_columns(con, "customer_purchase_points_ledger")
+        redemption_columns = _table_columns(con, "customer_points_redemptions")
+        if loyalty_columns and redemption_columns:
+            now_text = now.isoformat(timespec="seconds")
+            earned = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status='ACTIVE' AND expires_at>?", (uid, now_text)).fetchone()[0] or 0)
+            reserved = int(con.execute("SELECT COALESCE(SUM(points_reserved),0) FROM customer_points_redemptions WHERE user_id=? AND status='ISSUED' AND expires_at>?", (uid, now_text)).fetchone()[0] or 0)
+            used = int(con.execute("SELECT COALESCE(SUM(points_used),0) FROM customer_points_redemptions WHERE user_id=? AND status='USED'", (uid,)).fetchone()[0] or 0)
+            available_points = max(0, earned - reserved - used)
+        # Monetary percentile uses the same verified, delivered Toman population and window.
+        population = _customer_intelligence_monetary_population(con, cutoff)
+        # Read explicit favorites and opted-in behavioral events. Passive views are ignored unless personalization is enabled.
+        preference_enabled = False
+        manual_interest_keys: list[str] = []
+        if _table_columns(con, "miniapp_user_preferences"):
+            pref = con.execute("SELECT interest_keys_json,personalization_enabled FROM miniapp_user_preferences WHERE user_id=?", (uid,)).fetchone()
+            if pref:
+                preference_enabled = bool(pref["personalization_enabled"])
+                try:
+                    raw_keys = json.loads(str(pref["interest_keys_json"] or "[]"))
+                    manual_interest_keys = [str(x).strip().lower() for x in raw_keys if str(x).strip()][:30] if isinstance(raw_keys, list) else []
+                except Exception:
+                    manual_interest_keys = []
+        favorite_rows = []
+        if _table_columns(con, "miniapp_favorites"):
+            fav_join = "LEFT JOIN products p ON p.id=f.product_id" if "id" in product_columns else ""
+            fav_cat = "p.category" if "category" in product_columns else "''"
+            fav_name = "p.name" if "name" in product_columns else "CAST(f.product_id AS TEXT)"
+            favorite_rows = con.execute(f"SELECT f.product_id,{fav_name} AS product_name,{fav_cat} AS category FROM miniapp_favorites f {fav_join} WHERE f.user_id=? ORDER BY f.created_at DESC LIMIT 100", (uid,)).fetchall()
+        event_rows = []
+        if _table_columns(con, "miniapp_product_events"):
+            event_rows = con.execute("SELECT category_key,event_type,created_at FROM miniapp_product_events WHERE user_id=? AND created_at>=? ORDER BY id DESC LIMIT 300", (uid, cutoff)).fetchall()
+
+    completed = []
+    paid_pending = 0
+    paid_invalid = 0
+    profit_known_orders = 0
+    profit_total = 0
+    revenue_toman = 0
+    revenue_xtr = 0
+    category_counts: Counter[str] = Counter()
+    purchased_product_ids: set[int] = set()
+    recent_purchase_rows = []
+    for raw in order_rows:
+        item = dict(raw)
+        currency = str(item.get("currency") or "تومان").strip().lower()
+        paid = bool(str(item.get("payment_verified_at") or "").strip())
+        if paid and _order_status_is_canceled(item.get("status")):
+            paid_invalid += 1
+        if paid and not str(item.get("delivered_at") or "").strip() and not _order_status_is_canceled(item.get("status")):
+            paid_pending += 1
+        if not _customer_intelligence_order_is_delivered(item):
+            continue
+        if currency in {"تومان", "toman", "irt"}:
+            amount = max(0, int(item.get("price") or 0))
+            revenue_toman += amount
+            item["price"] = amount
+            completed.append(item)
+            purchased_product_ids.add(int(item.get("product_id") or 0))
+            category = str(item.get("product_category") or "").strip().lower()
+            if category:
+                category_counts[category] += 3
+            supplier_cost = item.get("reward_supplier_cost_snapshot")
+            supplier_fee = item.get("reward_supplier_fee_snapshot")
+            direct_cost = item.get("reward_direct_cost_snapshot")
+            profit_snapshot = item.get("reward_net_profit_snapshot_toman")
+            known_profit = None
+            try:
+                if profit_snapshot is not None:
+                    candidate = int(profit_snapshot)
+                    if candidate <= amount:
+                        known_profit = candidate
+                elif supplier_cost is not None and supplier_fee is not None and direct_cost is not None:
+                    known_profit = amount - int(supplier_cost) - int(supplier_fee) - int(direct_cost)
+                    if known_profit > amount or int(supplier_cost) < 0 or int(supplier_fee) < 0 or int(direct_cost) < 0:
+                        known_profit = None
+            except (TypeError, ValueError, OverflowError):
+                known_profit = None
+            if known_profit is not None:
+                profit_known_orders += 1
+                profit_total += known_profit
+            recent_purchase_rows.append(item)
+        elif currency in {"xtr", "stars"}:
+            revenue_xtr += max(0, int(item.get("price") or 0))
+
+    interest_signal_count = 0
+    for key in manual_interest_keys if preference_enabled else []:
+        category_counts[key] += 1
+        interest_signal_count += 1
+    favorite_product_ids: set[int] = set()
+    favorites_out = []
+    for fav in favorite_rows:
+        pid = int(fav["product_id"] or 0)
+        if pid <= 0:
+            continue
+        favorite_product_ids.add(pid)
+        category = str(fav["category"] or "").strip().lower()
+        if category:
+            category_counts[category] += 2
+        interest_signal_count += 1
+        if len(favorites_out) < 12:
+            favorites_out.append({"product_id": pid, "name": str(fav["product_name"] or "محصول"), "category": category})
+    for event in event_rows:
+        event_type = str(event["event_type"] or "").lower()
+        if event_type in {"view", "viewed"} and not preference_enabled:
+            continue
+        if event_type in {"not_interested", "dislike"}:
+            continue
+        category = str(event["category_key"] or "").strip().lower()
+        if category and event_type in {"view", "viewed", "favorite", "interested"}:
+            category_counts[category] += 1 if event_type in {"view", "viewed"} else 2
+            interest_signal_count += 1
+
+    recent_completed = [x for x in completed if _parse_dt(x.get("delivered_at")) and _parse_dt(x.get("delivered_at")) >= _parse_dt(cutoff)]
+    last_delivery = max((_parse_dt(x.get("delivered_at")) for x in completed if _parse_dt(x.get("delivered_at"))), default=None)
+    recency_days = max(0, (now - last_delivery).days) if last_delivery else None
+    rfm = _customer_rfm_scores(recency_days, len(recent_completed), sum(int(x.get("price") or 0) for x in recent_completed), population)
+    rfm_key, rfm_label = _customer_rfm_segment(recency_days, len(recent_completed), rfm)
+    median_gap = _customer_median_purchase_gap(completed)
+    churn = {"status": "unknown", "label": "داده کافی نیست", "ratio_to_cycle": None,
+             "median_purchase_gap_days": round(median_gap, 1) if median_gap is not None else None,
+             "observations": len(completed), "method": "rule_based_cycle_comparison"}
+    if median_gap and median_gap > 0 and recency_days is not None and len(completed) >= 3:
+        ratio = recency_days / median_gap
+        if ratio <= 1.5:
+            key, label = "healthy", "فعال در چرخه معمول خرید"
+        elif ratio <= 2:
+            key, label = "low", "ریسک پایین"
+        elif ratio <= 3:
+            key, label = "medium", "ریسک متوسط"
+        elif ratio <= 4:
+            key, label = "high", "ریسک بالا"
+        else:
+            key, label = "critical", "ریسک بحرانی"
+        churn.update({"status": key, "label": label, "ratio_to_cycle": round(ratio, 2),
+                      "confidence": "provisional" if len(completed) < 4 else "rule_based"})
+
+    confidence = _customer_intelligence_confidence(len(completed), interest_signal_count)
+    top_categories = [{"key": key, "weight": int(weight), "signal_count": int(weight)}
+                      for key, weight in category_counts.most_common(8)]
+    recommendations = []
+    if top_categories and purchased_product_ids:
+        with db() as con:
+            product_cols = _table_columns(con, "products")
+            if {"id", "name", "category", "active"}.issubset(product_cols):
+                candidates = con.execute("SELECT id,name,category,price,currency FROM products WHERE active=1 ORDER BY sort_order DESC,id DESC LIMIT 500").fetchall() if "sort_order" in product_cols else con.execute("SELECT id,name,category,price,currency FROM products WHERE active=1 ORDER BY id DESC LIMIT 500").fetchall()
+                controls_exist = bool(_table_columns(con, "miniapp_product_controls"))
+                controls = {}
+                if controls_exist:
+                    controls = {int(r["product_id"]): r for r in con.execute("SELECT product_id,stock_quantity,inventory_enabled FROM miniapp_product_controls").fetchall()}
+                for product in candidates:
+                    pid = int(product["id"] or 0)
+                    category = str(product["category"] or "").strip().lower()
+                    if pid <= 0 or pid in purchased_product_ids or pid in favorite_product_ids or category not in category_counts:
+                        continue
+                    control = controls.get(pid)
+                    if control and bool(control["inventory_enabled"]) and int(control["stock_quantity"] or 0) <= 0:
+                        continue
+                    recommendations.append({"product_id": pid, "name": str(product["name"] or "محصول"),
+                                            "category": category, "price": int(product["price"] or 0),
+                                            "currency": str(product["currency"] or "تومان"),
+                                            "reason": "هم‌راستا با دسته‌بندی خرید یا علاقه ثبت‌شده",
+                                            "availability_basis": "فعال در کاتالوگ؛ اعتبار سفارش در زمان خرید دوباره بررسی می‌شود"})
+                    if len(recommendations) >= 5:
+                        break
+
+    if not completed:
+        next_action = {"key": "collect_first_party_signals", "label": "جمع‌آوری سیگنال علاقه بدون تخفیف",
+                       "reason": "هنوز سفارش تومانیِ پرداخت‌شده و تحویل‌شده‌ای برای تحلیل چرخه خرید ثبت نشده است.",
+                       "evidence": ["completed_toman_orders=0", f"interest_signals={interest_signal_count}"],
+                       "execution": "recommendation_only"}
+    elif churn["status"] in {"high", "critical"}:
+        next_action = {"key": "admin_review_retention", "label": "بازبینی انسانی برای حفظ مشتری",
+                       "reason": "فاصله از آخرین خرید از چرخه تاریخی این مشتری بیشتر شده است؛ اقدام مالی خودکار مجاز نیست.",
+                       "evidence": [f"recency_days={recency_days}", f"median_gap_days={round(median_gap,1) if median_gap else 'unknown'}", f"risk={churn['status']}"],
+                       "execution": "admin_approval_required"}
+    elif available_points is not None and available_points > 0:
+        next_action = {"key": "show_existing_loyalty_balance", "label": "یادآوری امتیاز وفاداری موجود",
+                       "reason": "مشتری امتیاز خرید قابل‌استفاده در دفترکل وفاداری دارد.",
+                       "evidence": [f"available_purchase_points={available_points}"], "execution": "non_financial_display"}
+    else:
+        next_action = {"key": "no_discount_needed", "label": "عدم ارسال تخفیف غیرضروری",
+                       "reason": "داده فعلی ضرورت تخفیف یا پیام بازاریابی را اثبات نمی‌کند.",
+                       "evidence": [f"completed_toman_orders={len(completed)}", f"recency_days={recency_days}"],
+                       "execution": "no_message"}
+
+    timeline = []
+    for item in sorted(completed, key=lambda x: (_parse_dt(x.get("delivered_at")) or datetime.min.replace(tzinfo=timezone.utc)), reverse=True)[:12]:
+        timeline.append({"type": "order_delivered", "order_id": int(item["id"]),
+                         "product_name": str(item.get("product_name_snapshot") or "محصول"),
+                         "amount_toman": int(item.get("price") or 0), "delivered_at": str(item.get("delivered_at") or "")})
+
+    decisions = []
+    with db() as con:
+        if _table_columns(con, "veltra_customer_intelligence_decisions"):
+            decisions = [dict(r) for r in con.execute("SELECT id,rule_version,recommended_action,confidence_label,resolution,admin_note,actor_admin_id,created_at,updated_at FROM veltra_customer_intelligence_decisions WHERE user_id=? ORDER BY id DESC LIMIT 20", (uid,)).fetchall()]
+    return {
+        "user": {"user_id": int(user["user_id"]), "username": str(user["username"] or ""),
+                 "display_name": " ".join(x for x in (str(user["first_name"] or ""), str(user["last_name"] or "")) if x).strip(),
+                 "joined_at": str(user["joined_at"] or "")},
+        "period_days": days,
+        "purchase": {"paid_orders_pending_delivery": paid_pending, "paid_cancelled_or_invalid": paid_invalid,
+                     "completed_toman_orders": len(completed), "completed_toman_orders_in_period": len(recent_completed),
+                     "completed_revenue_toman_lifetime": revenue_toman, "completed_revenue_xtr_lifetime": revenue_xtr,
+                     "last_completed_at": str(max((x.get("delivered_at") or "" for x in completed), default="")),
+                     "recency_days": recency_days, "median_purchase_gap_days": churn["median_purchase_gap_days"]},
+        "rfm": {"period_days": days, "frequency": len(recent_completed),
+                "monetary_toman": sum(int(x.get("price") or 0) for x in recent_completed),
+                "recency_days": recency_days, "scores": rfm, "segment_key": rfm_key, "segment_label": rfm_label,
+                "method": "rule_based_population_percentile; not profitability"},
+        "customer_value": {"historical_revenue_toman": revenue_toman, "historical_revenue_xtr": revenue_xtr,
+                           "known_order_contribution_toman": profit_total, "known_cost_orders": profit_known_orders,
+                           "completed_toman_orders": len(completed),
+                           "cost_coverage_percent": round(profit_known_orders * 100 / len(completed), 1) if completed else None,
+                           "customer_acquisition_cost_toman": None, "predicted_lifetime_value": None,
+                           "profit_note": "فقط Snapshot هزینه/سود معتبر سفارش‌های دارای داده محاسبه شده است؛ هزینه‌های نامعلوم صفر فرض نشده‌اند و این عدد سود خالص کل نیست."},
+        "churn": churn,
+        "prediction": {"status": "unavailable", "model": None, "purchase_propensity": None,
+                       "reason": "در این نسخه مدل آموزش‌دیده و اعتبارسنجی‌شده با داده خارج از نمونه وجود ندارد؛ پیش‌بینی عددی غیرفعال است."},
+        "data_confidence": confidence,
+        "interests": {"personalization_enabled": preference_enabled, "categories": top_categories,
+                      "favorites": favorites_out, "signals_used": interest_signal_count},
+        "recommendations": recommendations,
+        "next_best_action": next_action,
+        "vip": vip,
+        "available_purchase_points": available_points,
+        "support_ticket_count": tickets,
+        "timeline": timeline,
+        "decision_history": decisions,
+        "data_quality": {"valid_order_rule": "payment_verified_at + delivered_at + delivered status + Toman currency for RFM",
+                         "paid_pending_orders_excluded_from_frequency": True,
+                         "stars_kept_separate": True, "unknown_cost_is_not_zero": True,
+                         "passive_views_used_only_with_personalization_opt_in": True},
+        "rule_version": _INTELLIGENCE_RULE_VERSION,
+    }
+
+
+def get_customer_intelligence_dashboard(db: Callable[[], Any], days: int = 180,
+                                        now_fn: Callable[[], str] | None = None) -> dict:
+    days = max(30, min(int(days), 365))
+    now = _parse_dt(now_fn() if now_fn else datetime.now(timezone.utc).isoformat()) or datetime.now(timezone.utc)
+    cutoff = (now - timedelta(days=days)).isoformat(timespec="seconds")
+    with db() as con:
+        total_users = int(con.execute("SELECT COUNT(*) FROM users").fetchone()[0] or 0)
+        order_columns = _table_columns(con, "orders")
+        cost_complete_terms = []
+        if "reward_net_profit_snapshot_toman" in order_columns:
+            cost_complete_terms.append("o.reward_net_profit_snapshot_toman IS NOT NULL")
+        if {"reward_supplier_cost_snapshot", "reward_supplier_fee_snapshot", "reward_direct_cost_snapshot"}.issubset(order_columns):
+            cost_complete_terms.append("(o.reward_supplier_cost_snapshot IS NOT NULL AND o.reward_supplier_fee_snapshot IS NOT NULL AND o.reward_direct_cost_snapshot IS NOT NULL)")
+        cost_known_expr = "SUM(CASE WHEN " + (" OR ".join(cost_complete_terms) if cost_complete_terms else "0") + " THEN 1 ELSE 0 END)"
+        summary_rows = con.execute(f"""SELECT o.user_id,COUNT(*) AS completed_orders,
+            COALESCE(SUM(o.price),0) AS revenue_toman,MAX(o.delivered_at) AS last_completed_at,
+            {cost_known_expr} AS cost_known_orders
+            FROM orders o WHERE {_CUSTOMER_DELIVERED_SQL} AND LOWER(TRIM(COALESCE(o.currency,'تومان'))) IN ('تومان','toman','irt')
+            GROUP BY o.user_id""").fetchall()
+        period_rows = con.execute(f"""SELECT o.user_id,COUNT(*) AS completed_orders,
+            COALESCE(SUM(o.price),0) AS revenue_toman,MAX(o.delivered_at) AS last_completed_at,
+            {cost_known_expr} AS cost_known_orders
+            FROM orders o WHERE {_CUSTOMER_DELIVERED_SQL} AND LOWER(TRIM(COALESCE(o.currency,'تومان'))) IN ('تومان','toman','irt')
+              AND o.delivered_at>=? GROUP BY o.user_id""", (cutoff,)).fetchall()
+        paid_pending = int(con.execute(f"""SELECT COUNT(*) FROM orders WHERE COALESCE(payment_verified_at,'')<>''
+            AND COALESCE(delivered_at,'')='' AND {_ORDER_ELIGIBLE_SQL} AND created_at>=?""", (cutoff,)).fetchone()[0] or 0)
+    customers_with_completed = len(summary_rows)
+    returning = sum(1 for row in summary_rows if int(row["completed_orders"] or 0) >= 2)
+    new_30d = sum(1 for row in summary_rows if ( _parse_dt(row["last_completed_at"]) and (now - _parse_dt(row["last_completed_at"])).days <= 30 ))
+    no_purchase = max(0, total_users - customers_with_completed)
+    cooling = sum(1 for row in summary_rows if _parse_dt(row["last_completed_at"]) and 30 < (now - _parse_dt(row["last_completed_at"])).days <= 90)
+    inactive = sum(1 for row in summary_rows if _parse_dt(row["last_completed_at"]) and (now - _parse_dt(row["last_completed_at"])).days > 90)
+    active = new_30d
+    cost_known = sum(int(row["cost_known_orders"] or 0) for row in period_rows)
+    period_order_total = sum(int(row["completed_orders"] or 0) for row in period_rows)
+    period_revenue = sum(int(row["revenue_toman"] or 0) for row in period_rows)
+    top_recent = sorted(period_rows, key=lambda row: str(row["last_completed_at"] or ""), reverse=True)[:12]
+    return {"period_days": days,
+            "summary": {"total_customers": total_users, "customers_with_completed_toman_orders": customers_with_completed,
+                        "customers_without_completed_purchase": no_purchase, "returning_customers": returning,
+                        "completed_orders": period_order_total, "period_revenue_toman": period_revenue,
+                        "period_customers": len(period_rows), "paid_pending_delivery_orders": paid_pending,
+                        "customers_with_purchase_in_last_30_days": active,
+                        "customers_31_to_90_days_since_purchase": cooling,
+                        "customers_over_90_days_since_purchase": inactive,
+                        "cost_snapshot_orders": cost_known,
+                        "cost_snapshot_coverage_percent": round(cost_known * 100 / period_order_total, 1) if period_order_total else None},
+            "recency_segments": [{"key":"active_30d","label":"خرید در 30 روز اخیر","count":active},
+                                 {"key":"cooling_31_90d","label":"31 تا 90 روز از آخرین خرید","count":cooling},
+                                 {"key":"inactive_over_90d","label":"بیش از 90 روز بدون خرید","count":inactive},
+                                 {"key":"no_completed_purchase","label":"بدون خرید تکمیل‌شده","count":no_purchase}],
+            "recent_customers": [{"user_id": int(row["user_id"]), "completed_orders": int(row["completed_orders"] or 0),
+                                  "last_completed_at": str(row["last_completed_at"] or ""),
+                                  "revenue_toman": int(row["revenue_toman"] or 0)} for row in top_recent],
+            "definitions": {"recency_segments_are_descriptive_not_churn_predictions": True,
+                            "completed_order_basis": "تأیید پرداخت + زمان تحویل + وضعیت تحویل‌شده",
+                            "currencies_are_separate": True,
+                            "profit_is_not_net_profit": True}}
+
+
+def record_customer_intelligence_review(db: Callable[[], Any], admin_id: int, user_id: int, body: dict,
+                                        now_fn: Callable[[], str]) -> dict:
+    uid = _int(user_id, minimum=1, maximum=9_223_372_036_854_775_807)
+    resolution = str(body.get("resolution") or "OBSERVED").strip().upper()
+    if resolution not in {"ACCEPTED", "IGNORED", "OVERRIDDEN", "OBSERVED"}:
+        raise ValueError("وضعیت بررسی مدیریتی معتبر نیست.")
+    note = _text(body.get("admin_note"), 500)
+    profile = get_customer_intelligence_profile(db, uid, now_fn=now_fn)
+    recommended = profile["next_best_action"]
+    date_key = (_parse_dt(now_fn()) or datetime.now(timezone.utc)).date().isoformat()
+    decision_key = hashlib.sha256(f"{uid}|{date_key}|{profile['rule_version']}|{recommended['key']}".encode()).hexdigest()[:40]
+    now_text = _now_text(now_fn)
+    evidence = {"action": recommended, "rfm": profile["rfm"], "churn": profile["churn"],
+                "data_confidence": profile["data_confidence"], "period_days": profile["period_days"]}
+    with db() as con:
+        con.execute("""INSERT OR IGNORE INTO veltra_customer_intelligence_decisions
+            (user_id,decision_key,rule_version,recommended_action,evidence_json,confidence_label,resolution,admin_note,actor_admin_id,created_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?)""", (uid, decision_key, profile["rule_version"], recommended["key"],
+            json.dumps(evidence, ensure_ascii=False, separators=(",", ":")), profile["data_confidence"]["level"],
+            resolution, note, int(admin_id), now_text, now_text))
+        con.execute("""UPDATE veltra_customer_intelligence_decisions SET resolution=?,admin_note=?,actor_admin_id=?,updated_at=?
+            WHERE user_id=? AND decision_key=?""", (resolution, note, int(admin_id), now_text, uid, decision_key))
+        row = con.execute("SELECT id,resolution,recommended_action,created_at,updated_at FROM veltra_customer_intelligence_decisions WHERE user_id=? AND decision_key=?", (uid, decision_key)).fetchone()
+    return {"ok": True, "decision": dict(row), "execution": "ثبت بررسی؛ هیچ پیام، تخفیف یا عملیات مالی اجرا نشده است."}
+
+
 def handle_get(db: Callable[[], Any], user_id: int, route: str, query_string: str,
                require_admin: Callable[[int,str],Any], now_fn: Callable[[],str]) -> tuple[int,dict] | None:
+    if route=="/api/miniapp/admin/customer-intelligence":
+        require_admin(user_id,"crm")
+        params=parse_qs(query_string or "")
+        days=_int((params.get("days") or [180])[0],minimum=30,maximum=365)
+        return 200,{"ok":True,**get_customer_intelligence_dashboard(db,days,now_fn)}
+    intelligence_match=re.fullmatch(r"/api/miniapp/admin/customer-intelligence/users/([1-9][0-9]{0,17})",route)
+    if intelligence_match:
+        require_admin(user_id,"crm")
+        params=parse_qs(query_string or "")
+        days=_int((params.get("days") or [180])[0],minimum=30,maximum=365)
+        return 200,{"ok":True,**get_customer_intelligence_profile(db,int(intelligence_match.group(1)),days,now_fn)}
     if route=="/api/miniapp/admin/crm":
         require_admin(user_id,"crm")
         params=parse_qs(query_string or "")
@@ -906,6 +1389,10 @@ def handle_post(db: Callable[[], Any], user_id: int, route: str, body: dict,
                 require_admin: Callable[[int,str],Any], now_fn: Callable[[],str], audit: Callable | None = None,
                 method: str = "POST", log_order_event: Callable | None = None) -> tuple[int,dict] | None:
     method = str(method or "POST").upper()
+    intelligence_review_match=re.fullmatch(r"/api/miniapp/admin/customer-intelligence/users/([1-9][0-9]{0,17})/review",route)
+    if intelligence_review_match and method=="POST":
+        require_admin(user_id,"crm")
+        return 200,record_customer_intelligence_review(db,user_id,int(intelligence_review_match.group(1)),body,now_fn)
     if route=="/api/miniapp/admin/crm/users" and method=="POST" and body.get("action")=="update":
         require_admin(user_id,"crm")
         uid=_int(body.get("user_id"),minimum=1,maximum=9_223_372_036_854_775_807)
