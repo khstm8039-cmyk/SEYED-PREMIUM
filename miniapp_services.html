@@ -7,12 +7,13 @@
 <link rel="preload" as="image" href="/miniapp/assets/backgrounds/veltra-global-background.png?v=20261205-veltra-bg-r1" fetchpriority="high">
 <link rel="preload" as="image" href="/miniapp/assets/banners/home-telegram-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">
 <link rel="preload" as="image" href="/miniapp/assets/banners/home-number-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">
+<link rel="preload" as="image" href="/miniapp/assets/icons/navigation/veltra-reference-icons.png?v=20261206-reference-icons-r1" fetchpriority="high">
 
 <title>ولترا پرمیوم 💎 | veltra premium</title>
 <meta property="og:title" content="ولترا پرمیوم 💎 | veltra premium">
 <meta property="og:site_name" content="ولترا پرمیوم 💎 | veltra premium">
 <meta property="og:description" content="Premium digital services in one secure experience.">
-<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.d093f09756f13f6a9173.js" fetchpriority="high">
+<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.d093f09756f13f6a9173.js?v=20261205-purple-chrome-r1" fetchpriority="high">
 
 <script>
 /*
@@ -231,55 +232,69 @@
 
 
 
-</head><body class="veltra-luxury-theme"><div id="app"><header class="sp-brand-header sp-live-header" aria-label="سربرگ ثابت VELTRA PREMIUM">
+</head><body class="veltra-luxury-theme"><div id="app"><header class="sp-brand-header sp-live-header veltra-final-header" aria-label="سربرگ ثابت VELTRA PREMIUM">
+  <div class="sp-header-left">
+    <button type="button" class="sp-top-action sp-cart-action" aria-label="سبد خرید و ورود به فروشگاه" onclick="openNavQuickActions()">
+      <span class="reference-icon-sprite icon-cart" aria-hidden="true"></span>
+    </button>
+  </div>
   <div class="sp-brand-identity">
-    <img class="sp-brand-logo-image" src="/miniapp/assets/icons/veltra-logo.webp?v=20261202-global-header-r3" alt="لوگوی VELTRA PREMIUM" width="60" height="60" decoding="async" fetchpriority="high">
+    <img class="sp-brand-logo-image" src="/miniapp/assets/icons/veltra-logo.webp?v=20261202-global-header-r3" alt="لوگوی VELTRA PREMIUM" width="54" height="54" decoding="async" fetchpriority="high">
     <div class="sp-brand-copy">
-      <b><span class="sp-brand-name">VELTRA <em>PREMIUM</em></span><svg class="sp-brand-verified" viewBox="0 0 24 24" aria-label="تأییدشده" role="img"><circle cx="12" cy="12" r="11" fill="#168cf5"/><path d="m6.7 12.2 3.35 3.35 7.3-7.35" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></b>
-      <small class="sp-brand-bot">VeltraPremiumBot</small>
+      <b><span class="sp-brand-name">VELTRA <em>PREMIUM</em></span></b>
+      <small class="sp-brand-bot">خدمات دیجیتال</small>
     </div>
   </div>
   <div class="sp-brand-actions">
     <button type="button" class="sp-top-action sp-notification-action" aria-label="اعلان‌ها" onclick="go('notifications')">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+      <span class="reference-icon-sprite icon-bell" aria-hidden="true"></span>
       <span class="sp-notification-count" aria-hidden="true"></span>
     </button>
     <button type="button" class="sp-top-action sp-support-action" aria-label="پشتیبانی" onclick="go('support')">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13a2 2 0 0 0 2 2h2V9H5a2 2 0 0 0-2 2v2Zm18 0a2 2 0 0 1-2 2h-2V9h2a2 2 0 0 1 2 2v2ZM16 19a4 4 0 0 1-4 2h-1"/></svg>
+      <span class="reference-icon-sprite icon-headset" aria-hidden="true"></span>
     </button>
   </div>
 </header>
-<section class="vl-home-wallet-strip vl-shared-wallet-strip" aria-label="موجودی کیف پول و افزایش موجودی">
-  <button type="button" class="vl-home-wallet-add" onclick="go('wallet-amount')" aria-label="افزایش موجودی کیف پول"><span>افزایش موجودی</span><strong aria-hidden="true">＋</strong></button>
-  <button type="button" class="vl-home-wallet-meta" onclick="go('wallet')" aria-label="مشاهده موجودی کیف پول"><span>موجودی کیف پول:</span><strong id="vlSharedWalletBalance" aria-live="polite">—</strong><small>تومان</small></button>
-  <button type="button" class="vl-home-wallet-icon" onclick="go('wallet')" aria-label="ورود به کیف پول"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-14a2 2 0 0 1 2-2h18"/><path d="M4 11h22M21 17h7v5h-7a2.5 2.5 0 0 1 0-5Z"/><circle cx="22" cy="19.5" r=".8"/></svg></button>
+<section class="vl-home-wallet-strip vl-shared-wallet-strip veltra-final-wallet-strip" aria-label="موجودی کیف پول و افزایش موجودی">
+  <button type="button" class="vl-home-wallet-icon" onclick="go('wallet')" aria-label="ورود به کیف پول">
+    <span class="reference-icon-sprite icon-wallet-header" aria-hidden="true"></span>
+  </button>
+  <button type="button" class="vl-home-wallet-meta" onclick="go('wallet')" aria-label="مشاهده موجودی کیف پول">
+    <span class="vl-wallet-meta-copy"><span>موجودی کیف پول:</span><span class="vl-wallet-meta-amount"><strong id="vlSharedWalletBalance" aria-live="polite">—</strong><small>تومان</small></span></span>
+  </button>
+  <span class="vl-wallet-divider" aria-hidden="true"></span>
+  <button type="button" class="vl-home-wallet-add" onclick="go('wallet-amount')" aria-label="افزایش موجودی کیف پول">
+    <span>افزایش موجودی</span>
+    <span class="reference-icon-sprite icon-increase-arrow" aria-hidden="true"></span>
+  </button>
 </section>
 <main id="view"><div class="skeleton"></div></main></div>
-<nav class="bottom sp-bottom-bar" aria-label="منوی اصلی">
+<!-- Legacy referral entry remains available; approved visible navigation tab is جوایز (the previous route label was کسب درآمد). -->
+<nav class="bottom sp-bottom-bar veltra-final-bottom-bar" aria-label="منوی اصلی VELTRA PREMIUM">
 <div class="sp-primary-nav" dir="ltr" aria-label="ناوبری اصلی VELTRA PREMIUM">
-  <button type="button" data-page="earn" aria-label="کسب درآمد">
-    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h18M5 16l5-5 3 2 6-7"/><path d="M15 6h4v4M6 21v-3M11 21v-6M16 21v-4"/></svg>
-    <span class="nav-label">کسب درآمد</span>
-  </button>
-  <button type="button" data-page="wallet" aria-label="کیف پول">
-    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13"/><path d="M16 12h5v4h-5a2 2 0 0 1 0-4Z"/><circle cx="17" cy="14" r=".7"/></svg>
-    <span class="nav-label">کیف پول</span>
-  </button>
-  <button type="button" data-page="home" class="active" aria-current="page" aria-label="خانه">
-    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10.5 9-7 9 7M5.5 9.5V21h13V9.5M9.5 21v-7h5v7"/></svg>
-    <span class="nav-label">خانه</span>
+  <button type="button" data-page="account" aria-label="حساب کاربری">
+    <span class="nav-icon reference-icon-sprite icon-account" aria-hidden="true"></span>
+    <span class="nav-label">حساب کاربری</span>
   </button>
   <button type="button" data-page="orders" aria-label="سفارش‌ها">
-    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="12" height="17" rx="1.8"/><path d="M9 9h6M9 13h6M9 17h4"/><path d="M9 2.8h6a1.5 1.5 0 0 1 1.5 1.5v1.2h-9V4.3A1.5 1.5 0 0 1 9 2.8Z"/></svg>
+    <span class="nav-icon reference-icon-sprite icon-orders" aria-hidden="true"></span>
     <span class="nav-label">سفارش‌ها</span>
   </button>
-  <button type="button" data-page="account" aria-label="حساب کاربری">
-    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21v-1.5a8 8 0 0 1 16 0V21Z"/></svg>
-    <span class="nav-label">حساب کاربری</span>
+  <button type="button" data-page="home" class="active" aria-current="page" aria-label="خانه">
+    <span class="nav-icon reference-icon-sprite icon-home" aria-hidden="true"></span>
+    <span class="nav-label">خانه</span>
+  </button>
+  <button type="button" data-page="wallet" aria-label="کیف پول">
+    <span class="nav-icon reference-icon-sprite icon-wallet-nav" aria-hidden="true"></span>
+    <span class="nav-label">کیف پول</span>
+  </button>
+  <button type="button" data-page="missions" aria-label="جوایز">
+    <span class="nav-icon reference-icon-sprite icon-gift" aria-hidden="true"></span>
+    <span class="nav-label">جوایز</span>
   </button>
 </div>
 </nav><div id="toast" class="toast"></div><div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
-<script src="/miniapp/assets/miniapp/miniapp-services.d093f09756f13f6a9173.js"></script><script id="veltra-english-digit-display-normalizer">
+<script src="/miniapp/assets/miniapp/miniapp-services.d093f09756f13f6a9173.js?v=20261205-purple-chrome-r1"></script><script id="veltra-english-digit-display-normalizer">
 (()=>{'use strict';const from='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',to='01234567890123456789';const normalize=v=>String(v??'').replace(/[۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩]/g,ch=>to[from.indexOf(ch)]).replace(/\u066c/g,',').replace(/\u066b/g,'.');const skip=n=>!!(n&&n.parentElement&&n.parentElement.closest('script,style,noscript'));const attrs=['placeholder','title','aria-label','alt','value'];const normEl=e=>{if(!e||e.nodeType!==1)return;for(const a of attrs)if(e.hasAttribute(a)){const v=e.getAttribute(a),x=normalize(v);if(v!==x)e.setAttribute(a,x)}if(/^(INPUT|TEXTAREA)$/.test(e.tagName)&&typeof e.value==='string'){const v=e.value,x=normalize(v);if(v!==x){const s=e.selectionStart,t=e.selectionEnd;e.value=x;try{if(s!=null&&t!=null)e.setSelectionRange(s,t)}catch(_){}}}};const scan=root=>{if(!root)return;if(root.nodeType===3){if(!skip(root)){const v=normalize(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v}return}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1){normEl(root);if(root.matches('script,style,noscript'))return}const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!skip(n)){const v=normalize(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}if(root.querySelectorAll)root.querySelectorAll('[placeholder],[title],[aria-label],[alt],[value]').forEach(normEl)};document.addEventListener('input',e=>normEl(e.target),true);scan(document.body);const mo=new MutationObserver(rs=>{for(const r of rs){if(r.type==='characterData')scan(r.target);else if(r.type==='attributes')normEl(r.target);else for(const n of r.addedNodes)scan(n)}});mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});window.__VELTRA_ENGLISH_DIGITS_READY=true})();
 </script>
 
@@ -311,4 +326,174 @@
 .vle-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}.vle-toolbar .btn{flex:1;min-width:64px}.vle-summary{border:1px solid #d5dce655;border-radius:15px;padding:12px 14px;background:linear-gradient(130deg,#ffffff10,#d8dfe80a);display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}.vle-summary small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.vle-click-row{width:100%;text-align:right;background:linear-gradient(125deg,#ffffff0b,#d8e0ec05);border:1px solid #d5dce62e;border-radius:15px;margin-bottom:8px;color:inherit;cursor:pointer}.vle-click-row span{display:flex;flex-direction:column;gap:5px}.vle-click-row small,.vle-assignment small,.vle-finance-row small{display:block;color:var(--muted);font-size:10px;line-height:1.8}.vle-chart{display:grid;gap:10px}.vle-bar-row{display:grid;grid-template-columns:78px minmax(30px,1fr) 82px;gap:8px;align-items:center}.vle-bar-row small{font-size:9px;color:var(--muted);direction:ltr;text-align:left}.vle-bar-row b{font-size:10px;text-align:left;direction:ltr}.vle-bar-track{height:9px;border-radius:99px;background:#ffffff12;overflow:hidden}.vle-bar-track i{height:100%;display:block;border-radius:99px;background:linear-gradient(90deg,#8c9aaa,#ff304d);box-shadow:0 0 10px #f21b3c70}.vle-rule{padding:12px;margin-bottom:10px;border:1px solid #d5dce63b;border-radius:16px;background:linear-gradient(135deg,#171b22e8,#08090df2);box-shadow:inset 0 1px #ffffff10,0 0 16px #f21b3c14}.vle-switch{position:relative;display:inline-flex;flex:0 0 45px;width:45px;height:25px}.vle-switch input{opacity:0;width:0;height:0}.vle-switch span{position:absolute;inset:0;border-radius:30px;background:#434751;border:1px solid #9fa8b855;transition:.18s}.vle-switch span:before{content:"";position:absolute;width:17px;height:17px;top:3px;right:4px;border-radius:50%;background:#c9d0dc;transition:.18s}.vle-switch input:checked+span{background:#a4132c;box-shadow:0 0 12px #fb224c66}.vle-switch input:checked+span:before{transform:translateX(-19px);background:#fff}.vle-assignment{align-items:flex-start}.vle-assignment select{max-width:126px;min-width:100px;padding:8px 5px}.vle-finance-row{align-items:flex-start}.vle-finance-row .btn{font-size:10px;padding:8px}.vle-note-list{margin-top:12px;max-height:230px;overflow:auto}.vle-enterprise-grid{margin:8px 0 14px}.vle-stars-daily,.vle-spend-xtr{display:block;color:#ffbd53;font-size:9px;direction:ltr;text-align:left;margin-top:3px}@media(max-width:390px){.vle-bar-row{grid-template-columns:66px minmax(24px,1fr) 72px;gap:5px}.vle-bar-row b{font-size:9px}.vle-toolbar .btn{font-size:10px;padding:8px 4px}}
 </style>
 
+<style id="veltra-final-shared-chrome-20261205">
+/* VELTRA PREMIUM — owner-approved permanent violet shared header and five-tab navigation. */
+#app>.sp-brand-header.sp-live-header.veltra-final-header{
+  position:relative!important;z-index:42!important;isolation:auto!important;
+  display:grid!important;grid-template-columns:clamp(58px,16.5vw,72px) minmax(0,1fr) auto!important;
+  align-items:center!important;justify-content:initial!important;gap:clamp(4px,1.2vw,9px)!important;
+  box-sizing:border-box!important;width:100%!important;max-width:100%!important;
+  flex:0 0 clamp(70px,18vw,78px)!important;height:clamp(70px,18vw,78px)!important;min-height:70px!important;
+  margin:0 0 5px!important;padding:1px clamp(2px,1vw,7px)!important;direction:ltr!important;
+  border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;
+  background:transparent!important;background-image:none!important;overflow:visible!important;
+}
+#app>.sp-brand-header.veltra-final-header:before,#app>.sp-brand-header.veltra-final-header:after{content:none!important;display:none!important}
+#app>.sp-brand-header.veltra-final-header .sp-header-left{
+  position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;
+  height:44px!important;min-width:0!important;padding-right:7px!important;border-right:1px solid #80619b77!important;
+}
+#app>.sp-brand-header.veltra-final-header .sp-cart-action{
+  display:grid!important;place-items:center!important;flex:0 0 clamp(52px,14vw,62px)!important;
+  width:clamp(52px,14vw,62px)!important;height:44px!important;min-width:0!important;min-height:0!important;
+  padding:0!important;border:1px solid #e8dcef!important;border-radius:25px!important;
+  background:linear-gradient(180deg,#fff 0%,#fffdfa 58%,#f8f0ff 100%)!important;color:#642b9e!important;
+  box-shadow:inset 0 1px 4px #fff,0 3px 9px #8e67b52c,0 0 0 1px #fff9!important;
+}
+#app>.sp-brand-header.veltra-final-header .sp-cart-action svg{display:block!important;width:29px!important;height:29px!important;fill:currentColor!important;stroke:currentColor!important;stroke-width:1.2!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 2px #6c36a633)!important}
+#app>.sp-brand-header.veltra-final-header .sp-brand-identity{
+  display:flex!important;align-items:center!important;justify-content:center!important;flex:1 1 auto!important;
+  min-width:0!important;height:100%!important;gap:clamp(5px,1.5vw,9px)!important;direction:ltr!important;
+}
+#app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{
+  display:block!important;flex:0 0 clamp(42px,12.2vw,55px)!important;width:clamp(42px,12.2vw,55px)!important;
+  height:clamp(42px,12.2vw,55px)!important;max-width:55px!important;max-height:55px!important;
+  object-fit:contain!important;object-position:center!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;box-shadow:none!important;filter:drop-shadow(0 2px 4px #59317b35)!important;
+}
+#app>.sp-brand-header.veltra-final-header .sp-brand-copy{display:grid!important;gap:2px!important;min-width:0!important;max-width:100%!important;text-align:left!important;direction:ltr!important}
+#app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{display:block!important;margin:0!important;color:#48206f!important;font-size:clamp(13px,3.8vw,19px)!important;font-weight:1000!important;letter-spacing:.25px!important;line-height:1.15!important;white-space:nowrap!important;text-shadow:0 1px 1px #fff,0 1px 4px #8d5bb32b!important}
+#app>.sp-brand-header.veltra-final-header .sp-brand-name{display:inline-block!important;color:#48206f!important;white-space:nowrap!important}
+#app>.sp-brand-header.veltra-final-header .sp-brand-name em{font-style:normal!important;color:#7a39b9!important}
+#app>.sp-brand-header.veltra-final-header .sp-brand-verified{display:none!important}
+#app>.sp-brand-header.veltra-final-header .sp-brand-bot{display:block!important;margin:2px 0 0!important;color:#533078!important;font-size:clamp(8px,2.4vw,10px)!important;font-weight:850!important;line-height:1.25!important;letter-spacing:0!important;text-align:center!important;direction:rtl!important;white-space:nowrap!important;text-shadow:0 1px 1px #fff!important}
+#app>.sp-brand-header.veltra-final-header .sp-brand-actions{
+  position:relative!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex:0 0 auto!important;gap:clamp(4px,1vw,7px)!important;height:44px!important;padding-left:clamp(5px,1.5vw,9px)!important;
+  border-left:1px solid #80619b77!important;
+}
+#app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){
+  position:relative!important;display:grid!important;place-items:center!important;flex:0 0 clamp(36px,11vw,44px)!important;
+  width:clamp(36px,11vw,44px)!important;height:clamp(36px,11vw,44px)!important;min-width:0!important;min-height:0!important;
+  padding:0!important;border:1px solid #e5d8ed!important;border-radius:50%!important;
+  background:linear-gradient(180deg,#fff 0%,#fffdfa 62%,#f8f0ff 100%)!important;color:#582482!important;
+  box-shadow:inset 0 1px 4px #fff,0 3px 9px #8e67b52b,0 0 0 1px #fff9!important;
+}
+#app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action) svg{display:block!important;width:clamp(21px,6.1vw,25px)!important;height:clamp(21px,6.1vw,25px)!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 1px #6c36a633)!important}
+#app>.sp-brand-header.veltra-final-header .sp-notification-action svg path:first-child{fill:#672ca5!important;stroke:#672ca5!important;stroke-width:1.2!important}
+#app>.sp-brand-header.veltra-final-header .sp-notification-action svg path:last-child{fill:none!important;stroke:#672ca5!important;stroke-width:1.8!important}
+#app>.sp-brand-header.veltra-final-header .sp-notification-count{top:-3px!important;right:-2px!important;min-width:19px!important;height:19px!important;padding:0 4px!important;border:1px solid #fff!important;border-radius:12px!important;background:#d9364d!important;color:#fff!important;font-size:10px!important;font-weight:950!important;line-height:19px!important;box-shadow:0 1px 4px #a3263c4d!important}
+#app>.sp-brand-header.veltra-final-header .sp-notification-count.is-visible{opacity:1!important}
+
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip{
+  direction:ltr!important;position:relative!important;z-index:40!important;isolation:isolate!important;
+  display:grid!important;grid-template-columns:clamp(32px,9vw,40px) minmax(0,1fr) 1px minmax(126px,41%)!important;
+  align-items:center!important;gap:clamp(4px,1.3vw,8px)!important;width:100%!important;
+  height:52px!important;min-height:52px!important;flex:0 0 52px!important;margin:0 0 7px!important;
+  padding:4px 7px!important;box-sizing:border-box!important;overflow:hidden!important;
+  border:1px solid #e4d7ed!important;border-radius:28px!important;
+  background:linear-gradient(112deg,#fffdfa 0%,#fff 48%,#fbf5ff 100%)!important;
+  box-shadow:inset 0 1px 4px #fff,0 3px 11px #8e67b52b,0 0 0 1px #fff9!important;
+}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip:before{content:none!important;display:none!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip button{min-width:0!important;min-height:0!important;margin:0!important;box-sizing:border-box!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-icon{display:grid!important;place-items:center!important;width:100%!important;height:40px!important;padding:0!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#652da3!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-icon svg{display:block!important;width:clamp(26px,7vw,33px)!important;height:clamp(26px,7vw,33px)!important;fill:none!important;stroke:currentColor!important;stroke-width:2.1!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 2px #6e38a333)!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-meta{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;height:100%!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#48266e!important;text-align:right!important;direction:rtl!important;white-space:normal!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-copy{display:grid!important;justify-items:start!important;align-content:center!important;gap:1px!important;min-width:0!important;width:100%!important;line-height:1.1!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-copy>span:first-child{display:block!important;color:#512d76!important;font-size:clamp(9px,2.65vw,12px)!important;font-weight:850!important;white-space:nowrap!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-amount{display:flex!important;align-items:baseline!important;gap:4px!important;direction:rtl!important;white-space:nowrap!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-amount strong{color:#4d2476!important;font-size:clamp(15px,4.2vw,20px)!important;font-weight:1000!important;line-height:1!important;direction:ltr!important;unicode-bidi:isolate!important;font-variant-numeric:tabular-nums!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-amount small{color:#5d3b7c!important;font-size:clamp(8px,2.2vw,10px)!important;font-weight:850!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-divider{display:block!important;width:1px!important;height:34px!important;background:linear-gradient(180deg,transparent,#6f4791 14%,#6f4791 86%,transparent)!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:100%!important;height:42px!important;padding:3px 9px!important;border:1px solid #d5b9f1!important;border-radius:24px!important;background:linear-gradient(145deg,#b65bff 0%,#872de2 46%,#6321bd 100%)!important;color:#fff!important;font-size:clamp(10px,3vw,13px)!important;font-weight:950!important;white-space:nowrap!important;text-shadow:0 1px 2px #4c1687aa!important;box-shadow:inset 0 1px 5px #fff8,0 0 0 2px #e6d2fb,0 3px 10px #6d27b85c!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add svg{display:block!important;flex:0 0 22px!important;width:22px!important;height:22px!important;fill:none!important;stroke:#fff!important;stroke-width:2.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 1px #47117e)!important}
+
+#app>#view{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px)) + var(--veltra-content-bottom,0px))!important;scroll-padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px)))!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar{
+  position:fixed!important;z-index:1000!important;left:50%!important;right:auto!important;
+  bottom:calc(max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px)) + 8px)!important;
+  display:block!important;width:calc(100vw - 20px)!important;max-width:510px!important;
+  height:72px!important;min-height:72px!important;margin:0!important;padding:0!important;
+  transform:translateX(-50%)!important;border:0!important;border-radius:0!important;outline:0!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important;
+}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav{
+  position:relative!important;isolation:isolate!important;display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:0!important;
+  width:100%!important;height:70px!important;min-height:70px!important;margin:0!important;padding:3px 4px!important;
+  box-sizing:border-box!important;overflow:visible!important;direction:ltr!important;
+  border:1px solid #e5d6ec!important;border-radius:40px!important;
+  background:linear-gradient(180deg,#fff 0%,#fffdfa 58%,#faf3ff 100%)!important;
+  box-shadow:inset 0 1px 5px #fff,0 4px 17px #8f62b32e,0 0 0 1px #fff9!important;
+  pointer-events:auto!important;
+}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]{
+  position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  gap:1px!important;width:100%!important;min-width:0!important;height:62px!important;min-height:0!important;margin:0!important;padding:3px 1px!important;
+  border:0!important;border-radius:18px!important;background:transparent!important;box-shadow:none!important;
+  color:#4e2c70!important;font-family:Tahoma,"Segoe UI",Arial,sans-serif!important;font-weight:900!important;text-align:center!important;
+}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:after{content:""!important;position:absolute!important;right:0!important;top:17%!important;width:1px!important;height:66%!important;background:linear-gradient(180deg,transparent,#7959956b 18%,#7959956b 82%,transparent)!important;pointer-events:none!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="orders"]:after,
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]:after,
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="missions"]:after{display:none!important;content:none!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-icon{display:block!important;flex:0 0 auto!important;width:27px!important;height:27px!important;max-width:27px!important;max-height:27px!important;margin:0!important;fill:currentColor!important;stroke:none!important;filter:drop-shadow(0 1px 1px #6b3b9430)!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{display:block!important;max-width:100%!important;margin:0!important;color:#432565!important;font-size:clamp(9px,2.75vw,12px)!important;font-weight:950!important;line-height:1.2!important;letter-spacing:0!important;white-space:nowrap!important;text-shadow:0 1px 1px #fff!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page].active:not([data-page="home"]){color:#7937b6!important;background:linear-gradient(180deg,#f5edff 0%,#fff 100%)!important;box-shadow:inset 0 1px 4px #b58bd52a!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page].active:not([data-page="home"]):after{opacity:.55!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{
+  z-index:3!important;justify-self:center!important;align-self:center!important;
+  width:min(80px,19.5vw)!important;height:min(80px,19.5vw)!important;min-height:0!important;
+  margin:0!important;padding:5px 1px 4px!important;gap:0!important;transform:translateY(-9px)!important;
+  border:3px double #f5eaff!important;border-radius:50%!important;
+  background:radial-gradient(circle at 34% 20%,#c77eff 0%,#9a43ef 34%,#7625d0 69%,#5a19ad 100%)!important;
+  color:#fff!important;box-shadow:0 0 0 3px #fff,0 0 0 5px #bc83e766,0 0 16px #8d37d58a,0 5px 14px #5e1ba95c,inset 0 2px 8px #fff9!important;
+}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-icon{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;fill:#fff!important;stroke:none!important;filter:drop-shadow(0 1px 2px #451277)!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-label{color:#fff!important;font-size:clamp(10px,2.85vw,12px)!important;font-weight:1000!important;text-shadow:0 1px 3px #40106f!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]:after{display:none!important;content:none!important}
+@media(max-width:370px){
+  #app>.sp-brand-header.sp-live-header.veltra-final-header{grid-template-columns:56px minmax(0,1fr) auto!important;gap:3px!important}
+  #app>.sp-brand-header.veltra-final-header .sp-header-left{padding-right:4px!important;height:40px!important}
+  #app>.sp-brand-header.veltra-final-header .sp-cart-action{flex-basis:49px!important;width:49px!important;height:40px!important}
+  #app>.sp-brand-header.veltra-final-header .sp-brand-identity{gap:4px!important}
+  #app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{flex-basis:40px!important;width:40px!important;height:40px!important}
+  #app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{font-size:clamp(11px,3.5vw,13px)!important;letter-spacing:0!important}
+  #app>.sp-brand-header.veltra-final-header .sp-brand-bot{font-size:8px!important}
+  #app>.sp-brand-header.veltra-final-header .sp-brand-actions{gap:3px!important;padding-left:4px!important;height:40px!important}
+  #app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){flex-basis:35px!important;width:35px!important;height:35px!important}
+  #app>.vl-shared-wallet-strip.veltra-final-wallet-strip{grid-template-columns:30px minmax(0,1fr) 1px minmax(116px,40%)!important;gap:4px!important;padding:3px 5px!important}
+  #app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add{gap:4px!important;padding:3px 5px!important;font-size:10px!important}
+  nav.sp-bottom-bar.veltra-final-bottom-bar{width:calc(100vw - 14px)!important}
+  nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{font-size:clamp(8px,2.7vw,10px)!important}
+}
+@media(prefers-reduced-motion:reduce){nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button{transition:none!important}}
+
+/* Pixel-faithful glyphs sampled from the owner-approved VELTRA header/navigation reference. */
+#app .reference-icon-sprite{
+  display:block!important;flex:0 0 auto!important;
+  background-image:url('/miniapp/assets/icons/navigation/veltra-reference-icons.png?v=20261206-reference-icons-r1')!important;
+  background-repeat:no-repeat!important;background-size:500% 200%!important;
+  image-rendering:auto!important;
+}
+#app .icon-cart{background-position:0 0!important}
+#app .icon-bell{background-position:25% 0!important}
+#app .icon-headset{background-position:50% 0!important}
+#app .icon-wallet-header{background-position:75% 0!important}
+#app .icon-increase-arrow{background-position:100% 0!important}
+#app .icon-account{background-position:0 100%!important}
+#app .icon-orders{background-position:25% 100%!important}
+#app .icon-home{background-position:50% 100%!important}
+#app .icon-wallet-nav{background-position:75% 100%!important}
+#app .icon-gift{background-position:100% 100%!important}
+#app>.sp-brand-header.veltra-final-header .sp-cart-action .icon-cart{width:29px!important;height:29px!important}
+#app>.sp-brand-header.veltra-final-header .sp-notification-action .icon-bell{width:25px!important;height:28px!important}
+#app>.sp-brand-header.veltra-final-header .sp-support-action .icon-headset{width:28px!important;height:28px!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-icon .icon-wallet-header{width:32px!important;height:30px!important}
+#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add .icon-increase-arrow{width:22px!important;height:22px!important;flex:0 0 22px!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-icon.reference-icon-sprite{background-size:500% 200%!important;background-repeat:no-repeat!important}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-icon.icon-home{width:34px!important;height:34px!important}
+
+</style>
 </body></html>
