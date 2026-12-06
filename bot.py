@@ -78,7 +78,7 @@ try:
     from telegram.ext import PreCheckoutQueryHandler
 except ImportError:
     PreCheckoutQueryHandler = None
-from telegram.error import BadRequest
+from telegram.error import BadRequest, Forbidden, NetworkError, TimedOut
 from telegram.ext import (
     Application,
     CommandHandler,
@@ -6549,24 +6549,92 @@ def back_menu():
 
 
 # قفل عضویت اجباری کانال
-CHANNEL_USERNAME = '@VeltraPremium'
+# تنها متغیر موردنیاز در هاست:
+#   FORCE_SUB_CHANNEL_LINK=https://t.me/YourChannel
+# برای بررسی عضویت، لینک عمومی t.me به @username تبدیل می‌شود.
+# لینک دعوت خصوصی (+xxxx یا joinchat/...) برای get_chat_member کافی نیست؛
+# تلگرام از طریق Bot API شناسه کانال خصوصی را از روی لینک دعوت ارائه نمی‌کند.
+
+
+def _normalize_membership_link(raw_value):
+    raw = str(raw_value or "").strip()
+    if not raw:
+        return None, None
+
+    # اجازه می‌دهیم کاربر فقط نام کاربری یا لینک کامل کانال عمومی را وارد کند.
+    if raw.startswith("@"): 
+        username = raw[1:].strip()
+        if re.fullmatch(r"[A-Za-z0-9_]{5,32}", username):
+            return f"@{username}", f"https://t.me/{username}"
+        return None, None
+
+    if not raw.startswith(("https://t.me/", "http://t.me/", "https://telegram.me/", "http://telegram.me/")):
+        return None, None
+
+    parsed = urlsplit(raw)
+    host = (parsed.netloc or "").lower()
+    if host not in ("t.me", "www.t.me", "telegram.me", "www.telegram.me"):
+        return None, None
+
+    path = (parsed.path or "").strip("/")
+    # لینک‌های دعوت خصوصی قابل استفاده مستقیم در get_chat_member نیستند.
+    if not path or path.startswith(("+", "joinchat/")):
+        return None, raw
+
+    username = path.split("/", 1)[0]
+    if not re.fullmatch(r"[A-Za-z0-9_]{5,32}", username):
+        return None, None
+    return f"@{username}", f"https://t.me/{username}"
+
+
+_membership_channel_link = (
+    os.getenv("FORCE_SUB_CHANNEL_LINK")
+    or ""
+).strip()
+CHANNEL_CHAT_TARGET, CHANNEL_JOIN_URL = _normalize_membership_link(_membership_channel_link)
+# نام قدیمی برای سازگاری با بخش‌های دیگر فایل حفظ شده است.
+CHANNEL_USERNAME = str(CHANNEL_CHAT_TARGET or "")
+
 
 def membership_keyboard():
-    return InlineKeyboardMarkup([
-        [InlineKeyboardButton("📢 عضویت در کانال", url="https://t.me/VeltraPremium", style="primary")],
-        [InlineKeyboardButton("🔄 بررسی عضویت", callback_data="check_membership", style="success")],
-    ])
+    rows = []
+    if CHANNEL_JOIN_URL:
+        rows.append([InlineKeyboardButton("📢 عضویت در کانال", url=CHANNEL_JOIN_URL, style="primary")])
+    rows.append([InlineKeyboardButton("🔄 بررسی عضویت", callback_data="check_membership", style="success")])
+    return InlineKeyboardMarkup(rows)
+
+
+def _membership_required_text():
+    if CHANNEL_JOIN_URL:
+        return (
+            "🔒 برای استفاده از خدمات ربات، ابتدا عضو کانال شو:\n"
+            f"{CHANNEL_JOIN_URL}\n\n"
+            "پس از عضویت، «بررسی عضویت» را بزن."
+        )
+    return (
+        "🔒 برای استفاده از خدمات ربات، ابتدا عضو کانال تعیین‌شده شو.\n\n"
+        "برای دریافت لینک عضویت، با پشتیبانی تماس بگیر؛ سپس «بررسی عضویت» را بزن."
+    )
+
 
 _MEMBERSHIP_CACHE = {}
 _MEMBERSHIP_CACHE_TTL = 300
 _MEMBERSHIP_NEGATIVE_CACHE_TTL = 15
-_MEMBERSHIP_FAILURE_CACHE_TTL = 5
+_MEMBERSHIP_FAILURE_CACHE_TTL = 8
 
 
 async def is_channel_member(update, context):
     user = update.effective_user
     if user is None:
         return False
+
+    if CHANNEL_CHAT_TARGET is None:
+        logger.error(
+            "FORCE_SUB_CONFIG_ERROR: set the single environment variable "
+            "FORCE_SUB_CHANNEL_LINK to a public channel link such as https://t.me/YourChannel. "
+            "Private invite links cannot be used by Telegram get_chat_member."
+        )
+        return None
 
     user_id = user.id
     query = update.callback_query
@@ -6585,18 +6653,54 @@ async def is_channel_member(update, context):
             return result
 
     try:
-        m = await context.bot.get_chat_member(CHANNEL_USERNAME, user_id)
+        member = await context.bot.get_chat_member(CHANNEL_CHAT_TARGET, user_id)
         result = (
-            m.status in ("creator", "administrator", "member")
-            or (
-                m.status == "restricted"
-                and getattr(m, "is_member", False)
-            )
+            member.status in ("creator", "administrator", "member")
+            or (member.status == "restricted" and bool(getattr(member, "is_member", False)))
         )
         _MEMBERSHIP_CACHE[user_id] = (result, time.monotonic())
         return result
+    except BadRequest as exc:
+        error_text = str(exc).lower()
+        if "chat not found" in error_text:
+            logger.error(
+                "FORCE_SUB_CHANNEL_NOT_FOUND: Telegram cannot resolve public channel target %r. "
+                "Verify FORCE_SUB_CHANNEL_LINK contains the exact public channel link "
+                "and add this bot as an administrator of that channel. Current target=%r",
+                CHANNEL_CHAT_TARGET, CHANNEL_CHAT_TARGET, exc_info=True,
+            )
+        elif "not enough rights" in error_text or "administrator" in error_text:
+            logger.error(
+                "FORCE_SUB_BOT_PERMISSION_ERROR: the bot must be an administrator in "
+                "the configured channel. target=%r", CHANNEL_CHAT_TARGET, exc_info=True,
+            )
+        else:
+            logger.warning(
+                "FORCE_SUB_TELEGRAM_BAD_REQUEST: target=%r user_id=%s error=%s",
+                CHANNEL_CHAT_TARGET, user_id, exc, exc_info=True,
+            )
+        _MEMBERSHIP_CACHE[user_id] = (None, time.monotonic())
+        return None
+    except Forbidden:
+        logger.error(
+            "FORCE_SUB_ACCESS_DENIED: bot cannot access channel target=%r. "
+            "Add the bot as an administrator and verify the channel ID/username.",
+            CHANNEL_CHAT_TARGET, exc_info=True,
+        )
+        _MEMBERSHIP_CACHE[user_id] = (None, time.monotonic())
+        return None
+    except (TimedOut, NetworkError):
+        logger.warning(
+            "FORCE_SUB_NETWORK_ERROR: membership API temporarily unavailable for target=%r user_id=%s",
+            CHANNEL_CHAT_TARGET, user_id, exc_info=True,
+        )
+        _MEMBERSHIP_CACHE[user_id] = (None, time.monotonic())
+        return None
     except Exception:
-        logger.warning("Channel membership check failed for channel=%s user_id=%s; ensure bot is an administrator", CHANNEL_USERNAME, user_id, exc_info=True)
+        logger.exception(
+            "FORCE_SUB_UNEXPECTED_ERROR: target=%r user_id=%s",
+            CHANNEL_CHAT_TARGET, user_id,
+        )
         _MEMBERSHIP_CACHE[user_id] = (None, time.monotonic())
         return None
 
@@ -6616,7 +6720,7 @@ async def require_channel_membership(update, context):
             )
         else:
             await message.reply_text(
-                "🔒 برای استفاده از خدمات ربات، ابتدا عضو کانال شو:\nhttps://t.me/VeltraPremium\n\nپس از عضویت، «بررسی عضویت» را بزن.",
+                _membership_required_text(),
                 reply_markup=membership_keyboard(),
             )
     return False
@@ -8331,7 +8435,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
             )
         elif result is False:
             await query.edit_message_text(
-                "🔒 برای استفاده از خدمات ربات، ابتدا عضو کانال شو:\nhttps://t.me/VeltraPremium\n\nپس از عضویت، «بررسی عضویت» را بزن.",
+                _membership_required_text(),
                 reply_markup=membership_keyboard(),
             )
         else:
