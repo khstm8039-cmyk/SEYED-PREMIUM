@@ -1,4 +1,4 @@
-"""VELTRA PREMIUM operational modules (CRM, suppliers, automation, analytics, Stars finance).
+"""NEXFAI operational modules (CRM, suppliers, automation, analytics, Stars finance).
 
 This module deliberately depends on injected database/admin callbacks so it can be
 unit-tested without importing the monolithic Telegram bot. It does not access or
@@ -837,7 +837,7 @@ async def run_automation_cycle(db: Callable[[], Any], bot: Any, admin_id: int, n
     for rule, entity_type, entity_id, label, retry_count in to_send:
         try:
             title = _AUTOMATION_RULES[rule][0]
-            await bot.send_message(chat_id=int(admin_id), text=f"⚠️ VELTRA PREMIUM · هشدار مدیریتی\n{title}\n{label}\n\nاین هشدار فقط برای مدیریت ارسال شده است.")
+            await bot.send_message(chat_id=int(admin_id), text=f"⚠️ NEXFAI · هشدار مدیریتی\n{title}\n{label}\n\nاین هشدار فقط برای مدیریت ارسال شده است.")
             with db() as con:
                 con.execute("UPDATE veltra_automation_alert_state SET last_notified_at=?,next_retry_at='',last_error='',updated_at=? WHERE rule_key=? AND entity_type=? AND entity_id=?", (now_text, now_text, rule, entity_type, entity_id))
             sent += 1

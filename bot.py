@@ -1,4 +1,4 @@
-"""ولترا پرمیوم 💎 | veltra premium Telegram storefront — single-file application.
+"""NEXFAI 💎 | veltra premium Telegram storefront — single-file application.
 
 Build: 2026.12.04-veltra-fast-start-r3
 All application Python logic is embedded in this file. Runtime assets and the
@@ -90,7 +90,7 @@ from telegram.ext import (
 )
 
 # ==========================================
-# ولترا پرمیوم 💎 | veltra premium - تنظیمات
+# NEXFAI 💎 | veltra premium - تنظیمات
 # ==========================================
 
 def _configured_admin_id():
@@ -355,8 +355,8 @@ def gregorian_to_jalali(gy, gm, gd):
 EDITABLE_TEXTS = {
     "welcome": ("متن خوشامدگویی", "<b>👑 به سید پرایم خوش آمدید!</b>\n\n<blockquote>✨ دنیایی از خدمات و اشتراک‌های دیجیتال؛ با قیمت‌های ویژه و تجربه‌ای آسان و مطمئن!</blockquote>\n\n<b>💎 مزایای ویژه شما</b>\n<blockquote>💎 تخفیف‌های جذاب\n💰 کش‌بک خرید\n🎁 پیشنهادهای اختصاصی</blockquote>\n\n<b>🚀 همه‌چیز برای یک خرید متفاوت!</b>\n\n<b>🛍️ از منوی زیر شروع کنید 👇</b>"),
     "main_menu": ("متن منوی اصلی", "<b>👑 به سید پرایم خوش آمدید!</b>\n\n<blockquote>✨ دنیایی از خدمات و اشتراک‌های دیجیتال؛ با قیمت‌های ویژه و تجربه‌ای آسان و مطمئن!</blockquote>\n\n<b>💎 مزایای ویژه شما</b>\n<blockquote>💎 تخفیف‌های جذاب\n💰 کش‌بک خرید\n🎁 پیشنهادهای اختصاصی</blockquote>\n\n<b>🚀 همه‌چیز برای یک خرید متفاوت!</b>\n\n<b>🛍️ از منوی زیر شروع کنید 👇</b>"),
-    "admin_title": ("عنوان پنل مدیریت", "⚙️ پنل مدیریت ولترا پرمیوم 💎 | veltra premium"),
-    "support_title": ("عنوان پشتیبانی", "🎧 پشتیبانی ولترا پرمیوم 💎 | veltra premium"),
+    "admin_title": ("عنوان پنل مدیریت", "⚙️ پنل مدیریت NEXFAI 💎 | veltra premium"),
+    "support_title": ("عنوان پشتیبانی", "🎧 پشتیبانی NEXFAI 💎 | veltra premium"),
     "back_button": ("دکمه بازگشت", "🏠 بازگشت به منو"),
     "stars_button": ("دکمه استارز", "⭐️ استارز"),
     "premium_button": ("دکمه پریمیوم", "💎 پریمیوم"),
@@ -408,7 +408,7 @@ _PREMIUM_MAIN_MENU_ITEMS = [
 _DEFAULT_UI_MENUS = {
     "main": deepcopy(_PREMIUM_MAIN_MENU_ITEMS),
     "services": [
-        # Approved VELTRA storefront: Stars/Premium side-by-side, crypto second row,
+        # Approved NEXFAI storefront: Stars/Premium side-by-side, crypto second row,
         # then compact full-width category/product entries. Rows are intentional.
         {"id": "stars", "text": "⭐ اســتــارز", "callback": "service_stars", "enabled": True, "row": 1, "button_style": "primary"},
         {"id": "premium", "text": "💎 پــرمــیــوم", "callback": "service_premium", "enabled": True, "row": 1, "button_style": "primary"},
@@ -887,7 +887,7 @@ def apply_services_menu_layout_v3_once():
 
 
 def apply_services_menu_layout_v5_once():
-    """Install the confirmed VELTRA service layout without touching shop/user data."""
+    """Install the confirmed NEXFAI service layout without touching shop/user data."""
     marker_key = "services_menu_layout_v5_confirmed"
     try:
         with db() as con:
@@ -935,7 +935,7 @@ def apply_services_menu_layout_v5_once():
                 (marker_key,),
             )
     except Exception:
-        logger.exception("Could not apply confirmed VELTRA services menu layout v5")
+        logger.exception("Could not apply confirmed NEXFAI services menu layout v5")
 
 
 def services_intro_html():
@@ -983,11 +983,11 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 # -*- coding: utf-8 -*-
-"""VELTRA Premium bot and Mini App host; VELTRA AI logic lives in veltra_ai.py."""
+"""NEXFAI Premium bot and Mini App host; NEXFAI AI logic lives in veltra_ai.py."""
 
 
 
-# VELTRA account, conversation and workspace core is maintained in one module.
+# NEXFAI account, conversation and workspace core is maintained in one module.
 from veltra_ai import (VeltraIdempotencyConflict, VELTRA_AI_HTML, bind_host_context,
     resolve_ai_database_path, initialize_ai_database, connect_ai_database, set_ai_database_path,
     _veltra_ai_auth_me, _veltra_ai_auth_logout, _veltra_ai_telegram_login, _veltra_ai_id_login, _veltra_ai_delete_account, _veltra_ai_recovery_codes, _veltra_ai_sessions,
@@ -1570,7 +1570,7 @@ def init_db():
             if column_name not in product_columns:
                 con.execute(f"ALTER TABLE products ADD COLUMN {column_name} {column_ddl}")
 
-        # VELTRA 3.0 Phase 1: append-only product price history.
+        # NEXFAI 3.0 Phase 1: append-only product price history.
         # SQLite triggers record actual catalog price changes without touching
         # checkout, orders, wallet balances, invoices, or payment verification.
         con.execute("""CREATE TABLE IF NOT EXISTS product_price_history (
@@ -2231,7 +2231,7 @@ def gift_admin_home_text(catalog_count, active_count, balance_text, note=""):
     support_text = "روشن" if settings["support_first"] else "خاموش"
     updated = format_iran_jalali_datetime(settings.get("catalog_last_sync")) if settings.get("catalog_last_sync") else "هنوز همگام‌سازی نشده"
     lines = [
-        "🎁 مدیریت گیفت تلگرام | ولترا پرمیوم 💎 | veltra premium",
+        "🎁 مدیریت گیفت تلگرام | NEXFAI 💎 | veltra premium",
         "━━━━━━━━━━━━━━━━━━",
         f"📚 تعداد گیفت‌های شناسایی‌شده: {catalog_count}",
         f"✅ گیفت‌های فعال برای فروش: {active_count}",
@@ -2425,7 +2425,7 @@ def parse_support_form(text_value):
 def support_form_text(user):
     username = f"@{user.username}" if getattr(user, "username", None) else "ندارم"
     return (
-        "💎 پشتیبانی ولترا پرمیوم 💎 | veltra premium\n\n"
+        "💎 پشتیبانی NEXFAI 💎 | veltra premium\n\n"
         "برای بررسی سریع‌تر، متن زیر را کپی کن، قسمت‌های خالی را تکمیل کن و همین‌جا بفرست.\n\n"
         "👤 اطلاعات خریدار\n"
         f"ID عددی خریدار {user.id}\n"
@@ -2794,13 +2794,13 @@ async def handle_owner_star_precheckout(update, context):
                 error_message=None if valid else "فاکتور منقضی شده، تغییر کرده یا به این حساب تعلق ندارد. از فروشگاه دوباره سفارش ثبت کن."
             )
             return
-        if payload.startswith('VELTRA-AI-'):
+        if payload.startswith('NEXFAI-AI-'):
             valid = _veltra_ai_validate_stars_precheckout(
                 int(query.from_user.id), payload, str(query.currency), int(query.total_amount)
             )
             await query.answer(
                 ok=valid,
-                error_message=None if valid else 'فاکتور VELTRA معتبر نیست، منقضی شده یا به این حساب متصل نیست.'
+                error_message=None if valid else 'فاکتور NEXFAI معتبر نیست، منقضی شده یا به این حساب متصل نیست.'
             )
             return
         with db() as con:
@@ -2860,7 +2860,7 @@ async def handle_owner_star_success(update, context):
                     except Exception:
                         logger.exception("Admin alert failed for unmatched Stars payment")
         except Exception:
-            logger.exception("VELTRA services Telegram Stars payment processing failed")
+            logger.exception("NEXFAI services Telegram Stars payment processing failed")
             try:
                 with db() as con:
                     _miniapp_stars_record_exception(con, payload, int(user.id), str(payment.currency), int(payment.total_amount), str(payment.telegram_payment_charge_id or ""), "processing_exception")
@@ -2873,26 +2873,26 @@ async def handle_owner_star_success(update, context):
                 except Exception:
                     logger.exception("Admin error alert failed for Mini App Stars payment")
         return
-    if payload.startswith("VELTRA-AI-"):
+    if payload.startswith("NEXFAI-AI-"):
         try:
             result = _veltra_ai_process_stars_payment(
                 int(user.id), payload, str(payment.currency), int(payment.total_amount),
                 str(payment.telegram_payment_charge_id or ""),
             )
             if result == "paid":
-                if payload.startswith('VELTRA-AI-CREDIT-'):
-                    text = "✅ پرداخت Stars تأیید شد؛ اعتبار VELTRA AI به کیف پولت اضافه شد. اعتبار قابل انتقال یا برداشت نقدی نیست."
-                elif payload.startswith('VELTRA-AI-BIZ-'):
-                    text = "✅ پرداخت Stars تأیید شد؛ فضای VELTRA Business فعال شد. برای دعوت اعضا وارد Mini App شو."
+                if payload.startswith('NEXFAI-AI-CREDIT-'):
+                    text = "✅ پرداخت Stars تأیید شد؛ اعتبار NEXFAI AI به کیف پولت اضافه شد. اعتبار قابل انتقال یا برداشت نقدی نیست."
+                elif payload.startswith('NEXFAI-AI-BIZ-'):
+                    text = "✅ پرداخت Stars تأیید شد؛ فضای NEXFAI Business فعال شد. برای دعوت اعضا وارد Mini App شو."
                 else:
-                    text = "✅ پرداخت Telegram Stars تأیید شد؛ اشتراک ADVANCED حساب VELTRA شما فعال گردید."
+                    text = "✅ پرداخت Telegram Stars تأیید شد؛ اشتراک ADVANCED حساب NEXFAI شما فعال گردید."
                 await message.reply_text(text)
             elif result == "duplicate":
                 await message.reply_text("این پرداخت قبلاً ثبت شده است؛ اعتبار یا اشتراک دوباره اعمال نشد.")
             else:
-                await message.reply_text("⚠️ رسید پرداخت دریافت شد اما با فاکتور معتبر VELTRA تطبیق نداشت. رسید را نگه دار و با پشتیبانی تماس بگیر.")
+                await message.reply_text("⚠️ رسید پرداخت دریافت شد اما با فاکتور معتبر NEXFAI تطبیق نداشت. رسید را نگه دار و با پشتیبانی تماس بگیر.")
         except Exception:
-            logger.exception("VELTRA AI Telegram Stars payment processing failed")
+            logger.exception("NEXFAI AI Telegram Stars payment processing failed")
             await message.reply_text("⚠️ پرداخت دریافت شد اما پردازش آن با خطا روبه‌رو شد. رسید تلگرام را نگه دار تا بررسی شود.")
         return
     with db() as con:
@@ -3818,7 +3818,7 @@ def premium_admin_text(note=""):
     auto_cfg = load_auto_pricing_config()
     fx_value, fx_source, fx_valid = stars_effective_usd_rate()
     lines = [
-        "🌟 مدیریت تلگرام پرمیوم | ولترا پرمیوم 💎 | veltra premium",
+        "🌟 مدیریت تلگرام پرمیوم | NEXFAI 💎 | veltra premium",
         "━━━━━━━━━━━━━━━━━━",
         "قیمت پلن‌ها با نرخ بازار USDT/تومان نوبیتکس (اصلی) و والکس (پشتیبان) محاسبه می‌شود.",
         f"💱 آخرین نرخ معتبر USDT/تومان: {toman(fx_value or 0)} تومان {'✅ آماده محاسبه' if fx_valid else 'در انتظار دریافت اولیه'}",
@@ -4623,7 +4623,7 @@ def stars_admin_text(cfg=None, note=""):
     support = "روشن" if cfg.get("support_first") else "خاموش"
     max_order = min(int(cfg.get("max_order", 1_000_000)), stars_effective_max_order(cfg))
     lines = [
-        "⭐️ مدیریت اختصاصی استارز تلگرام | ولترا پرمیوم 💎 | veltra premium",
+        "⭐️ مدیریت اختصاصی استارز تلگرام | NEXFAI 💎 | veltra premium",
         "━━━━━━━━━━━━━━━━━━",
         f"⚙️ قیمت‌گذاری خودکار استارز: {auto_label}",
         f"🔧 روش قیمت‌گذاری: {price_mode}",
@@ -4712,7 +4712,7 @@ async def finish_stars_usd_refresh(query, context):
 
 
 
-NOBITEX_USER_AGENT = "VELTRA-PREMIUM-Nobitex-Rates/1.0"
+NOBITEX_USER_AGENT = "NEXFAI-PREMIUM-Nobitex-Rates/1.0"
 
 
 def _saved_stars_pack_quote(amount):
@@ -4872,7 +4872,7 @@ def pricing_panel_text(cfg=None, note=""):
     catalog_source = _catalog_source_names((cfg.get("catalog_prices") or {}).get("catalog_source"))
     fx_source = _fx_source_short(cfg.get("fx_source_name"))
     lines = [
-        "💹 قیمت‌گذاری خودکار | ولترا پرمیوم 💎 | veltra premium",
+        "💹 قیمت‌گذاری خودکار | NEXFAI 💎 | veltra premium",
         "━━━━━━━━━━━━━━━━━━",
         f"⭐️ استارز: {'✅ آماده' if stars_ready else '⚠️ نیازمند بررسی'}  |  💎 پرمیوم: {'✅ آماده' if premium_ready else '⚠️ نیازمند بررسی'}",
         f"⚙️ سیستم: {'روشن' if cfg.get('enabled') else 'خاموش'}",
@@ -6003,7 +6003,7 @@ def menu_settings_keyboard():
 
 def menu_settings_text(prefix=None):
     return ((str(prefix).strip() + "\n\n") if prefix else "") + (
-        "⚙️ تنظیمات منوی ولترا پرمیوم 💎 | veltra premium\n\n"
+        "⚙️ تنظیمات منوی NEXFAI 💎 | veltra premium\n\n"
         "🔹 حالت فعال: دکمه‌های Inline زیر پیام‌ها\n"
         "تمام صفحات و عملیات تعاملی از دکمه‌های متصل به همان پیام استفاده می‌کنند.\n\n"
         "چیدمان و متن دکمه‌ها از ویرایشگر مدیریت قابل تنظیم است؛ دو ردیف نخست صفحه اصلی ثابت می‌مانند."
@@ -6304,7 +6304,7 @@ Bot.send_message = _mode_aware_send_message
 Bot.edit_message_text = _mode_aware_edit_message_text
 
 
-# VELTRA PREMIUM · English numerals for all user-visible Telegram output.
+# NEXFAI · English numerals for all user-visible Telegram output.
 def _english_digits_for_display(value):
     if value is None: return value
     src_digits="۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩"
@@ -7242,7 +7242,7 @@ def custom_stars_customer_text(order, quote=None, warning=""):
     amount = int(order.get("amount") or 0)
     recipient = str(order.get("recipient") or "ثبت نشده")
     lines = [
-        "🧾 تأیید سفارش استارز دلخواه | ولترا پرمیوم 💎 | veltra premium",
+        "🧾 تأیید سفارش استارز دلخواه | NEXFAI 💎 | veltra premium",
         "━━━━━━━━━━━━━━━━━━",
         f"⭐️ تعداد: {persian_digits(f'{amount:,}'.replace(',', '٬'))} استارز",
         f"👤 گیرنده: {recipient}",
@@ -8487,7 +8487,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data.pop("ton_purchase_state", None)
         context.user_data["mediator_request_state"] = {"step": "details"}
         await query.edit_message_text(
-            "🤝 درخواست واسطه | ولترا پرمیوم 💎 | veltra premium\n\n"
+            "🤝 درخواست واسطه | NEXFAI 💎 | veltra premium\n\n"
             "در یک پیام توضیح بده معامله درباره چیست، طرف مقابل چه آیدی/راه ارتباطی دارد و چه توافقی انجام شده است.\n"
             "اطلاعات حساس مثل رمز عبور یا کد ورود را ارسال نکن.\n\n"
             "درخواست برای بررسی دستی مدیر ثبت می‌شود؛ ثبت آن به معنی تضمین یا تأیید معامله نیست. برای لغو دکمه زیر را بزن.",
@@ -8500,7 +8500,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if data == "ton_gram":
         await query.edit_message_text(
-            "💎 تون (TON) | ولترا پرمیوم 💎 | veltra premium\n\n"
+            "💎 تون (TON) | NEXFAI 💎 | veltra premium\n\n"
             "از این بخش می‌توانی درخواست خرید TON ثبت کنی. در حال حاضر قیمت زنده یا پرداخت و انتقال خودکار به ربات متصل نیست.\n"
             "درخواست ثبت‌شده فقط پس از بررسی و تأیید دستی مدیر قابل انجام است.",
             reply_markup=InlineKeyboardMarkup([
@@ -9029,7 +9029,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
         context.user_data["stars_recipient"] = recipient_quote_state
 
         detail = (
-            "🧾 تأیید سفارش | ولترا پرمیوم 💎 | veltra premium\n\n"
+            "🧾 تأیید سفارش | NEXFAI 💎 | veltra premium\n\n"
             f"⭐️ محصول: {amount} استارز\n"
             f"👤 گیرنده: {recipient}\n"
             f"🆔 آیدی عددی: {recipient_id}\n\n"
@@ -9120,7 +9120,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
             )])
         buttons.append([InlineKeyboardButton("❌ لغو سفارش", callback_data="stars_detail_back", style="danger")])
         payment_text = (
-            "💳 پرداخت کارت‌به‌کارت | ولترا پرمیوم 💎 | veltra premium\n\n"
+            "💳 پرداخت کارت‌به‌کارت | NEXFAI 💎 | veltra premium\n\n"
             f"⭐️ محصول: {amount} استارز\n"
             f"💰 مبلغ: {toman(price)} {str(product['currency'] or 'تومان')}\n\n"
             f"🏦 شماره کارت: {card_number}\n"
@@ -9418,7 +9418,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
 
         await query.edit_message_text(
-            "💎 ولترا پرمیوم 💎 | veltra premium\n"
+            "💎 NEXFAI 💎 | veltra premium\n"
             "━━━━━━━━━━━━━━━━━━\n"
             "✅ پرداخت با موفقیت انجام شد\n\n"
             f"🧾 شماره سفارش: #{order_id}\n"
@@ -9439,7 +9439,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
             await context.bot.send_message(
                 chat_id=ADMIN_ID,
                 text=(
-                    "💎 ولترا پرمیوم 💎 | veltra premium\n"
+                    "💎 NEXFAI 💎 | veltra premium\n"
                     "━━━━━━━━━━━━━━━━━━\n"
                     "💰 پرداخت جدید با کیف پول\n\n"
                     f"🧾 شماره سفارش: #{order_id}\n\n"
@@ -10490,7 +10490,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if data == "faq":
         await query.edit_message_text(
-            "❓ سؤالات متداول | ولترا پرمیوم 💎 | veltra premium\n\n"
+            "❓ سؤالات متداول | NEXFAI 💎 | veltra premium\n\n"
             "📦 سفارش پس از ثبت برای بررسی مدیر ارسال می‌شود.\n"
             "💳 پرداخت و تحویل فقط پس از بررسی و تأیید مدیر انجام می‌شود.\n"
             "🎧 برای پیگیری سفارش با پشتیبانی تماس بگیر.",
@@ -10791,7 +10791,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 joined = str(user["joined_at"]) if user and user["joined_at"] else "نامشخص"
 
             message = (
-                "💎 حساب کاربری | ولترا پرمیوم 💎 | veltra premium\n"
+                "💎 حساب کاربری | NEXFAI 💎 | veltra premium\n"
                 "━━━━━━━━━━━━━━━━━━\n\n"
                 f"🆔 شناسه تلگرام: {user_id}\n"
                 f"👤 نام کاربری: {username}\n"
@@ -10809,7 +10809,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
             )
         except Exception:
             import logging
-            logging.exception("ولترا پرمیوم 💎 | veltra premium account page error")
+            logging.exception("NEXFAI 💎 | veltra premium account page error")
             try:
                 await context.bot.send_message(
                     chat_id=user_id,
@@ -10908,7 +10908,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if data == "support":
         await query.edit_message_text(
-            "🎧 پشتیبانی ولترا پرمیوم 💎 | veltra premium\n\n"
+            "🎧 پشتیبانی NEXFAI 💎 | veltra premium\n\n"
             f"شناسه تلگرام شما: {user_id}\n\n"
             "برای پیگیری سفارش، این شناسه و شماره سفارش را برای مدیر فروشگاه بفرست.\n"
             "مدیر می‌تواند از طریق تلگرام با شما هماهنگ کند.",
@@ -10933,7 +10933,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "━━━━━━━━━━━━\n\n"
             "ویرایش متن‌ها و دکمه‌ها\n\n"
             "لطفاً گزینهٔ موردنظر را انتخاب کنید.\n\n"
-            "✦ ولترا پرمیوم 💎 | veltra premium",
+            "✦ NEXFAI 💎 | veltra premium",
             reply_markup=InlineKeyboardMarkup(keyboard)
         )
             return
@@ -10997,7 +10997,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 [InlineKeyboardButton("🏠 منوی اصلی", callback_data="home")],
             ])
             await query.edit_message_text(
-                f"⚙️ پنل مدیریت ولترا پرمیوم 💎 | veltra premium\n\n🔹 حالت منوی کل ربات: {mode_label}",
+                f"⚙️ پنل مدیریت NEXFAI 💎 | veltra premium\n\n🔹 حالت منوی کل ربات: {mode_label}",
                 reply_markup=keyboard
             )
             return
@@ -11005,7 +11005,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if data == "admin_auto_prices":
             context.user_data.pop("auto_pricing_return", None)
             await query.edit_message_text(
-                "⚙️ مدیریت قیمت‌گذاری خودکار | ولترا پرمیوم 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n\nبرای مدیریت قیمت هر محصول، گروه موردنظر را انتخاب کن. استارز تلگرام تنظیمات اختصاصی نرخ، سود و محدودیت سفارش را در زیرمنوی خودش دارد.\n\nمحصولات و دسته‌بندی‌های جدید نیز به‌صورت خودکار به این فهرست اضافه می‌شوند:",
+                "⚙️ مدیریت قیمت‌گذاری خودکار | NEXFAI 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n\nبرای مدیریت قیمت هر محصول، گروه موردنظر را انتخاب کن. استارز تلگرام تنظیمات اختصاصی نرخ، سود و محدودیت سفارش را در زیرمنوی خودش دارد.\n\nمحصولات و دسته‌بندی‌های جدید نیز به‌صورت خودکار به این فهرست اضافه می‌شوند:",
                 reply_markup=auto_price_categories_markup(context),
             )
             return
@@ -11113,7 +11113,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if data == "admin_auto_pricing":
             context.user_data.pop("pricing_admin_state", None)
             await query.edit_message_text(
-                "⚙️ مدیریت قیمت‌گذاری خودکار | ولترا پرمیوم 💎 | veltra premium\n\nبرای مدیریت اختصاصی هر محصول، گروه موردنظر را انتخاب کن:",
+                "⚙️ مدیریت قیمت‌گذاری خودکار | NEXFAI 💎 | veltra premium\n\nبرای مدیریت اختصاصی هر محصول، گروه موردنظر را انتخاب کن:",
                 reply_markup=auto_price_categories_markup(context),
             )
             return
@@ -12204,7 +12204,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     (products_per_page, (products_page - 1) * products_per_page),
                 ).fetchall()
 
-            text = "🛍 مدیریت محصولات و قیمت‌ها | ولترا پرمیوم 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n"
+            text = "🛍 مدیریت محصولات و قیمت‌ها | NEXFAI 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n"
             text += f"📦 کل محصولات: {total_products}\n"
             text += f"📄 صفحه {products_page} از {total_pages}\n"
             text += "محصولات جدیدی که اضافه شوند، خودکار در همین فهرست نمایش داده می‌شوند.\n\n"
@@ -12408,7 +12408,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
             try:
                 await context.bot.send_message(
                     chat_id=customer_id,
-                    text=f"اطلاع‌رسانی ولترا پرمیوم 💎 | veltra premium: سفارش شماره #{order_id} توسط مدیریت لغو و بایگانی شد. برای پیگیری با پشتیبانی تماس بگیر."
+                    text=f"اطلاع‌رسانی NEXFAI 💎 | veltra premium: سفارش شماره #{order_id} توسط مدیریت لغو و بایگانی شد. برای پیگیری با پشتیبانی تماس بگیر."
                 )
             except Exception:
                 pass
@@ -12503,7 +12503,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
                         log_order_event(con, order_id, "gift_auto_delivery_failed", "پرداخت تأیید شد - در انتظار تحویل", result.get("reason", ""), ADMIN_ID)
 
             try:
-                customer_text = f"📦 وضعیت سفارش شما در ولترا پرمیوم 💎 | veltra premium تغییر کرد.\nکد سفارش: SP-{order_id:06d}\nوضعیت: {new_status}"
+                customer_text = f"📦 وضعیت سفارش شما در NEXFAI 💎 | veltra premium تغییر کرد.\nکد سفارش: SP-{order_id:06d}\nوضعیت: {new_status}"
                 if approve and category in {"gifts", "premium"}:
                     with db() as con:
                         delivered = con.execute("SELECT delivered_at,order_code,delivery_mode,status,delivery_error FROM orders WHERE id=?", (order_id,)).fetchone()
@@ -13028,7 +13028,7 @@ async def _text_message_impl(update: Update, context: ContextTypes.DEFAULT_TYPE)
         try:
             await context.bot.send_message(
                 chat_id=int(ticket["sender_user_id"]),
-                text=f"💎 پاسخ پشتیبانی ولترا پرمیوم 💎 | veltra premium\nشماره پیگیری: {ticket['ticket_code']}\n━━━━━━━━━━━━━━━━━━\n{reply_text}",
+                text=f"💎 پاسخ پشتیبانی NEXFAI 💎 | veltra premium\nشماره پیگیری: {ticket['ticket_code']}\n━━━━━━━━━━━━━━━━━━\n{reply_text}",
             )
         except Exception as exc:
             logger.exception("Support reply delivery failed for ticket_id=%s", ticket_id)
@@ -13545,7 +13545,7 @@ async def _text_message_impl(update: Update, context: ContextTypes.DEFAULT_TYPE)
         discount = max(0, base_price - final_price)
         price_text = f"{toman(final_price)} تومان" + (f" (با تخفیف {toman(discount)} تومان)" if discount else "")
         detail = (
-            "🧾 تأیید سفارش | ولترا پرمیوم 💎 | veltra premium\n\n"
+            "🧾 تأیید سفارش | NEXFAI 💎 | veltra premium\n\n"
             f"⭐️ محصول: {persian_digits(f'{amount:,}'.replace(',', '٬'))} استارز\n"
             f"👤 گیرنده: {raw_recipient}\n"
             f"🆔 آیدی گیرنده: {raw_recipient}\n\n"
@@ -15275,7 +15275,7 @@ def wallet_admin_home_text():
         balance = int(con.execute("SELECT COALESCE(SUM(balance),0) FROM users").fetchone()[0])
         pending = int(con.execute("SELECT COUNT(*) FROM wallet_topups WHERE status IN ('REVIEW','WAITING_RECEIPT')").fetchone()[0])
         txs = int(con.execute("SELECT COUNT(*) FROM wallet_transactions").fetchone()[0])
-    return ("👛 مدیریت کیف پول | ولترا پرمیوم 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n"
+    return ("👛 مدیریت کیف پول | NEXFAI 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n"
             f"👥 کاربران: {users:,}\n💰 مجموع موجودی: {toman(balance)} تومان\n"
             f"🔄 تراکنش‌های ثبت‌شده: {txs:,}\n🧾 شارژهای کارت‌به‌کارت در انتظار بررسی: {pending}")
 
@@ -15462,7 +15462,7 @@ async def wallet_verify_blupal_invoice(invoice_id, app=None, webhook_payload=Non
 
 
 # ==========================================
-# ولترا پرمیوم 💎 | veltra premium Mini App — inline single-file implementation
+# NEXFAI 💎 | veltra premium Mini App — inline single-file implementation
 # ==========================================
 
 _MINIAPP_BOT_USERNAME = ""
@@ -15514,7 +15514,7 @@ def _miniapp_prepare_asset_directory():
                     missing.append(rel)
             return missing
         except Exception as exc:
-            logging.warning("VELTRA asset manifest validation failed: %s", exc)
+            logging.warning("NEXFAI asset manifest validation failed: %s", exc)
             return ["manifest.json (invalid)"]
 
     missing_before = manifest_missing(asset_root) if asset_root.is_dir() else ["manifest.json"]
@@ -15551,7 +15551,7 @@ def _miniapp_prepare_asset_directory():
                 continue
         if not archive_paths:
             if asset_root.is_dir() and missing_before:
-                logging.warning("VELTRA asset folder is incomplete (%s missing); place the asset ZIP or full release ZIP next to bot.py", len(missing_before))
+                logging.warning("NEXFAI asset folder is incomplete (%s missing); place the asset ZIP or full release ZIP next to bot.py", len(missing_before))
             return
 
     temp_root = None
@@ -15632,12 +15632,12 @@ def _miniapp_prepare_asset_directory():
             os.replace(str(extracted_root), str(asset_root))
         missing_after_copy = manifest_missing(asset_root)
         if missing_after_copy:
-            raise ValueError("VELTRA asset repair did not complete; missing " + ", ".join(missing_after_copy[:8]))
+            raise ValueError("NEXFAI asset repair did not complete; missing " + ", ".join(missing_after_copy[:8]))
         marker_path = asset_root / ".veltra_assets_archive.sha256"
         marker_path.write_text(archive_digest + "\n", encoding="ascii")
-        logging.info("VELTRA assets refreshed from %s (%s files)", ", ".join(path.name for path in archive_paths), copied_files)
+        logging.info("NEXFAI assets refreshed from %s (%s files)", ", ".join(path.name for path in archive_paths), copied_files)
     except Exception as exc:
-        logging.warning("Could not prepare VELTRA assets: %s", exc)
+        logging.warning("Could not prepare NEXFAI assets: %s", exc)
     finally:
         if temp_root is not None:
             shutil.rmtree(temp_root, ignore_errors=True)
@@ -15653,7 +15653,7 @@ _MINIAPP_WALLET_NOTIFY_LOCK = threading.Lock()
 _MINIAPP_WALLET_NOTIFY_PENDING = set()  # top-up IDs with a background admin notification in flight
 _MINIAPP_AI_LOCKS = {}
 _MINIAPP_STARS_RECONCILIATION_LOCK = threading.Lock()
-_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="theme-color" content="#FCF5E9">\n<link rel="preconnect" href="https://telegram.org" crossorigin>\n<link rel="preload" as="image" href="/miniapp/assets/backgrounds/veltra-global-background.png?v=20261205-veltra-bg-r1" fetchpriority="high">\n<link rel="preload" as="image" href="/miniapp/assets/banners/home-telegram-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">\n<link rel="preload" as="image" href="/miniapp/assets/banners/home-number-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">\n\n<title>ولترا پرمیوم 💎 | veltra premium</title>\n<meta property="og:title" content="ولترا پرمیوم 💎 | veltra premium">\n<meta property="og:site_name" content="ولترا پرمیوم 💎 | veltra premium">\n<meta property="og:description" content="Premium digital services in one secure experience.">\n<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.d093f09756f13f6a9173.js?v=20261205-purple-chrome-r1" fetchpriority="high">\n\n<script>\n/*\n * ولترا پرمیوم 💎 | veltra premium early Telegram bridge.\n * The first render never waits for telegram.org or another remote script.\n * We use Telegram\'s documented native bridge events and load the official\n * WebApp SDK only after the document load event has already fired.\n */\n(()=>{\'use strict\';\n  const readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\'))}catch(_){return new URLSearchParams()}};\n  const hashParams=readParams(location.hash),queryParams=readParams(location.search);\n  const launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\n  let readySent=false,readyRetries=0,readyRetryTimer=null;\n  const dispatch=(name)=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\n  const postEvent=(eventType,eventData)=>{\n    const payload=eventData===undefined?\'\':JSON.stringify(eventData);\n    try{\n      const proxy=window.TelegramWebviewProxy;\n      if(proxy&&typeof proxy.postEvent===\'function\'){\n        proxy.postEvent(String(eventType),payload);\n        return true;\n      }\n    }catch(_){}\n    try{\n      if(window.external&&typeof window.external.notify===\'function\'){\n        window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));\n        return true;\n      }\n    }catch(_){}\n    try{\n      const handlers=window.webkit&&window.webkit.messageHandlers;\n      const handler=handlers&&(handlers.performAction||handlers.telegramWebviewProxy);\n      if(handler&&typeof handler.postMessage===\'function\'){\n        handler.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});\n        return true;\n      }\n    }catch(_){}\n    try{\n      if(window.parent&&window.parent!==window){\n        // Telegram Web clients receive Mini App events through the parent frame.\n        window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');\n        return true;\n      }\n    }catch(_){}\n    return false;\n  };\n  const signalReady=()=>{\n    if(readySent)return true;\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.ready===\'function\'){\n        nativeApp.ready();readySent=true;\n        if(readyRetryTimer)clearTimeout(readyRetryTimer);\n        return true;\n      }\n    }catch(_){}\n    if(postEvent(\'web_app_ready\')){\n      readySent=true;\n      if(readyRetryTimer)clearTimeout(readyRetryTimer);\n      return true;\n    }\n    // Some Telegram WebViews expose their bridge slightly after DOM parsing.\n    // Retry only the idempotent ready signal for a short bounded period.\n    if(readyRetries<30&&!readyRetryTimer){\n      readyRetries++;\n      readyRetryTimer=setTimeout(()=>{readyRetryTimer=null;signalReady()},100);\n    }\n    return false;\n  };\n  const expand=()=>{\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.expand===\'function\'){nativeApp.expand();return true;}\n    }catch(_){}\n    return postEvent(\'web_app_expand\');\n  };\n  let fullscreenRequested=false;\n  const enterPreferredFullscreen=()=>{\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.requestFullscreen===\'function\'&&\n         (!nativeApp.isVersionAtLeast||nativeApp.isVersionAtLeast(\'8.0\'))){\n        if(nativeApp.isFullscreen===true)return true;\n        if(fullscreenRequested)return true;\n        fullscreenRequested=true;\n        nativeApp.requestFullscreen();\n        return true;\n      }\n    }catch(_){fullscreenRequested=false;}\n    return expand();\n  };\n  window.__SEYED_MINIAPP_TMA={\n    getInitData:()=>{try{return (window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData)||launchData||\'\'}catch(_){return launchData||\'\'}},\n    postEvent,ready:signalReady,expand,\n    sdk:()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}}\n  };\n  const onDomReady=()=>{\n    // The document already contains the complete static shell and skeleton here.\n    if(launchData)document.body.classList.add(\'veltra-in-telegram\');\n    signalReady();enterPreferredFullscreen();\n    if(launchData)postEvent(\'web_app_setup_swipe_behavior\',{allow_vertical_swipe:false});\n    try{configureTelegramUi()}catch(_){}\n    dispatch(\'seyed:tma-ready\');\n  };\n  if(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onDomReady,{once:true});\n  else onDomReady();\n\n  const syncTelegramSafeAreas=()=>{\n    try{\n      const api=window.Telegram&&window.Telegram.WebApp;\n      if(!api)return;\n      const safe=api.safeAreaInset||{},content=api.contentSafeAreaInset||{};\n      const numeric=v=>Math.max(0,Number(v)||0);\n      const set=(name,value)=>document.documentElement.style.setProperty(name,numeric(value)+\'px\');\n      set(\'--veltra-safe-top\',safe.top);set(\'--veltra-safe-bottom\',safe.bottom);\n      set(\'--veltra-content-top\',content.top);set(\'--veltra-content-bottom\',content.bottom);\n      set(\'--veltra-safe-left\',safe.left);set(\'--veltra-safe-right\',safe.right);\n      // Device safe area and Telegram content safe area are separate insets.\n      // Combine their actual reported values; never inject a guessed fixed toolbar gap.\n      const safeTop=numeric(safe.top),contentTop=numeric(content.top);\n      set(\'--veltra-layout-top\',safeTop+contentTop);\n      document.body.classList.add(\'veltra-in-telegram\');\n    }catch(_){}\n  };\n  const configureTelegramUi=()=>{\n    try{\n      const api=window.Telegram&&window.Telegram.WebApp;\n      if(!api)return false;\n      try{api.ready()}catch(_){}\n      try{enterPreferredFullscreen()}catch(_){}\n      try{if(typeof api.disableVerticalSwipes===\'function\')api.disableVerticalSwipes()}catch(_){}\n      try{if(typeof api.setHeaderColor===\'function\')api.setHeaderColor(\'#FCF5E9\')}catch(_){}\n      try{if(typeof api.setBackgroundColor===\'function\')api.setBackgroundColor(\'#FCF5E9\')}catch(_){}\n      syncTelegramSafeAreas();\n      if(typeof api.onEvent===\'function\'){\n        [\'safeAreaChanged\',\'contentSafeAreaChanged\',\'viewportChanged\',\'fullscreenChanged\'].forEach(event=>{try{api.onEvent(event,syncTelegramSafeAreas)}catch(_){}});\n        try{api.onEvent(\'fullscreenFailed\',()=>{fullscreenRequested=false;try{api.expand()}catch(_){}syncTelegramSafeAreas()})}catch(_){}\n      }\n      return true;\n    }catch(_){return false}\n  };\n  const loadOfficialSdkAfterFirstLoad=()=>{\n    // The remote SDK never blocks the first render. It is still loaded in the\n    // background when signed initData exists so fullscreen/safe-area APIs work.\n    if(window.Telegram&&window.Telegram.WebApp){\n      configureTelegramUi();dispatch(\'seyed:tma-sdk-ready\');signalReady();enterPreferredFullscreen();return;\n    }\n    const sdk=document.createElement(\'script\');\n    sdk.src=\'https://telegram.org/js/telegram-web-app.js?64\';\n    sdk.async=true;\n    try{sdk.fetchPriority=\'high\'}catch(_){}\n    sdk.onload=()=>{configureTelegramUi();dispatch(\'seyed:tma-sdk-ready\');signalReady();enterPreferredFullscreen()};\n    sdk.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';document.body.classList.toggle(\'veltra-in-telegram\',!!launchData);dispatch(\'seyed:tma-sdk-ready\')};\n    try{document.head.appendChild(sdk)}catch(_){window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')}\n  };\n  if(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',loadOfficialSdkAfterFirstLoad,{once:true});else loadOfficialSdkAfterFirstLoad();\n})();\n</script>\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.20004f0b516b4bc0c84b.css" fetchpriority="high">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/veltra-global-background.20261205.css" fetchpriority="high">\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n</head><body class="veltra-luxury-theme"><div id="app"><header class="sp-brand-header sp-live-header veltra-final-header" aria-label="سربرگ ثابت VELTRA PREMIUM">\n  <div class="sp-header-left">\n    <button type="button" class="sp-top-action sp-cart-action" aria-label="سبد خرید و ورود به فروشگاه" onclick="openNavQuickActions()">\n      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 5h3.1l2.4 14.1a2.8 2.8 0 0 0 2.8 2.3h12.1a2.8 2.8 0 0 0 2.7-2.1L30 10H8.1"/><path d="M12 25.5a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Zm11 0a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z"/></svg>\n    </button>\n  </div>\n  <div class="sp-brand-identity">\n    <img class="sp-brand-logo-image" src="/miniapp/assets/icons/veltra-logo.webp?v=20261202-global-header-r3" alt="لوگوی VELTRA PREMIUM" width="54" height="54" decoding="async" fetchpriority="high">\n    <div class="sp-brand-copy">\n      <b><span class="sp-brand-name">VELTRA <em>PREMIUM</em></span></b>\n      <small class="sp-brand-bot">خدمات دیجیتال</small>\n    </div>\n  </div>\n  <div class="sp-brand-actions">\n    <button type="button" class="sp-top-action sp-notification-action" aria-label="اعلان\u200cها" onclick="go(\'notifications\')">\n      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 6.4-2.4 7.1-3.1 8.5A1.2 1.2 0 0 0 4 19h16a1.2 1.2 0 0 0 1.1-1.5C20.4 16.1 18 15.4 18 9Z"/><path d="M10 21h4"/></svg>\n      <span class="sp-notification-count" aria-hidden="true"></span>\n    </button>\n    <button type="button" class="sp-top-action sp-support-action" aria-label="پشتیبانی" onclick="go(\'support\')">\n      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-2a9 9 0 0 1 18 0v2M3 13a2 2 0 0 0 2 2h2V9H5a2 2 0 0 0-2 2v2Zm18 0a2 2 0 0 1-2 2h-2V9h2a2 2 0 0 1 2 2v2ZM16 19a4 4 0 0 1-4 2h-1"/></svg>\n    </button>\n  </div>\n</header>\n<section class="vl-home-wallet-strip vl-shared-wallet-strip veltra-final-wallet-strip" aria-label="موجودی کیف پول و افزایش موجودی">\n  <button type="button" class="vl-home-wallet-icon" onclick="go(\'wallet\')" aria-label="ورود به کیف پول">\n    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 8.5h20a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-14a2 2 0 0 1 2-2h18"/><path d="M4 11h22M21 17h7v5h-7a2.5 2.5 0 0 1 0-5Z"/><circle cx="22" cy="19.5" r=".8"/></svg>\n  </button>\n  <button type="button" class="vl-home-wallet-meta" onclick="go(\'wallet\')" aria-label="مشاهده موجودی کیف پول">\n    <span class="vl-wallet-meta-copy"><span>موجودی کیف پول:</span><span class="vl-wallet-meta-amount"><strong id="vlSharedWalletBalance" aria-live="polite">—</strong><small>تومان</small></span></span>\n  </button>\n  <span class="vl-wallet-divider" aria-hidden="true"></span>\n  <button type="button" class="vl-home-wallet-add" onclick="go(\'wallet-amount\')" aria-label="افزایش موجودی کیف پول">\n    <span>افزایش موجودی</span>\n    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>\n  </button>\n</section>\n<main id="view"><div class="skeleton"></div></main></div>\n<!-- Legacy referral entry remains available; approved visible navigation tab is جوایز (the previous route label was کسب درآمد). -->\n<nav class="bottom sp-bottom-bar veltra-final-bottom-bar" aria-label="منوی اصلی VELTRA PREMIUM">\n<div class="sp-primary-nav" dir="ltr" aria-label="ناوبری اصلی VELTRA PREMIUM">\n  <button type="button" data-page="account" aria-label="حساب کاربری">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4ZM3.8 21a8.2 8.2 0 0 1 16.4 0H3.8Z"/></svg>\n    <span class="nav-label">حساب کاربری</span>\n  </button>\n  <button type="button" data-page="orders" aria-label="سفارش\u200cها">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h10a1.8 1.8 0 0 1 1.8 1.8v1.2H5.2V4.3A1.8 1.8 0 0 1 7 2.5ZM5 6.5h14v14a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20.5v-14Zm3.2 3.6h7.6v1.8H8.2v-1.8Zm0 4.2h7.6v1.8H8.2v-1.8Zm0 4.2h5.2v1.8H8.2v-1.8Z"/></svg>\n    <span class="nav-label">سفارش\u200cها</span>\n  </button>\n  <button type="button" data-page="home" class="active" aria-current="page" aria-label="خانه">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.7 10 8.4-1.5 1.8-1.7-1.4v8.4a1.4 1.4 0 0 1-1.4 1.4h-4.1v-6.1H10v6.1H5.9a1.4 1.4 0 0 1-1.4-1.4v-8.4l-1.7 1.4-1.5-1.8 10-8.4Z"/></svg>\n    <span class="nav-label">خانه</span>\n  </button>\n  <button type="button" data-page="wallet" aria-label="کیف پول">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.2A2.2 2.2 0 0 1 6.2 3h12.2a1.6 1.6 0 0 1 1.6 1.6v1.2H6.1A2.1 2.1 0 0 0 4 8v11a2 2 0 0 0 2 2h13.5a1.5 1.5 0 0 0 1.5-1.5V9.2a1.5 1.5 0 0 0-1.5-1.5H6.1A.9.9 0 0 1 6.1 6h13.9V4.6A1.6 1.6 0 0 0 18.4 3H6.2A2.2 2.2 0 0 0 4 5.2Z"/><path d="M15 11h6v5h-6a2.5 2.5 0 0 1 0-5Z"/><circle cx="16.9" cy="13.5" r=".8"/></svg>\n    <span class="nav-label">کیف پول</span>\n  </button>\n  <button type="button" data-page="missions" aria-label="جوایز">\n    <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7H5.2A2.2 2.2 0 0 1 3 4.8V4a2 2 0 0 1 2-2c2.4 0 4.7 2.3 7 5Zm0 0h6.8A2.2 2.2 0 0 0 21 4.8V4a2 2 0 0 0-2-2c-2.4 0-4.7 2.3-7 5ZM3 8h18v3H3V8Zm1 4h16v9H4v-9Zm7-4h2v13h-2V8Z"/></svg>\n    <span class="nav-label">جوایز</span>\n  </button>\n</div>\n</nav><div id="toast" class="toast"></div><div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>\n<script src="/miniapp/assets/miniapp/miniapp-services.d093f09756f13f6a9173.js?v=20261205-purple-chrome-r1"></script><script id="veltra-english-digit-display-normalizer">\n(()=>{\'use strict\';const from=\'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩\',to=\'01234567890123456789\';const normalize=v=>String(v??\'\').replace(/[۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩]/g,ch=>to[from.indexOf(ch)]).replace(/\\u066c/g,\',\').replace(/\\u066b/g,\'.\');const skip=n=>!!(n&&n.parentElement&&n.parentElement.closest(\'script,style,noscript\'));const attrs=[\'placeholder\',\'title\',\'aria-label\',\'alt\',\'value\'];const normEl=e=>{if(!e||e.nodeType!==1)return;for(const a of attrs)if(e.hasAttribute(a)){const v=e.getAttribute(a),x=normalize(v);if(v!==x)e.setAttribute(a,x)}if(/^(INPUT|TEXTAREA)$/.test(e.tagName)&&typeof e.value===\'string\'){const v=e.value,x=normalize(v);if(v!==x){const s=e.selectionStart,t=e.selectionEnd;e.value=x;try{if(s!=null&&t!=null)e.setSelectionRange(s,t)}catch(_){}}}};const scan=root=>{if(!root)return;if(root.nodeType===3){if(!skip(root)){const v=normalize(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v}return}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1){normEl(root);if(root.matches(\'script,style,noscript\'))return}const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!skip(n)){const v=normalize(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}if(root.querySelectorAll)root.querySelectorAll(\'[placeholder],[title],[aria-label],[alt],[value]\').forEach(normEl)};document.addEventListener(\'input\',e=>normEl(e.target),true);scan(document.body);const mo=new MutationObserver(rs=>{for(const r of rs){if(r.type===\'characterData\')scan(r.target);else if(r.type===\'attributes\')normEl(r.target);else for(const n of r.addedNodes)scan(n)}});mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});window.__VELTRA_ENGLISH_DIGITS_READY=true})();\n</script>\n\n<style id="veltra-wallet-case-pixel-style">\n.vlw-case-page .vlw-pagehead{border-color:#d6d8dc;background:linear-gradient(115deg,#050506,#17070b 52%,#050506);box-shadow:inset 0 1px 4px #fff4,0 0 18px #f20c2b45}\n.vlw-case-banner{position:relative;text-align:center;margin:10px 0 13px;padding:13px 10px 16px;border:1px solid #aeb2b8;border-radius:18px;background:linear-gradient(112deg,#070708,#18090d 52%,#070708);box-shadow:inset 0 1px 5px #fff4,0 0 17px #f3133255;overflow:hidden}\n.vlw-case-banner:before{content:"";position:absolute;inset:5px;border:1px solid #f3133266;border-radius:14px;pointer-events:none}\n.vlw-case-crown{font-size:27px;color:#ffdf72;text-shadow:0 0 9px #f6a900;margin-bottom:1px}.vlw-case-brandline{font-size:clamp(18px,5vw,25px);font-weight:1000;font-style:italic;letter-spacing:.5px;text-shadow:0 0 12px #fff4}.vlw-case-brandline span{color:#ff233e}.vlw-case-banner>small{display:block;color:#f5d774;font-size:9px;letter-spacing:1.4px;margin:4px 0 8px}.vlw-case-banner>b{display:block;font-size:14px}\n.vlw-case-status{margin:10px 0;padding:13px;border:1px solid #f3bb35;border-radius:15px;background:linear-gradient(110deg,#251706,#0c0a08);box-shadow:0 0 14px #f4b52d22;text-align:center}.vlw-case-status strong{display:block;color:#ffd45a;font-size:14px}.vlw-case-status small{display:block;margin-top:5px;color:#ccc;font-size:10px;line-height:1.8}.vlw-case-status.paid{border-color:#19ec62;background:linear-gradient(110deg,#001d0b,#041007);box-shadow:0 0 13px #19e95b55}.vlw-case-status.paid strong{color:#23f26d}.vlw-case-status.rejected{border-color:#f31332;background:linear-gradient(110deg,#27040b,#0d0507)}.vlw-case-status.rejected strong{color:#ff697a}\n.vlw-case-amount{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:11px 0;padding:16px;border:1px solid #d4d6db;border-radius:18px;background:radial-gradient(ellipse at 45% 80%,#171a1c,#050506 65%);box-shadow:inset 0 1px 4px #fff5,0 0 18px #f3133255}.vlw-case-amount>div{display:grid;gap:5px;min-width:0}.vlw-case-amount small{font-size:10px;color:#c4c5c8}.vlw-case-amount strong{font-size:clamp(25px,7vw,38px);font-weight:1000;color:#21ee6b;line-height:1.2;text-shadow:0 0 12px #12e95b66;overflow-wrap:anywhere}.vlw-case-amount strong span{font-size:14px}.vlw-case-coins{font-size:24px;line-height:.75;color:#ffd54b;text-shadow:0 0 11px #ffbb25;letter-spacing:-3px;white-space:nowrap}\n.vlw-case-grid{display:grid;grid-template-columns:1fr;gap:2px}.vlw-case-panel h2,.vlw-case-receipt h2,.vlw-case-security h2,.vlw-case-decision h2{font-size:13px;margin:0 0 12px;color:#f5f5f6}.vlw-case-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.vlw-case-field{min-width:0;display:grid;gap:5px;padding:9px;border:1px solid #ffffff23;border-radius:10px;background:linear-gradient(120deg,#151518,#070708)}.vlw-case-field small{font-size:9px;line-height:1.5;color:#b5b6ba}.vlw-case-field b{font-size:11px;line-height:1.7;overflow-wrap:anywhere;color:#f1f1f3}.vlw-case-note{font-size:10px;line-height:1.9;color:#b9bbc0;margin-top:10px}.vlw-case-sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.vlw-case-sectionhead small{font-size:9px;color:#aeb0b6;overflow-wrap:anywhere}.vlw-case-receipt-img{max-height:460px;width:100%;object-fit:contain;cursor:zoom-in;border:1px solid #d9dade;border-radius:12px;background:#080809;box-shadow:0 0 14px #000}.vlw-case-hash{display:block;margin-top:7px;font-size:8px;color:#85888e;overflow-wrap:anywhere;direction:ltr;text-align:left}.vlw-case-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.vlw-case-checks>div{min-width:0;display:grid;justify-items:center;gap:5px;padding:11px 5px;border:1px solid #6c7076;border-radius:10px;background:#09090a;text-align:center}.vlw-case-checks b{font-size:19px}.vlw-case-checks strong{font-size:9px}.vlw-case-checks small{font-size:8px;line-height:1.5;color:#b2b4b8}.vlw-case-checks .ok{border-color:#18e764;box-shadow:0 0 9px #18e76426}.vlw-case-checks .ok b{color:#1cef69}.vlw-case-checks .bad{border-color:#ff3049}.vlw-case-checks .bad b{color:#ff5367}.vlw-case-checks .warn b{color:#ffd45a}.vlw-case-warning{margin-top:11px;padding:10px;border:1px solid #ffbd3c66;border-radius:10px;background:#271b082b;color:#f5d58a;font-size:9px;line-height:1.9}.vlw-case-raw summary{color:#d2d3d5;font-size:11px;cursor:pointer}.vlw-case-raw pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;text-align:start;background:#070708;border:1px solid #ffffff20;border-radius:10px;padding:10px;font:10px/1.9 Tahoma,Arial,sans-serif}.vlw-case-rawline{margin:7px 0;padding:7px;border:1px solid #ffffff18;border-radius:8px;font-size:10px;overflow-wrap:anywhere}.vlw-case-timeline{position:relative;margin:4px 0;padding-right:14px;border-right:2px solid #1add62}.vlw-case-event{position:relative;display:flex;gap:8px;padding:0 4px 14px 0}.vlw-case-event>i{position:absolute;right:-21px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid #25ed72;background:#080809;box-shadow:0 0 8px #15e65e}.vlw-case-event div{display:grid;gap:5px}.vlw-case-event b{font-size:10px}.vlw-case-event small,.vlw-case-message small{font-size:9px;color:#a3a5ab;line-height:1.7}.vlw-case-message{margin:7px 0;padding:9px;border:1px solid #ffffff20;border-radius:10px;background:#070708;font-size:10px;line-height:1.8}.vlw-case-message.admin{border-color:#f3133255}.vlw-case-message small{display:block;margin-bottom:3px}.vlw-case-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.vlw-case-actions button{min-height:59px;border-radius:13px;font-size:11px;font-weight:900}.vlw-case-actions .approve{background:linear-gradient(130deg,#00531e,#06190c);border:1px solid #1bef65;box-shadow:0 0 12px #16e86244}.vlw-case-actions .reject{background:linear-gradient(130deg,#590719,#180509);border:1px solid #ff304a;box-shadow:0 0 12px #f3133244}.vlw-case-actions .delay{background:linear-gradient(130deg,#242529,#080809);border:1px solid #92969d}.vlw-case-actions .info{background:linear-gradient(130deg,#082d62,#080b12);border:1px solid #2485f4}.vlw-case-actions button:disabled{opacity:.4;filter:grayscale(1)}\n@media(min-width:650px){.vlw-case-grid{grid-template-columns:1fr 1fr}.vlw-case-page{max-width:700px}.vlw-case-amount{padding:20px 24px}}\n@media(max-width:390px){.vlw-case-fields{grid-template-columns:1fr 1fr}.vlw-case-field{padding:8px 6px}.vlw-case-field b{font-size:10px}.vlw-case-checks{grid-template-columns:1fr 1fr}.vlw-case-checks>div:last-child{grid-column:1/-1}}\n</style>\n\n<style id="veltra-phase3-premium-art">\n.sp-store-premium-hero{position:relative;isolation:isolate;overflow:hidden;margin:2px 0 14px;min-height:180px;border:1px solid #c5cbd6a6;border-radius:22px;background:#08090d;box-shadow:inset 0 1px 5px #fff3,0 0 22px #ef15363b}\n.sp-store-premium-hero:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,#050609f0 0%,#08090d99 42%,#08090d00 100%),linear-gradient(135deg,#ef193522,transparent 58%);pointer-events:none}\n.sp-store-premium-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;z-index:-1}\n.sp-store-premium-copy{position:relative;z-index:1;display:grid;gap:7px;max-width:70%;padding:22px 18px 20px;text-shadow:0 2px 12px #000}\n.sp-store-premium-copy small{color:#ff6277;font-size:9px;font-weight:900;letter-spacing:1.2px;direction:ltr;text-align:right}\n.sp-store-premium-copy b{font-size:clamp(16px,4.7vw,22px);font-weight:1000;color:#fff;line-height:1.45}\n.sp-store-premium-copy span{font-size:10px;line-height:1.9;color:#d9dce4}\n@media(max-width:390px){.sp-store-premium-hero{min-height:158px}.sp-store-premium-copy{max-width:76%;padding:16px 13px}.sp-store-premium-copy span{font-size:9px}}\n</style>\n\n\n<style id="veltra-enterprise-admin">\n.vle-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}.vle-toolbar .btn{flex:1;min-width:64px}.vle-summary{border:1px solid #d5dce655;border-radius:15px;padding:12px 14px;background:linear-gradient(130deg,#ffffff10,#d8dfe80a);display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}.vle-summary small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.vle-click-row{width:100%;text-align:right;background:linear-gradient(125deg,#ffffff0b,#d8e0ec05);border:1px solid #d5dce62e;border-radius:15px;margin-bottom:8px;color:inherit;cursor:pointer}.vle-click-row span{display:flex;flex-direction:column;gap:5px}.vle-click-row small,.vle-assignment small,.vle-finance-row small{display:block;color:var(--muted);font-size:10px;line-height:1.8}.vle-chart{display:grid;gap:10px}.vle-bar-row{display:grid;grid-template-columns:78px minmax(30px,1fr) 82px;gap:8px;align-items:center}.vle-bar-row small{font-size:9px;color:var(--muted);direction:ltr;text-align:left}.vle-bar-row b{font-size:10px;text-align:left;direction:ltr}.vle-bar-track{height:9px;border-radius:99px;background:#ffffff12;overflow:hidden}.vle-bar-track i{height:100%;display:block;border-radius:99px;background:linear-gradient(90deg,#8c9aaa,#ff304d);box-shadow:0 0 10px #f21b3c70}.vle-rule{padding:12px;margin-bottom:10px;border:1px solid #d5dce63b;border-radius:16px;background:linear-gradient(135deg,#171b22e8,#08090df2);box-shadow:inset 0 1px #ffffff10,0 0 16px #f21b3c14}.vle-switch{position:relative;display:inline-flex;flex:0 0 45px;width:45px;height:25px}.vle-switch input{opacity:0;width:0;height:0}.vle-switch span{position:absolute;inset:0;border-radius:30px;background:#434751;border:1px solid #9fa8b855;transition:.18s}.vle-switch span:before{content:"";position:absolute;width:17px;height:17px;top:3px;right:4px;border-radius:50%;background:#c9d0dc;transition:.18s}.vle-switch input:checked+span{background:#a4132c;box-shadow:0 0 12px #fb224c66}.vle-switch input:checked+span:before{transform:translateX(-19px);background:#fff}.vle-assignment{align-items:flex-start}.vle-assignment select{max-width:126px;min-width:100px;padding:8px 5px}.vle-finance-row{align-items:flex-start}.vle-finance-row .btn{font-size:10px;padding:8px}.vle-note-list{margin-top:12px;max-height:230px;overflow:auto}.vle-enterprise-grid{margin:8px 0 14px}.vle-stars-daily,.vle-spend-xtr{display:block;color:#ffbd53;font-size:9px;direction:ltr;text-align:left;margin-top:3px}@media(max-width:390px){.vle-bar-row{grid-template-columns:66px minmax(24px,1fr) 72px;gap:5px}.vle-bar-row b{font-size:9px}.vle-toolbar .btn{font-size:10px;padding:8px 4px}}\n</style>\n\n<style id="veltra-final-shared-chrome-20261205">\n/* VELTRA PREMIUM — owner-approved permanent violet shared header and five-tab navigation. */\n#app>.sp-brand-header.sp-live-header.veltra-final-header{\n  position:relative!important;z-index:42!important;isolation:auto!important;\n  display:grid!important;grid-template-columns:clamp(58px,16.5vw,72px) minmax(0,1fr) auto!important;\n  align-items:center!important;justify-content:initial!important;gap:clamp(4px,1.2vw,9px)!important;\n  box-sizing:border-box!important;width:100%!important;max-width:100%!important;\n  flex:0 0 clamp(70px,18vw,78px)!important;height:clamp(70px,18vw,78px)!important;min-height:70px!important;\n  margin:0 0 5px!important;padding:1px clamp(2px,1vw,7px)!important;direction:ltr!important;\n  border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;\n  background:transparent!important;background-image:none!important;overflow:visible!important;\n}\n#app>.sp-brand-header.veltra-final-header:before,#app>.sp-brand-header.veltra-final-header:after{content:none!important;display:none!important}\n#app>.sp-brand-header.veltra-final-header .sp-header-left{\n  position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;\n  height:44px!important;min-width:0!important;padding-right:7px!important;border-right:1px solid #80619b77!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-cart-action{\n  display:grid!important;place-items:center!important;flex:0 0 clamp(52px,14vw,62px)!important;\n  width:clamp(52px,14vw,62px)!important;height:44px!important;min-width:0!important;min-height:0!important;\n  padding:0!important;border:1px solid #e8dcef!important;border-radius:25px!important;\n  background:linear-gradient(180deg,#fff 0%,#fffdfa 58%,#f8f0ff 100%)!important;color:#642b9e!important;\n  box-shadow:inset 0 1px 4px #fff,0 3px 9px #8e67b52c,0 0 0 1px #fff9!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-cart-action svg{display:block!important;width:29px!important;height:29px!important;fill:currentColor!important;stroke:currentColor!important;stroke-width:1.2!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 2px #6c36a633)!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-identity{\n  display:flex!important;align-items:center!important;justify-content:center!important;flex:1 1 auto!important;\n  min-width:0!important;height:100%!important;gap:clamp(5px,1.5vw,9px)!important;direction:ltr!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{\n  display:block!important;flex:0 0 clamp(42px,12.2vw,55px)!important;width:clamp(42px,12.2vw,55px)!important;\n  height:clamp(42px,12.2vw,55px)!important;max-width:55px!important;max-height:55px!important;\n  object-fit:contain!important;object-position:center!important;border:0!important;border-radius:50%!important;\n  background:transparent!important;box-shadow:none!important;filter:drop-shadow(0 2px 4px #59317b35)!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-copy{display:grid!important;gap:2px!important;min-width:0!important;max-width:100%!important;text-align:left!important;direction:ltr!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{display:block!important;margin:0!important;color:#48206f!important;font-size:clamp(13px,3.8vw,19px)!important;font-weight:1000!important;letter-spacing:.25px!important;line-height:1.15!important;white-space:nowrap!important;text-shadow:0 1px 1px #fff,0 1px 4px #8d5bb32b!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-name{display:inline-block!important;color:#48206f!important;white-space:nowrap!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-name em{font-style:normal!important;color:#7a39b9!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-verified{display:none!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-bot{display:block!important;margin:2px 0 0!important;color:#533078!important;font-size:clamp(8px,2.4vw,10px)!important;font-weight:850!important;line-height:1.25!important;letter-spacing:0!important;text-align:center!important;direction:rtl!important;white-space:nowrap!important;text-shadow:0 1px 1px #fff!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-actions{\n  position:relative!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;\n  flex:0 0 auto!important;gap:clamp(4px,1vw,7px)!important;height:44px!important;padding-left:clamp(5px,1.5vw,9px)!important;\n  border-left:1px solid #80619b77!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){\n  position:relative!important;display:grid!important;place-items:center!important;flex:0 0 clamp(36px,11vw,44px)!important;\n  width:clamp(36px,11vw,44px)!important;height:clamp(36px,11vw,44px)!important;min-width:0!important;min-height:0!important;\n  padding:0!important;border:1px solid #e5d8ed!important;border-radius:50%!important;\n  background:linear-gradient(180deg,#fff 0%,#fffdfa 62%,#f8f0ff 100%)!important;color:#582482!important;\n  box-shadow:inset 0 1px 4px #fff,0 3px 9px #8e67b52b,0 0 0 1px #fff9!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action) svg{display:block!important;width:clamp(21px,6.1vw,25px)!important;height:clamp(21px,6.1vw,25px)!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 1px #6c36a633)!important}\n#app>.sp-brand-header.veltra-final-header .sp-notification-action svg path:first-child{fill:#672ca5!important;stroke:#672ca5!important;stroke-width:1.2!important}\n#app>.sp-brand-header.veltra-final-header .sp-notification-action svg path:last-child{fill:none!important;stroke:#672ca5!important;stroke-width:1.8!important}\n#app>.sp-brand-header.veltra-final-header .sp-notification-count{top:-3px!important;right:-2px!important;min-width:19px!important;height:19px!important;padding:0 4px!important;border:1px solid #fff!important;border-radius:12px!important;background:#d9364d!important;color:#fff!important;font-size:10px!important;font-weight:950!important;line-height:19px!important;box-shadow:0 1px 4px #a3263c4d!important}\n#app>.sp-brand-header.veltra-final-header .sp-notification-count.is-visible{opacity:1!important}\n\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip{\n  direction:ltr!important;position:relative!important;z-index:40!important;isolation:isolate!important;\n  display:grid!important;grid-template-columns:clamp(32px,9vw,40px) minmax(0,1fr) 1px minmax(126px,41%)!important;\n  align-items:center!important;gap:clamp(4px,1.3vw,8px)!important;width:100%!important;\n  height:52px!important;min-height:52px!important;flex:0 0 52px!important;margin:0 0 7px!important;\n  padding:4px 7px!important;box-sizing:border-box!important;overflow:hidden!important;\n  border:1px solid #e4d7ed!important;border-radius:28px!important;\n  background:linear-gradient(112deg,#fffdfa 0%,#fff 48%,#fbf5ff 100%)!important;\n  box-shadow:inset 0 1px 4px #fff,0 3px 11px #8e67b52b,0 0 0 1px #fff9!important;\n}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip:before{content:none!important;display:none!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip button{min-width:0!important;min-height:0!important;margin:0!important;box-sizing:border-box!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-icon{display:grid!important;place-items:center!important;width:100%!important;height:40px!important;padding:0!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#652da3!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-icon svg{display:block!important;width:clamp(26px,7vw,33px)!important;height:clamp(26px,7vw,33px)!important;fill:none!important;stroke:currentColor!important;stroke-width:2.1!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 2px #6e38a333)!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-meta{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;height:100%!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#48266e!important;text-align:right!important;direction:rtl!important;white-space:normal!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-copy{display:grid!important;justify-items:start!important;align-content:center!important;gap:1px!important;min-width:0!important;width:100%!important;line-height:1.1!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-copy>span:first-child{display:block!important;color:#512d76!important;font-size:clamp(9px,2.65vw,12px)!important;font-weight:850!important;white-space:nowrap!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-amount{display:flex!important;align-items:baseline!important;gap:4px!important;direction:rtl!important;white-space:nowrap!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-amount strong{color:#4d2476!important;font-size:clamp(15px,4.2vw,20px)!important;font-weight:1000!important;line-height:1!important;direction:ltr!important;unicode-bidi:isolate!important;font-variant-numeric:tabular-nums!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-amount small{color:#5d3b7c!important;font-size:clamp(8px,2.2vw,10px)!important;font-weight:850!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-divider{display:block!important;width:1px!important;height:34px!important;background:linear-gradient(180deg,transparent,#6f4791 14%,#6f4791 86%,transparent)!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:100%!important;height:42px!important;padding:3px 9px!important;border:1px solid #d5b9f1!important;border-radius:24px!important;background:linear-gradient(145deg,#b65bff 0%,#872de2 46%,#6321bd 100%)!important;color:#fff!important;font-size:clamp(10px,3vw,13px)!important;font-weight:950!important;white-space:nowrap!important;text-shadow:0 1px 2px #4c1687aa!important;box-shadow:inset 0 1px 5px #fff8,0 0 0 2px #e6d2fb,0 3px 10px #6d27b85c!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add svg{display:block!important;flex:0 0 22px!important;width:22px!important;height:22px!important;fill:none!important;stroke:#fff!important;stroke-width:2.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 1px #47117e)!important}\n\n#app>#view{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px)) + var(--veltra-content-bottom,0px))!important;scroll-padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px)))!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar{\n  position:fixed!important;z-index:1000!important;left:50%!important;right:auto!important;\n  bottom:calc(max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px)) + 8px)!important;\n  display:block!important;width:calc(100vw - 20px)!important;max-width:510px!important;\n  height:72px!important;min-height:72px!important;margin:0!important;padding:0!important;\n  transform:translateX(-50%)!important;border:0!important;border-radius:0!important;outline:0!important;\n  background:transparent!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav{\n  position:relative!important;isolation:isolate!important;display:grid!important;\n  grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:0!important;\n  width:100%!important;height:70px!important;min-height:70px!important;margin:0!important;padding:3px 4px!important;\n  box-sizing:border-box!important;overflow:visible!important;direction:ltr!important;\n  border:1px solid #e5d6ec!important;border-radius:40px!important;\n  background:linear-gradient(180deg,#fff 0%,#fffdfa 58%,#faf3ff 100%)!important;\n  box-shadow:inset 0 1px 5px #fff,0 4px 17px #8f62b32e,0 0 0 1px #fff9!important;\n  pointer-events:auto!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]{\n  position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;\n  gap:1px!important;width:100%!important;min-width:0!important;height:62px!important;min-height:0!important;margin:0!important;padding:3px 1px!important;\n  border:0!important;border-radius:18px!important;background:transparent!important;box-shadow:none!important;\n  color:#4e2c70!important;font-family:Tahoma,"Segoe UI",Arial,sans-serif!important;font-weight:900!important;text-align:center!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:after{content:""!important;position:absolute!important;right:0!important;top:17%!important;width:1px!important;height:66%!important;background:linear-gradient(180deg,transparent,#7959956b 18%,#7959956b 82%,transparent)!important;pointer-events:none!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="orders"]:after,\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]:after,\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="missions"]:after{display:none!important;content:none!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-icon{display:block!important;flex:0 0 auto!important;width:27px!important;height:27px!important;max-width:27px!important;max-height:27px!important;margin:0!important;fill:currentColor!important;stroke:none!important;filter:drop-shadow(0 1px 1px #6b3b9430)!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{display:block!important;max-width:100%!important;margin:0!important;color:#432565!important;font-size:clamp(9px,2.75vw,12px)!important;font-weight:950!important;line-height:1.2!important;letter-spacing:0!important;white-space:nowrap!important;text-shadow:0 1px 1px #fff!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page].active:not([data-page="home"]){color:#7937b6!important;background:linear-gradient(180deg,#f5edff 0%,#fff 100%)!important;box-shadow:inset 0 1px 4px #b58bd52a!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page].active:not([data-page="home"]):after{opacity:.55!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{\n  z-index:3!important;justify-self:center!important;align-self:center!important;\n  width:min(80px,19.5vw)!important;height:min(80px,19.5vw)!important;min-height:0!important;\n  margin:0!important;padding:5px 1px 4px!important;gap:0!important;transform:translateY(-9px)!important;\n  border:3px double #f5eaff!important;border-radius:50%!important;\n  background:radial-gradient(circle at 34% 20%,#c77eff 0%,#9a43ef 34%,#7625d0 69%,#5a19ad 100%)!important;\n  color:#fff!important;box-shadow:0 0 0 3px #fff,0 0 0 5px #bc83e766,0 0 16px #8d37d58a,0 5px 14px #5e1ba95c,inset 0 2px 8px #fff9!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-icon{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;fill:#fff!important;stroke:none!important;filter:drop-shadow(0 1px 2px #451277)!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-label{color:#fff!important;font-size:clamp(10px,2.85vw,12px)!important;font-weight:1000!important;text-shadow:0 1px 3px #40106f!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]:after{display:none!important;content:none!important}\n@media(max-width:370px){\n  #app>.sp-brand-header.sp-live-header.veltra-final-header{grid-template-columns:56px minmax(0,1fr) auto!important;gap:3px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-header-left{padding-right:4px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-cart-action{flex-basis:49px!important;width:49px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-identity{gap:4px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{flex-basis:40px!important;width:40px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{font-size:clamp(11px,3.5vw,13px)!important;letter-spacing:0!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-bot{font-size:8px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-actions{gap:3px!important;padding-left:4px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){flex-basis:35px!important;width:35px!important;height:35px!important}\n  #app>.vl-shared-wallet-strip.veltra-final-wallet-strip{grid-template-columns:30px minmax(0,1fr) 1px minmax(116px,40%)!important;gap:4px!important;padding:3px 5px!important}\n  #app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add{gap:4px!important;padding:3px 5px!important;font-size:10px!important}\n  nav.sp-bottom-bar.veltra-final-bottom-bar{width:calc(100vw - 14px)!important}\n  nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{font-size:clamp(8px,2.7vw,10px)!important}\n}\n@media(prefers-reduced-motion:reduce){nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button{transition:none!important}}\n</style>\n</body></html>'
+_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="theme-color" content="#FCF5E9">\n<link rel="preconnect" href="https://telegram.org" crossorigin>\n<link rel="preload" as="image" href="/miniapp/assets/backgrounds/veltra-global-background.png?v=20261205-veltra-bg-r1" fetchpriority="high">\n<link rel="preload" as="image" href="/miniapp/assets/icons/veltra-logo.webp?v=20261206-nexfai-crystal-r1" fetchpriority="high">\n<link rel="preload" as="image" href="/miniapp/assets/banners/home-telegram-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">\n<link rel="preload" as="image" href="/miniapp/assets/banners/home-number-object.webp?v=20261129-veltra-orders-shared-header-r12" fetchpriority="high">\n<link rel="preload" as="image" href="/miniapp/assets/icons/navigation/veltra-reference-icons.png?v=20261206-reference-icons-r1" fetchpriority="high">\n\n<title>NEXFAI | خدمات دیجیتال</title>\n<meta property="og:title" content="NEXFAI | خدمات دیجیتال">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="Premium digital services in one secure experience.">\n<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.d093f09756f13f6a9173.js?v=20261206-nexfai-ui-r1" fetchpriority="high">\n\n<script>\n/*\n * NEXFAI 💎 | early Telegram bridge.\n * The first render never waits for telegram.org or another remote script.\n * We use Telegram\'s documented native bridge events and load the official\n * WebApp SDK only after the document load event has already fired.\n */\n(()=>{\'use strict\';\n  const readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\'))}catch(_){return new URLSearchParams()}};\n  const hashParams=readParams(location.hash),queryParams=readParams(location.search);\n  const launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\n  let readySent=false,readyRetries=0,readyRetryTimer=null;\n  const dispatch=(name)=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\n  const postEvent=(eventType,eventData)=>{\n    const payload=eventData===undefined?\'\':JSON.stringify(eventData);\n    try{\n      const proxy=window.TelegramWebviewProxy;\n      if(proxy&&typeof proxy.postEvent===\'function\'){\n        proxy.postEvent(String(eventType),payload);\n        return true;\n      }\n    }catch(_){}\n    try{\n      if(window.external&&typeof window.external.notify===\'function\'){\n        window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));\n        return true;\n      }\n    }catch(_){}\n    try{\n      const handlers=window.webkit&&window.webkit.messageHandlers;\n      const handler=handlers&&(handlers.performAction||handlers.telegramWebviewProxy);\n      if(handler&&typeof handler.postMessage===\'function\'){\n        handler.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});\n        return true;\n      }\n    }catch(_){}\n    try{\n      if(window.parent&&window.parent!==window){\n        // Telegram Web clients receive Mini App events through the parent frame.\n        window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');\n        return true;\n      }\n    }catch(_){}\n    return false;\n  };\n  const signalReady=()=>{\n    if(readySent)return true;\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.ready===\'function\'){\n        nativeApp.ready();readySent=true;\n        if(readyRetryTimer)clearTimeout(readyRetryTimer);\n        return true;\n      }\n    }catch(_){}\n    if(postEvent(\'web_app_ready\')){\n      readySent=true;\n      if(readyRetryTimer)clearTimeout(readyRetryTimer);\n      return true;\n    }\n    // Some Telegram WebViews expose their bridge slightly after DOM parsing.\n    // Retry only the idempotent ready signal for a short bounded period.\n    if(readyRetries<30&&!readyRetryTimer){\n      readyRetries++;\n      readyRetryTimer=setTimeout(()=>{readyRetryTimer=null;signalReady()},100);\n    }\n    return false;\n  };\n  const expand=()=>{\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.expand===\'function\'){nativeApp.expand();return true;}\n    }catch(_){}\n    return postEvent(\'web_app_expand\');\n  };\n  let fullscreenRequested=false;\n  const enterPreferredFullscreen=()=>{\n    try{\n      const nativeApp=window.Telegram&&window.Telegram.WebApp;\n      if(nativeApp&&typeof nativeApp.requestFullscreen===\'function\'&&\n         (!nativeApp.isVersionAtLeast||nativeApp.isVersionAtLeast(\'8.0\'))){\n        if(nativeApp.isFullscreen===true)return true;\n        if(fullscreenRequested)return true;\n        fullscreenRequested=true;\n        nativeApp.requestFullscreen();\n        return true;\n      }\n    }catch(_){fullscreenRequested=false;}\n    return expand();\n  };\n  window.__SEYED_MINIAPP_TMA={\n    getInitData:()=>{try{return (window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData)||launchData||\'\'}catch(_){return launchData||\'\'}},\n    postEvent,ready:signalReady,expand,\n    sdk:()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}}\n  };\n  const onDomReady=()=>{\n    // The document already contains the complete static shell and skeleton here.\n    if(launchData)document.body.classList.add(\'veltra-in-telegram\');\n    signalReady();enterPreferredFullscreen();\n    if(launchData)postEvent(\'web_app_setup_swipe_behavior\',{allow_vertical_swipe:false});\n    try{configureTelegramUi()}catch(_){}\n    dispatch(\'seyed:tma-ready\');\n  };\n  if(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onDomReady,{once:true});\n  else onDomReady();\n\n  const syncTelegramSafeAreas=()=>{\n    try{\n      const api=window.Telegram&&window.Telegram.WebApp;\n      if(!api)return;\n      const safe=api.safeAreaInset||{},content=api.contentSafeAreaInset||{};\n      const numeric=v=>Math.max(0,Number(v)||0);\n      const set=(name,value)=>document.documentElement.style.setProperty(name,numeric(value)+\'px\');\n      set(\'--veltra-safe-top\',safe.top);set(\'--veltra-safe-bottom\',safe.bottom);\n      set(\'--veltra-content-top\',content.top);set(\'--veltra-content-bottom\',content.bottom);\n      set(\'--veltra-safe-left\',safe.left);set(\'--veltra-safe-right\',safe.right);\n      // Device safe area and Telegram content safe area are separate insets.\n      // Combine their actual reported values; never inject a guessed fixed toolbar gap.\n      const safeTop=numeric(safe.top),contentTop=numeric(content.top);\n      set(\'--veltra-layout-top\',safeTop+contentTop);\n      document.body.classList.add(\'veltra-in-telegram\');\n    }catch(_){}\n  };\n  const configureTelegramUi=()=>{\n    try{\n      const api=window.Telegram&&window.Telegram.WebApp;\n      if(!api)return false;\n      try{api.ready()}catch(_){}\n      try{enterPreferredFullscreen()}catch(_){}\n      try{if(typeof api.disableVerticalSwipes===\'function\')api.disableVerticalSwipes()}catch(_){}\n      try{if(typeof api.setHeaderColor===\'function\')api.setHeaderColor(\'#FCF5E9\')}catch(_){}\n      try{if(typeof api.setBackgroundColor===\'function\')api.setBackgroundColor(\'#FCF5E9\')}catch(_){}\n      syncTelegramSafeAreas();\n      if(typeof api.onEvent===\'function\'){\n        [\'safeAreaChanged\',\'contentSafeAreaChanged\',\'viewportChanged\',\'fullscreenChanged\'].forEach(event=>{try{api.onEvent(event,syncTelegramSafeAreas)}catch(_){}});\n        try{api.onEvent(\'fullscreenFailed\',()=>{fullscreenRequested=false;try{api.expand()}catch(_){}syncTelegramSafeAreas()})}catch(_){}\n      }\n      return true;\n    }catch(_){return false}\n  };\n  const loadOfficialSdkAfterFirstLoad=()=>{\n    // The remote SDK never blocks the first render. It is still loaded in the\n    // background when signed initData exists so fullscreen/safe-area APIs work.\n    if(window.Telegram&&window.Telegram.WebApp){\n      configureTelegramUi();dispatch(\'seyed:tma-sdk-ready\');signalReady();enterPreferredFullscreen();return;\n    }\n    const sdk=document.createElement(\'script\');\n    sdk.src=\'https://telegram.org/js/telegram-web-app.js?64\';\n    sdk.async=true;\n    try{sdk.fetchPriority=\'high\'}catch(_){}\n    sdk.onload=()=>{configureTelegramUi();dispatch(\'seyed:tma-sdk-ready\');signalReady();enterPreferredFullscreen()};\n    sdk.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';document.body.classList.toggle(\'veltra-in-telegram\',!!launchData);dispatch(\'seyed:tma-sdk-ready\')};\n    try{document.head.appendChild(sdk)}catch(_){window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')}\n  };\n  if(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',loadOfficialSdkAfterFirstLoad,{once:true});else loadOfficialSdkAfterFirstLoad();\n})();\n</script>\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.20004f0b516b4bc0c84b.css" fetchpriority="high">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/veltra-global-background.20261205.css" fetchpriority="high">\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n</head><body class="veltra-luxury-theme"><div id="app"><header class="sp-brand-header sp-live-header veltra-final-header" aria-label="سربرگ ثابت NEXFAI">\n  <div class="sp-header-left">\n    <button type="button" class="sp-top-action sp-cart-action" aria-label="سبد خرید و ورود به فروشگاه" onclick="openNavQuickActions()">\n      <span class="reference-icon-sprite icon-cart" aria-hidden="true"></span>\n    </button>\n  </div>\n  <div class="sp-brand-identity">\n    <img class="sp-brand-logo-image" src="/miniapp/assets/icons/veltra-logo.webp?v=20261206-nexfai-crystal-r1" alt="نشان کریستالی NEXFAI" width="54" height="54" decoding="async" fetchpriority="high">\n    <div class="sp-brand-copy">\n      <b><span class="sp-brand-name">NEXFAI</span></b>\n      <small class="sp-brand-bot">خدمات دیجیتال</small>\n    </div>\n  </div>\n  <div class="sp-brand-actions">\n    <button type="button" class="sp-top-action sp-notification-action" aria-label="اعلان\u200cها" onclick="go(\'notifications\')">\n      <span class="reference-icon-sprite icon-bell" aria-hidden="true"></span>\n      <span class="sp-notification-count" aria-hidden="true"></span>\n    </button>\n    <button type="button" class="sp-top-action sp-support-action" aria-label="پشتیبانی" onclick="go(\'support\')">\n      <span class="reference-icon-sprite icon-headset" aria-hidden="true"></span>\n    </button>\n  </div>\n</header>\n<section class="vl-home-wallet-strip vl-shared-wallet-strip veltra-final-wallet-strip" aria-label="موجودی کیف پول و افزایش موجودی">\n  <button type="button" class="vl-home-wallet-icon" onclick="go(\'wallet\')" aria-label="ورود به کیف پول">\n    <span class="reference-icon-sprite icon-wallet-header" aria-hidden="true"></span>\n  </button>\n  <button type="button" class="vl-home-wallet-meta" onclick="go(\'wallet\')" aria-label="مشاهده موجودی کیف پول">\n    <span class="vl-wallet-meta-copy"><span>موجودی کیف پول:</span><span class="vl-wallet-meta-amount"><strong id="vlSharedWalletBalance" aria-live="polite">—</strong><small>تومان</small></span></span>\n  </button>\n  <span class="vl-wallet-divider" aria-hidden="true"></span>\n  <button type="button" class="vl-home-wallet-add" onclick="go(\'wallet-amount\')" aria-label="افزایش موجودی کیف پول">\n    <span>افزایش موجودی</span>\n    <span class="reference-icon-sprite icon-increase-arrow" aria-hidden="true"></span>\n  </button>\n</section>\n<main id="view"><div class="skeleton"></div></main></div>\n<!-- Legacy referral entry remains available; approved visible navigation tab is جوایز (the previous route label was کسب درآمد). -->\n<nav class="bottom sp-bottom-bar veltra-final-bottom-bar" aria-label="منوی اصلی NEXFAI">\n<div class="sp-primary-nav" dir="ltr" aria-label="ناوبری اصلی NEXFAI">\n  <button type="button" data-page="account" aria-label="حساب کاربری">\n    <span class="nav-icon reference-icon-sprite icon-account" aria-hidden="true"></span>\n    <span class="nav-label">حساب کاربری</span>\n  </button>\n  <button type="button" data-page="orders" aria-label="سفارش\u200cها">\n    <span class="nav-icon reference-icon-sprite icon-orders" aria-hidden="true"></span>\n    <span class="nav-label">سفارش\u200cها</span>\n  </button>\n  <button type="button" data-page="home" class="active" aria-current="page" aria-label="خانه">\n    <span class="nav-icon reference-icon-sprite icon-home" aria-hidden="true"></span>\n    <span class="nav-label">خانه</span>\n  </button>\n  <button type="button" data-page="wallet" aria-label="کیف پول">\n    <span class="nav-icon reference-icon-sprite icon-wallet-nav" aria-hidden="true"></span>\n    <span class="nav-label">کیف پول</span>\n  </button>\n  <button type="button" data-page="missions" aria-label="جوایز">\n    <span class="nav-icon reference-icon-sprite icon-gift" aria-hidden="true"></span>\n    <span class="nav-label">جوایز</span>\n  </button>\n</div>\n</nav><div id="toast" class="toast"></div><div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>\n<script src="/miniapp/assets/miniapp/miniapp-services.d093f09756f13f6a9173.js?v=20261206-nexfai-ui-r1"></script><script id="veltra-english-digit-display-normalizer">\n(()=>{\'use strict\';const from=\'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩\',to=\'01234567890123456789\';const normalize=v=>String(v??\'\').replace(/[۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩]/g,ch=>to[from.indexOf(ch)]).replace(/\\u066c/g,\',\').replace(/\\u066b/g,\'.\');const skip=n=>!!(n&&n.parentElement&&n.parentElement.closest(\'script,style,noscript\'));const attrs=[\'placeholder\',\'title\',\'aria-label\',\'alt\',\'value\'];const normEl=e=>{if(!e||e.nodeType!==1)return;for(const a of attrs)if(e.hasAttribute(a)){const v=e.getAttribute(a),x=normalize(v);if(v!==x)e.setAttribute(a,x)}if(/^(INPUT|TEXTAREA)$/.test(e.tagName)&&typeof e.value===\'string\'){const v=e.value,x=normalize(v);if(v!==x){const s=e.selectionStart,t=e.selectionEnd;e.value=x;try{if(s!=null&&t!=null)e.setSelectionRange(s,t)}catch(_){}}}};const scan=root=>{if(!root)return;if(root.nodeType===3){if(!skip(root)){const v=normalize(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v}return}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1){normEl(root);if(root.matches(\'script,style,noscript\'))return}const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!skip(n)){const v=normalize(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}if(root.querySelectorAll)root.querySelectorAll(\'[placeholder],[title],[aria-label],[alt],[value]\').forEach(normEl)};document.addEventListener(\'input\',e=>normEl(e.target),true);scan(document.body);const mo=new MutationObserver(rs=>{for(const r of rs){if(r.type===\'characterData\')scan(r.target);else if(r.type===\'attributes\')normEl(r.target);else for(const n of r.addedNodes)scan(n)}});mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});window.__VELTRA_ENGLISH_DIGITS_READY=true})();\n</script>\n\n<style id="veltra-wallet-case-pixel-style">\n.vlw-case-page .vlw-pagehead{border-color:#d6d8dc;background:linear-gradient(115deg,#050506,#17070b 52%,#050506);box-shadow:inset 0 1px 4px #fff4,0 0 18px #f20c2b45}\n.vlw-case-banner{position:relative;text-align:center;margin:10px 0 13px;padding:13px 10px 16px;border:1px solid #aeb2b8;border-radius:18px;background:linear-gradient(112deg,#070708,#18090d 52%,#070708);box-shadow:inset 0 1px 5px #fff4,0 0 17px #f3133255;overflow:hidden}\n.vlw-case-banner:before{content:"";position:absolute;inset:5px;border:1px solid #f3133266;border-radius:14px;pointer-events:none}\n.vlw-case-crown{font-size:27px;color:#ffdf72;text-shadow:0 0 9px #f6a900;margin-bottom:1px}.vlw-case-brandline{font-size:clamp(18px,5vw,25px);font-weight:1000;font-style:italic;letter-spacing:.5px;text-shadow:0 0 12px #fff4}.vlw-case-brandline span{color:#ff233e}.vlw-case-banner>small{display:block;color:#f5d774;font-size:9px;letter-spacing:1.4px;margin:4px 0 8px}.vlw-case-banner>b{display:block;font-size:14px}\n.vlw-case-status{margin:10px 0;padding:13px;border:1px solid #f3bb35;border-radius:15px;background:linear-gradient(110deg,#251706,#0c0a08);box-shadow:0 0 14px #f4b52d22;text-align:center}.vlw-case-status strong{display:block;color:#ffd45a;font-size:14px}.vlw-case-status small{display:block;margin-top:5px;color:#ccc;font-size:10px;line-height:1.8}.vlw-case-status.paid{border-color:#19ec62;background:linear-gradient(110deg,#001d0b,#041007);box-shadow:0 0 13px #19e95b55}.vlw-case-status.paid strong{color:#23f26d}.vlw-case-status.rejected{border-color:#f31332;background:linear-gradient(110deg,#27040b,#0d0507)}.vlw-case-status.rejected strong{color:#ff697a}\n.vlw-case-amount{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:11px 0;padding:16px;border:1px solid #d4d6db;border-radius:18px;background:radial-gradient(ellipse at 45% 80%,#171a1c,#050506 65%);box-shadow:inset 0 1px 4px #fff5,0 0 18px #f3133255}.vlw-case-amount>div{display:grid;gap:5px;min-width:0}.vlw-case-amount small{font-size:10px;color:#c4c5c8}.vlw-case-amount strong{font-size:clamp(25px,7vw,38px);font-weight:1000;color:#21ee6b;line-height:1.2;text-shadow:0 0 12px #12e95b66;overflow-wrap:anywhere}.vlw-case-amount strong span{font-size:14px}.vlw-case-coins{font-size:24px;line-height:.75;color:#ffd54b;text-shadow:0 0 11px #ffbb25;letter-spacing:-3px;white-space:nowrap}\n.vlw-case-grid{display:grid;grid-template-columns:1fr;gap:2px}.vlw-case-panel h2,.vlw-case-receipt h2,.vlw-case-security h2,.vlw-case-decision h2{font-size:13px;margin:0 0 12px;color:#f5f5f6}.vlw-case-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.vlw-case-field{min-width:0;display:grid;gap:5px;padding:9px;border:1px solid #ffffff23;border-radius:10px;background:linear-gradient(120deg,#151518,#070708)}.vlw-case-field small{font-size:9px;line-height:1.5;color:#b5b6ba}.vlw-case-field b{font-size:11px;line-height:1.7;overflow-wrap:anywhere;color:#f1f1f3}.vlw-case-note{font-size:10px;line-height:1.9;color:#b9bbc0;margin-top:10px}.vlw-case-sectionhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.vlw-case-sectionhead small{font-size:9px;color:#aeb0b6;overflow-wrap:anywhere}.vlw-case-receipt-img{max-height:460px;width:100%;object-fit:contain;cursor:zoom-in;border:1px solid #d9dade;border-radius:12px;background:#080809;box-shadow:0 0 14px #000}.vlw-case-hash{display:block;margin-top:7px;font-size:8px;color:#85888e;overflow-wrap:anywhere;direction:ltr;text-align:left}.vlw-case-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.vlw-case-checks>div{min-width:0;display:grid;justify-items:center;gap:5px;padding:11px 5px;border:1px solid #6c7076;border-radius:10px;background:#09090a;text-align:center}.vlw-case-checks b{font-size:19px}.vlw-case-checks strong{font-size:9px}.vlw-case-checks small{font-size:8px;line-height:1.5;color:#b2b4b8}.vlw-case-checks .ok{border-color:#18e764;box-shadow:0 0 9px #18e76426}.vlw-case-checks .ok b{color:#1cef69}.vlw-case-checks .bad{border-color:#ff3049}.vlw-case-checks .bad b{color:#ff5367}.vlw-case-checks .warn b{color:#ffd45a}.vlw-case-warning{margin-top:11px;padding:10px;border:1px solid #ffbd3c66;border-radius:10px;background:#271b082b;color:#f5d58a;font-size:9px;line-height:1.9}.vlw-case-raw summary{color:#d2d3d5;font-size:11px;cursor:pointer}.vlw-case-raw pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;text-align:start;background:#070708;border:1px solid #ffffff20;border-radius:10px;padding:10px;font:10px/1.9 Tahoma,Arial,sans-serif}.vlw-case-rawline{margin:7px 0;padding:7px;border:1px solid #ffffff18;border-radius:8px;font-size:10px;overflow-wrap:anywhere}.vlw-case-timeline{position:relative;margin:4px 0;padding-right:14px;border-right:2px solid #1add62}.vlw-case-event{position:relative;display:flex;gap:8px;padding:0 4px 14px 0}.vlw-case-event>i{position:absolute;right:-21px;top:4px;width:10px;height:10px;border-radius:50%;border:2px solid #25ed72;background:#080809;box-shadow:0 0 8px #15e65e}.vlw-case-event div{display:grid;gap:5px}.vlw-case-event b{font-size:10px}.vlw-case-event small,.vlw-case-message small{font-size:9px;color:#a3a5ab;line-height:1.7}.vlw-case-message{margin:7px 0;padding:9px;border:1px solid #ffffff20;border-radius:10px;background:#070708;font-size:10px;line-height:1.8}.vlw-case-message.admin{border-color:#f3133255}.vlw-case-message small{display:block;margin-bottom:3px}.vlw-case-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.vlw-case-actions button{min-height:59px;border-radius:13px;font-size:11px;font-weight:900}.vlw-case-actions .approve{background:linear-gradient(130deg,#00531e,#06190c);border:1px solid #1bef65;box-shadow:0 0 12px #16e86244}.vlw-case-actions .reject{background:linear-gradient(130deg,#590719,#180509);border:1px solid #ff304a;box-shadow:0 0 12px #f3133244}.vlw-case-actions .delay{background:linear-gradient(130deg,#242529,#080809);border:1px solid #92969d}.vlw-case-actions .info{background:linear-gradient(130deg,#082d62,#080b12);border:1px solid #2485f4}.vlw-case-actions button:disabled{opacity:.4;filter:grayscale(1)}\n@media(min-width:650px){.vlw-case-grid{grid-template-columns:1fr 1fr}.vlw-case-page{max-width:700px}.vlw-case-amount{padding:20px 24px}}\n@media(max-width:390px){.vlw-case-fields{grid-template-columns:1fr 1fr}.vlw-case-field{padding:8px 6px}.vlw-case-field b{font-size:10px}.vlw-case-checks{grid-template-columns:1fr 1fr}.vlw-case-checks>div:last-child{grid-column:1/-1}}\n</style>\n\n<style id="veltra-phase3-premium-art">\n.sp-store-premium-hero{position:relative;isolation:isolate;overflow:hidden;margin:2px 0 14px;min-height:180px;border:1px solid #c5cbd6a6;border-radius:22px;background:#08090d;box-shadow:inset 0 1px 5px #fff3,0 0 22px #ef15363b}\n.sp-store-premium-hero:after{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(90deg,#050609f0 0%,#08090d99 42%,#08090d00 100%),linear-gradient(135deg,#ef193522,transparent 58%);pointer-events:none}\n.sp-store-premium-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 55%;z-index:-1}\n.sp-store-premium-copy{position:relative;z-index:1;display:grid;gap:7px;max-width:70%;padding:22px 18px 20px;text-shadow:0 2px 12px #000}\n.sp-store-premium-copy small{color:#ff6277;font-size:9px;font-weight:900;letter-spacing:1.2px;direction:ltr;text-align:right}\n.sp-store-premium-copy b{font-size:clamp(16px,4.7vw,22px);font-weight:1000;color:#fff;line-height:1.45}\n.sp-store-premium-copy span{font-size:10px;line-height:1.9;color:#d9dce4}\n@media(max-width:390px){.sp-store-premium-hero{min-height:158px}.sp-store-premium-copy{max-width:76%;padding:16px 13px}.sp-store-premium-copy span{font-size:9px}}\n</style>\n\n\n<style id="veltra-enterprise-admin">\n.vle-toolbar{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 14px}.vle-toolbar .btn{flex:1;min-width:64px}.vle-summary{border:1px solid #d5dce655;border-radius:15px;padding:12px 14px;background:linear-gradient(130deg,#ffffff10,#d8dfe80a);display:flex;justify-content:space-between;gap:10px;align-items:center;margin:10px 0}.vle-summary small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.vle-click-row{width:100%;text-align:right;background:linear-gradient(125deg,#ffffff0b,#d8e0ec05);border:1px solid #d5dce62e;border-radius:15px;margin-bottom:8px;color:inherit;cursor:pointer}.vle-click-row span{display:flex;flex-direction:column;gap:5px}.vle-click-row small,.vle-assignment small,.vle-finance-row small{display:block;color:var(--muted);font-size:10px;line-height:1.8}.vle-chart{display:grid;gap:10px}.vle-bar-row{display:grid;grid-template-columns:78px minmax(30px,1fr) 82px;gap:8px;align-items:center}.vle-bar-row small{font-size:9px;color:var(--muted);direction:ltr;text-align:left}.vle-bar-row b{font-size:10px;text-align:left;direction:ltr}.vle-bar-track{height:9px;border-radius:99px;background:#ffffff12;overflow:hidden}.vle-bar-track i{height:100%;display:block;border-radius:99px;background:linear-gradient(90deg,#8c9aaa,#ff304d);box-shadow:0 0 10px #f21b3c70}.vle-rule{padding:12px;margin-bottom:10px;border:1px solid #d5dce63b;border-radius:16px;background:linear-gradient(135deg,#171b22e8,#08090df2);box-shadow:inset 0 1px #ffffff10,0 0 16px #f21b3c14}.vle-switch{position:relative;display:inline-flex;flex:0 0 45px;width:45px;height:25px}.vle-switch input{opacity:0;width:0;height:0}.vle-switch span{position:absolute;inset:0;border-radius:30px;background:#434751;border:1px solid #9fa8b855;transition:.18s}.vle-switch span:before{content:"";position:absolute;width:17px;height:17px;top:3px;right:4px;border-radius:50%;background:#c9d0dc;transition:.18s}.vle-switch input:checked+span{background:#a4132c;box-shadow:0 0 12px #fb224c66}.vle-switch input:checked+span:before{transform:translateX(-19px);background:#fff}.vle-assignment{align-items:flex-start}.vle-assignment select{max-width:126px;min-width:100px;padding:8px 5px}.vle-finance-row{align-items:flex-start}.vle-finance-row .btn{font-size:10px;padding:8px}.vle-note-list{margin-top:12px;max-height:230px;overflow:auto}.vle-enterprise-grid{margin:8px 0 14px}.vle-stars-daily,.vle-spend-xtr{display:block;color:#ffbd53;font-size:9px;direction:ltr;text-align:left;margin-top:3px}@media(max-width:390px){.vle-bar-row{grid-template-columns:66px minmax(24px,1fr) 72px;gap:5px}.vle-bar-row b{font-size:9px}.vle-toolbar .btn{font-size:10px;padding:8px 4px}}\n</style>\n\n<style id="veltra-final-shared-chrome-20261205">\n/* NEXFAI — permanent violet shared header and five-tab navigation. */\n#app>.sp-brand-header.sp-live-header.veltra-final-header{\n  font-family:Arial,"Segoe UI",Tahoma,sans-serif!important;\n  position:relative!important;z-index:42!important;isolation:auto!important;\n  display:grid!important;grid-template-columns:clamp(58px,16.5vw,72px) minmax(0,1fr) auto!important;\n  align-items:center!important;justify-content:initial!important;gap:clamp(4px,1.2vw,9px)!important;\n  box-sizing:border-box!important;width:100%!important;max-width:100%!important;\n  flex:0 0 clamp(70px,18vw,78px)!important;height:clamp(70px,18vw,78px)!important;min-height:70px!important;\n  margin:0 0 5px!important;padding:1px clamp(2px,1vw,7px)!important;direction:ltr!important;\n  border:0!important;border-radius:0!important;outline:0!important;box-shadow:none!important;\n  background:transparent!important;background-image:none!important;overflow:visible!important;\n}\n#app>.sp-brand-header.veltra-final-header:before,#app>.sp-brand-header.veltra-final-header:after{content:none!important;display:none!important}\n#app>.sp-brand-header.veltra-final-header .sp-header-left{\n  position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;\n  height:44px!important;min-width:0!important;padding-right:7px!important;border-right:1px solid #80619b77!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-cart-action{\n  display:grid!important;place-items:center!important;flex:0 0 clamp(52px,14vw,62px)!important;\n  width:clamp(52px,14vw,62px)!important;height:44px!important;min-width:0!important;min-height:0!important;\n  padding:0!important;border:1px solid #e8dcef!important;border-radius:25px!important;\n  background:linear-gradient(180deg,#fff 0%,#fffdfa 58%,#f8f0ff 100%)!important;color:#642b9e!important;\n  box-shadow:inset 0 1px 4px #fff,0 3px 9px #8e67b52c,0 0 0 1px #fff9!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-cart-action svg{display:block!important;width:29px!important;height:29px!important;fill:currentColor!important;stroke:currentColor!important;stroke-width:1.2!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 2px #6c36a633)!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-identity{\n  display:flex!important;align-items:center!important;justify-content:center!important;flex:1 1 auto!important;\n  min-width:0!important;height:100%!important;gap:clamp(5px,1.5vw,9px)!important;direction:ltr!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{\n  display:block!important;flex:0 0 clamp(42px,12.2vw,55px)!important;width:clamp(42px,12.2vw,55px)!important;\n  height:clamp(42px,12.2vw,55px)!important;max-width:55px!important;max-height:55px!important;\n  object-fit:contain!important;object-position:center!important;border:0!important;border-radius:50%!important;\n  background:transparent!important;box-shadow:none!important;filter:drop-shadow(0 2px 4px #59317b35)!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-copy{display:grid!important;gap:2px!important;min-width:0!important;max-width:100%!important;text-align:left!important;direction:ltr!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{display:block!important;margin:0!important;color:#48206f!important;font-size:clamp(13px,3.8vw,19px)!important;font-weight:1000!important;letter-spacing:.25px!important;line-height:1.15!important;white-space:nowrap!important;text-shadow:0 1px 1px #fff,0 1px 4px #8d5bb32b!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-name{display:inline-block!important;color:#48206f!important;white-space:nowrap!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-name em{font-style:normal!important;color:#7a39b9!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-verified{display:none!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-bot{display:block!important;margin:2px 0 0!important;color:#533078!important;font-size:clamp(8px,2.4vw,10px)!important;font-weight:850!important;line-height:1.25!important;letter-spacing:0!important;text-align:center!important;direction:rtl!important;white-space:nowrap!important;text-shadow:0 1px 1px #fff!important}\n#app>.sp-brand-header.veltra-final-header .sp-brand-actions{\n  position:relative!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;\n  flex:0 0 auto!important;gap:clamp(4px,1vw,7px)!important;height:44px!important;padding-left:clamp(5px,1.5vw,9px)!important;\n  border-left:1px solid #80619b77!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){\n  position:relative!important;display:grid!important;place-items:center!important;flex:0 0 clamp(36px,11vw,44px)!important;\n  width:clamp(36px,11vw,44px)!important;height:clamp(36px,11vw,44px)!important;min-width:0!important;min-height:0!important;\n  padding:0!important;border:1px solid #e5d8ed!important;border-radius:50%!important;\n  background:linear-gradient(180deg,#fff 0%,#fffdfa 62%,#f8f0ff 100%)!important;color:#582482!important;\n  box-shadow:inset 0 1px 4px #fff,0 3px 9px #8e67b52b,0 0 0 1px #fff9!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action) svg{display:block!important;width:clamp(21px,6.1vw,25px)!important;height:clamp(21px,6.1vw,25px)!important;fill:none!important;stroke:currentColor!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 1px #6c36a633)!important}\n#app>.sp-brand-header.veltra-final-header .sp-notification-action svg path:first-child{fill:#672ca5!important;stroke:#672ca5!important;stroke-width:1.2!important}\n#app>.sp-brand-header.veltra-final-header .sp-notification-action svg path:last-child{fill:none!important;stroke:#672ca5!important;stroke-width:1.8!important}\n#app>.sp-brand-header.veltra-final-header .sp-notification-count{top:-3px!important;right:-2px!important;min-width:19px!important;height:19px!important;padding:0 4px!important;border:1px solid #fff!important;border-radius:12px!important;background:#d9364d!important;color:#fff!important;font-size:10px!important;font-weight:950!important;line-height:19px!important;box-shadow:0 1px 4px #a3263c4d!important}\n#app>.sp-brand-header.veltra-final-header .sp-notification-count.is-visible{opacity:1!important}\n\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip{\n  direction:ltr!important;position:relative!important;z-index:40!important;isolation:isolate!important;\n  display:grid!important;grid-template-columns:clamp(32px,9vw,40px) minmax(0,1fr) 1px minmax(126px,41%)!important;\n  align-items:center!important;gap:clamp(4px,1.3vw,8px)!important;width:100%!important;\n  height:52px!important;min-height:52px!important;flex:0 0 52px!important;margin:0 0 7px!important;\n  padding:4px 7px!important;box-sizing:border-box!important;overflow:hidden!important;\n  border:1px solid #e4d7ed!important;border-radius:28px!important;\n  background:linear-gradient(112deg,#fffdfa 0%,#fff 48%,#fbf5ff 100%)!important;\n  box-shadow:inset 0 1px 4px #fff,0 3px 11px #8e67b52b,0 0 0 1px #fff9!important;\n}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip:before{content:none!important;display:none!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip button{min-width:0!important;min-height:0!important;margin:0!important;box-sizing:border-box!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-icon{display:grid!important;place-items:center!important;width:100%!important;height:40px!important;padding:0!important;border:0!important;border-radius:12px!important;background:transparent!important;color:#652da3!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-icon svg{display:block!important;width:clamp(26px,7vw,33px)!important;height:clamp(26px,7vw,33px)!important;fill:none!important;stroke:currentColor!important;stroke-width:2.1!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 2px #6e38a333)!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-meta{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:100%!important;height:100%!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#48266e!important;text-align:right!important;direction:rtl!important;white-space:normal!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-copy{display:grid!important;justify-items:start!important;align-content:center!important;gap:1px!important;min-width:0!important;width:100%!important;line-height:1.1!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-copy>span:first-child{display:block!important;color:#512d76!important;font-size:clamp(9px,2.65vw,12px)!important;font-weight:850!important;white-space:nowrap!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-amount{display:flex!important;align-items:baseline!important;gap:4px!important;direction:rtl!important;white-space:nowrap!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-amount strong{color:#4d2476!important;font-size:clamp(15px,4.2vw,20px)!important;font-weight:1000!important;line-height:1!important;direction:ltr!important;unicode-bidi:isolate!important;font-variant-numeric:tabular-nums!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-meta-amount small{color:#5d3b7c!important;font-size:clamp(8px,2.2vw,10px)!important;font-weight:850!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-wallet-divider{display:block!important;width:1px!important;height:34px!important;background:linear-gradient(180deg,transparent,#6f4791 14%,#6f4791 86%,transparent)!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;width:100%!important;height:42px!important;padding:3px 9px!important;border:1px solid #d5b9f1!important;border-radius:24px!important;background:linear-gradient(145deg,#b65bff 0%,#872de2 46%,#6321bd 100%)!important;color:#fff!important;font-size:clamp(10px,3vw,13px)!important;font-weight:950!important;white-space:nowrap!important;text-shadow:0 1px 2px #4c1687aa!important;box-shadow:inset 0 1px 5px #fff8,0 0 0 2px #e6d2fb,0 3px 10px #6d27b85c!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add svg{display:block!important;flex:0 0 22px!important;width:22px!important;height:22px!important;fill:none!important;stroke:#fff!important;stroke-width:2.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 1px 1px #47117e)!important}\n\n#app>#view{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px)) + var(--veltra-content-bottom,0px))!important;scroll-padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px)))!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar{\n  position:fixed!important;z-index:1000!important;left:50%!important;right:auto!important;\n  bottom:calc(max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px)) + 8px)!important;\n  display:block!important;width:calc(100vw - 20px)!important;max-width:510px!important;\n  height:72px!important;min-height:72px!important;margin:0!important;padding:0!important;\n  transform:translateX(-50%)!important;border:0!important;border-radius:0!important;outline:0!important;\n  background:transparent!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav{\n  position:relative!important;isolation:isolate!important;display:grid!important;\n  grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:0!important;\n  width:100%!important;height:70px!important;min-height:70px!important;margin:0!important;padding:3px 4px!important;\n  box-sizing:border-box!important;overflow:visible!important;direction:ltr!important;\n  border:1px solid #e5d6ec!important;border-radius:40px!important;\n  background:linear-gradient(180deg,#fff 0%,#fffdfa 58%,#faf3ff 100%)!important;\n  box-shadow:inset 0 1px 5px #fff,0 4px 17px #8f62b32e,0 0 0 1px #fff9!important;\n  pointer-events:auto!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]{\n  position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;\n  gap:1px!important;width:100%!important;min-width:0!important;height:62px!important;min-height:0!important;margin:0!important;padding:3px 1px!important;\n  border:0!important;border-radius:18px!important;background:transparent!important;box-shadow:none!important;\n  color:#4e2c70!important;font-family:Tahoma,"Segoe UI",Arial,sans-serif!important;font-weight:900!important;text-align:center!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:after{content:""!important;position:absolute!important;right:0!important;top:17%!important;width:1px!important;height:66%!important;background:linear-gradient(180deg,transparent,#7959956b 18%,#7959956b 82%,transparent)!important;pointer-events:none!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="orders"]:after,\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]:after,\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="missions"]:after{display:none!important;content:none!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-icon{display:block!important;flex:0 0 auto!important;width:27px!important;height:27px!important;max-width:27px!important;max-height:27px!important;margin:0!important;fill:currentColor!important;stroke:none!important;filter:drop-shadow(0 1px 1px #6b3b9430)!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{display:block!important;max-width:100%!important;margin:0!important;color:#432565!important;font-size:clamp(9px,2.75vw,12px)!important;font-weight:950!important;line-height:1.2!important;letter-spacing:0!important;white-space:nowrap!important;text-shadow:0 1px 1px #fff!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page].active:not([data-page="home"]){color:#7937b6!important;background:linear-gradient(180deg,#f5edff 0%,#fff 100%)!important;box-shadow:inset 0 1px 4px #b58bd52a!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page].active:not([data-page="home"]):after{opacity:.55!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{\n  z-index:3!important;justify-self:center!important;align-self:center!important;\n  width:min(80px,19.5vw)!important;height:min(80px,19.5vw)!important;min-height:0!important;\n  margin:0!important;padding:5px 1px 4px!important;gap:0!important;transform:translateY(-9px)!important;\n  border:3px double #f5eaff!important;border-radius:50%!important;\n  background:radial-gradient(circle at 34% 20%,#c77eff 0%,#9a43ef 34%,#7625d0 69%,#5a19ad 100%)!important;\n  color:#fff!important;box-shadow:0 0 0 3px #fff,0 0 0 5px #bc83e766,0 0 16px #8d37d58a,0 5px 14px #5e1ba95c,inset 0 2px 8px #fff9!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-icon{width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;fill:#fff!important;stroke:none!important;filter:drop-shadow(0 1px 2px #451277)!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-label{color:#fff!important;font-size:clamp(10px,2.85vw,12px)!important;font-weight:1000!important;text-shadow:0 1px 3px #40106f!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]:after{display:none!important;content:none!important}\n@media(max-width:370px){\n  #app>.sp-brand-header.sp-live-header.veltra-final-header{grid-template-columns:56px minmax(0,1fr) auto!important;gap:3px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-header-left{padding-right:4px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-cart-action{flex-basis:49px!important;width:49px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-identity{gap:4px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{flex-basis:40px!important;width:40px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{font-size:clamp(11px,3.5vw,13px)!important;letter-spacing:0!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-bot{font-size:8px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-actions{gap:3px!important;padding-left:4px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){flex-basis:35px!important;width:35px!important;height:35px!important}\n  #app>.vl-shared-wallet-strip.veltra-final-wallet-strip{grid-template-columns:30px minmax(0,1fr) 1px minmax(116px,40%)!important;gap:4px!important;padding:3px 5px!important}\n  #app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add{gap:4px!important;padding:3px 5px!important;font-size:10px!important}\n  nav.sp-bottom-bar.veltra-final-bottom-bar{width:calc(100vw - 14px)!important}\n  nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{font-size:clamp(8px,2.7vw,10px)!important}\n}\n@media(prefers-reduced-motion:reduce){nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button{transition:none!important}}\n\n/* Pixel-faithful glyphs sampled from the owner-approved VELTRA header/navigation reference. */\n#app .reference-icon-sprite{\n  display:block!important;flex:0 0 auto!important;\n  background-image:url(\'/miniapp/assets/icons/navigation/veltra-reference-icons.png?v=20261206-reference-icons-r1\')!important;\n  background-repeat:no-repeat!important;background-size:500% 200%!important;\n  image-rendering:auto!important;\n}\n#app .icon-cart{background-position:0 0!important}\n#app .icon-bell{background-position:25% 0!important}\n#app .icon-headset{background-position:50% 0!important}\n#app .icon-wallet-header{background-position:75% 0!important}\n#app .icon-increase-arrow{background-position:100% 0!important}\n#app .icon-account{background-position:0 100%!important}\n#app .icon-orders{background-position:25% 100%!important}\n#app .icon-home{background-position:50% 100%!important}\n#app .icon-wallet-nav{background-position:75% 100%!important}\n#app .icon-gift{background-position:100% 100%!important}\n#app>.sp-brand-header.veltra-final-header .sp-cart-action .icon-cart{width:29px!important;height:29px!important}\n#app>.sp-brand-header.veltra-final-header .sp-notification-action .icon-bell{width:25px!important;height:28px!important}\n#app>.sp-brand-header.veltra-final-header .sp-support-action .icon-headset{width:28px!important;height:28px!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-icon .icon-wallet-header{width:32px!important;height:30px!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add .icon-increase-arrow{width:22px!important;height:22px!important;flex:0 0 22px!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-icon.reference-icon-sprite{background-size:500% 200%!important;background-repeat:no-repeat!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-icon.icon-home{width:34px!important;height:34px!important}\n\n</style>\n\n<style id="nexfai-owner-reference-chrome">\n/* NEXFAI — shared cream, pearl-glass and royal-violet application shell. */\n:root{\n  --nexfai-ink:#32105f;\n  --nexfai-violet:#7223c9;\n  --nexfai-bright:#a64cff;\n  --nexfai-lilac:#e8d8fa;\n  --nexfai-pearl:#fffefa;\n  --nexfai-line:#d8c5ed;\n  --nexfai-safe-bottom:max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px),var(--veltra-content-bottom,0px));\n}\nhtml,body{\n  width:100%!important;height:100%!important;min-height:100%!important;\n  overflow:hidden!important;overscroll-behavior:none!important;\n}\nbody.veltra-luxury-theme{\n  min-height:100dvh!important;height:100dvh!important;overflow:hidden!important;\n  background-color:#fcf5e9!important;\n}\nbody.veltra-luxury-theme>#app{\n  display:flex!important;flex-direction:column!important;gap:0!important;\n  width:100%!important;max-width:520px!important;\n  height:var(--tg-viewport-stable-height,100dvh)!important;min-height:0!important;\n  margin:0 auto!important;overflow:hidden!important;\n  padding-top:max(calc(4px + max(env(safe-area-inset-top,0px),var(--veltra-safe-top,0px)) + var(--veltra-content-top,0px)),var(--veltra-layout-top,0px))!important;\n}\n#app>.sp-brand-header.sp-live-header.veltra-final-header{\n  position:relative!important;z-index:42!important;isolation:auto!important;\n  display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;\n  align-items:center!important;justify-content:initial!important;gap:clamp(2px,1vw,7px)!important;\n  flex:0 0 clamp(62px,17vw,72px)!important;width:100%!important;\n  height:clamp(62px,17vw,72px)!important;min-height:62px!important;\n  margin:0 0 4px!important;padding:0 clamp(2px,1vw,7px)!important;\n  box-sizing:border-box!important;direction:ltr!important;overflow:visible!important;\n  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;\n}\n#app>.sp-brand-header.veltra-final-header:before,\n#app>.sp-brand-header.veltra-final-header:after{content:none!important;display:none!important}\n#app>.sp-brand-header.veltra-final-header .sp-header-left{\n  position:relative!important;display:flex!important;align-items:center!important;justify-content:flex-start!important;\n  min-width:0!important;height:44px!important;padding:0 5px 0 0!important;\n  border-right:1px solid #80619b70!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-cart-action{\n  display:grid!important;place-items:center!important;flex:0 0 clamp(48px,14vw,56px)!important;\n  width:clamp(48px,14vw,56px)!important;height:44px!important;min-width:0!important;min-height:0!important;\n  padding:0!important;border:1px solid #e5d7ee!important;border-radius:26px!important;\n  background:linear-gradient(180deg,#fff 0%,#fffefa 58%,#f8f0ff 100%)!important;color:#642b9e!important;\n  box-shadow:inset 0 1px 5px #fff,0 3px 10px #8e67b52c,0 0 0 1px #fff9!important;\n  backdrop-filter:blur(8px) saturate(1.12)!important;-webkit-backdrop-filter:blur(8px) saturate(1.12)!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-identity{\n  display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;\n  min-width:0!important;height:100%!important;gap:clamp(3px,1vw,7px)!important;direction:ltr!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{\n  display:block!important;flex:0 0 clamp(42px,12.5vw,54px)!important;\n  width:clamp(42px,12.5vw,54px)!important;height:clamp(42px,12.5vw,54px)!important;\n  max-width:54px!important;max-height:54px!important;object-fit:contain!important;object-position:center!important;\n  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;\n  filter:drop-shadow(0 3px 5px #7836bd44)!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-copy{\n  display:grid!important;justify-items:center!important;align-content:center!important;gap:2px!important;\n  min-width:0!important;max-width:100%!important;text-align:center!important;direction:ltr!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{\n  display:block!important;margin:0!important;font-size:clamp(16px,4.7vw,22px)!important;\n  font-weight:1000!important;letter-spacing:.15px!important;line-height:1.12!important;white-space:nowrap!important;\n  background:linear-gradient(100deg,#40106f 0%,#6120a6 52%,#8d43d2 100%)!important;\n  -webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent!important;\n  color:#54208d!important;text-shadow:0 1px 1px #fff8!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-name{\n  display:inline-block!important;color:#54208d!important;white-space:nowrap!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-bot{\n  display:block!important;margin:1px 0 0!important;color:#4e2676!important;\n  font-size:clamp(8px,2.45vw,10px)!important;font-weight:900!important;line-height:1.25!important;\n  letter-spacing:0!important;text-align:center!important;direction:rtl!important;white-space:nowrap!important;\n  text-shadow:0 1px 1px #fff!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-brand-actions{\n  position:relative!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;\n  flex:0 0 auto!important;gap:clamp(3px,1vw,6px)!important;height:44px!important;\n  padding-left:clamp(4px,1.3vw,8px)!important;border-left:1px solid #80619b70!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){\n  position:relative!important;display:grid!important;place-items:center!important;\n  flex:0 0 clamp(36px,10.7vw,44px)!important;width:clamp(36px,10.7vw,44px)!important;\n  height:clamp(36px,10.7vw,44px)!important;min-width:0!important;min-height:0!important;padding:0!important;\n  border:1px solid #e5d8ed!important;border-radius:50%!important;\n  background:linear-gradient(180deg,#fff 0%,#fffefa 60%,#f7efff 100%)!important;color:#582482!important;\n  box-shadow:inset 0 1px 4px #fff,0 3px 9px #8e67b52b,0 0 0 1px #fff9!important;\n  backdrop-filter:blur(8px) saturate(1.12)!important;-webkit-backdrop-filter:blur(8px) saturate(1.12)!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-notification-count{\n  opacity:0!important;pointer-events:none!important;\n  top:-3px!important;right:-2px!important;min-width:19px!important;height:19px!important;padding:0 4px!important;\n  border:1px solid #fff!important;border-radius:12px!important;background:#d9364d!important;color:#fff!important;\n  font-size:10px!important;font-weight:950!important;line-height:19px!important;box-shadow:0 1px 4px #a3263c4d!important;\n}\n#app>.sp-brand-header.veltra-final-header .sp-notification-count.is-visible{opacity:1!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip{\n  position:relative!important;z-index:40!important;isolation:isolate!important;\n  display:grid!important;grid-template-columns:clamp(30px,8.5vw,40px) minmax(0,1fr) 1px minmax(126px,41%)!important;\n  align-items:center!important;gap:clamp(4px,1.3vw,8px)!important;width:100%!important;\n  height:52px!important;min-height:52px!important;flex:0 0 52px!important;\n  margin:0 0 7px!important;padding:4px 7px!important;box-sizing:border-box!important;overflow:hidden!important;\n  border:1px solid #e4d7ed!important;border-radius:28px!important;\n  background:linear-gradient(112deg,rgba(255,255,255,.97) 0%,rgba(255,255,255,.96) 48%,rgba(250,243,255,.96) 100%)!important;\n  box-shadow:inset 0 1px 5px #fff,0 3px 11px #8e67b52b,0 0 0 1px #fff9!important;\n  backdrop-filter:blur(12px) saturate(1.16)!important;-webkit-backdrop-filter:blur(12px) saturate(1.16)!important;\n}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-icon{color:#652da3!important}\n#app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add{\n  border:1px solid #d5b9f1!important;border-radius:24px!important;\n  background:linear-gradient(145deg,#b65bff 0%,#872de2 46%,#6321bd 100%)!important;color:#fff!important;\n  box-shadow:inset 0 1px 5px #fff8,0 0 0 2px #e6d2fb,0 3px 10px #6d27b85c!important;\n}\n#app>#view{\n  flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;\n  overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;\n  overscroll-behavior-y:contain!important;scrollbar-width:none!important;\n  padding-bottom:calc(112px + var(--nexfai-safe-bottom))!important;\n  scroll-padding-bottom:calc(112px + var(--nexfai-safe-bottom))!important;\n}\n#app>#view::-webkit-scrollbar{display:none!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar{\n  position:fixed!important;z-index:1000!important;left:50%!important;right:auto!important;\n  bottom:calc(var(--nexfai-safe-bottom) + 8px)!important;\n  display:block!important;width:calc(100vw - 20px)!important;max-width:510px!important;\n  height:72px!important;min-height:72px!important;margin:0!important;padding:0!important;\n  transform:translateX(-50%)!important;border:0!important;border-radius:0!important;outline:0!important;\n  background:transparent!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav{\n  position:relative!important;isolation:isolate!important;display:grid!important;\n  grid-template-columns:repeat(5,minmax(0,1fr))!important;align-items:center!important;gap:0!important;\n  width:100%!important;height:70px!important;min-height:70px!important;margin:0!important;padding:3px 4px!important;\n  box-sizing:border-box!important;overflow:visible!important;direction:ltr!important;\n  border:1px solid #e5d6ec!important;border-radius:40px!important;\n  background:linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(255,255,253,.97) 58%,rgba(250,243,255,.97) 100%)!important;\n  box-shadow:inset 0 1px 5px #fff,0 4px 17px #8f62b32e,0 0 0 1px #fff9!important;\n  backdrop-filter:blur(14px) saturate(1.2)!important;-webkit-backdrop-filter:blur(14px) saturate(1.2)!important;\n  pointer-events:auto!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]{\n  position:relative!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;\n  gap:1px!important;width:100%!important;min-width:0!important;height:62px!important;min-height:0!important;\n  margin:0!important;padding:3px 1px!important;border:0!important;border-radius:18px!important;\n  background:transparent!important;box-shadow:none!important;color:#4e2c70!important;\n  font-family:Tahoma,"Segoe UI",Arial,sans-serif!important;font-weight:900!important;text-align:center!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:after{\n  content:""!important;position:absolute!important;right:0!important;top:17%!important;width:1px!important;height:66%!important;\n  background:linear-gradient(180deg,transparent,#7959956b 18%,#7959956b 82%,transparent)!important;pointer-events:none!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="orders"]:after,\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]:after,\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="missions"]:after{display:none!important;content:none!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-icon{\n  display:block!important;flex:0 0 auto!important;width:27px!important;height:27px!important;max-width:27px!important;max-height:27px!important;\n  margin:0!important;filter:drop-shadow(0 1px 1px #6b3b9430)!important;\n}\n/* The bottom navigation is a sibling of #app, so its sprite sheet needs its own scope. */\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .reference-icon-sprite{\n  background-image:url(\'/miniapp/assets/icons/navigation/veltra-reference-icons.png?v=20261206-reference-icons-r1\')!important;\n  background-repeat:no-repeat!important;background-size:500% 200%!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .icon-account{background-position:0 100%!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .icon-orders{background-position:25% 100%!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .icon-home{background-position:50% 100%!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .icon-wallet-nav{background-position:75% 100%!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .icon-gift{background-position:100% 100%!important}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{\n  display:block!important;max-width:100%!important;margin:0!important;color:#432565!important;\n  font-size:clamp(9px,2.75vw,12px)!important;font-weight:950!important;line-height:1.2!important;\n  letter-spacing:0!important;white-space:nowrap!important;text-shadow:0 1px 1px #fff!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page].active:not([data-page="home"]){\n  color:#7937b6!important;background:linear-gradient(180deg,#f5edff 0%,#fff 100%)!important;\n  box-shadow:inset 0 1px 4px #b58bd52a!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{\n  z-index:3!important;justify-self:center!important;align-self:center!important;\n  width:min(80px,19.5vw)!important;height:min(80px,19.5vw)!important;min-height:0!important;\n  margin:0!important;padding:5px 1px 4px!important;gap:0!important;transform:translateY(-9px)!important;\n  border:3px double #f5eaff!important;border-radius:50%!important;\n  background:radial-gradient(circle at 34% 20%,#c77eff 0%,#9a43ef 34%,#7625d0 69%,#5a19ad 100%)!important;\n  color:#fff!important;\n  box-shadow:0 0 0 3px #fff,0 0 0 5px #bc83e766,0 0 16px #8d37d58a,0 5px 14px #5e1ba95c,inset 0 2px 8px #fff9!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-icon{\n  width:34px!important;height:34px!important;max-width:34px!important;max-height:34px!important;filter:drop-shadow(0 1px 2px #451277)!important;\n}\nnav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-label{\n  color:#fff!important;font-size:clamp(10px,2.85vw,12px)!important;font-weight:1000!important;text-shadow:0 1px 3px #40106f!important;\n}\n/* Replace inherited V monograms with the NEXFAI crystal on internal wallet screens. */\n#app .vlw-brand-v,#app .vlw-title-icon{\n  overflow:hidden!important;font-size:0!important;color:transparent!important;text-shadow:none!important;\n  border:1px solid #e2d0f2!important;border-radius:50%!important;background-color:#fff!important;\n  background-image:url(\'/miniapp/assets/icons/veltra-logo.webp?v=20261206-nexfai-crystal-r1\')!important;\n  background-repeat:no-repeat!important;background-position:center!important;background-size:78% 78%!important;\n  box-shadow:inset 0 1px 4px #fff,0 0 12px #9a5bd14a!important;\n}\n#app .vlw-case-brandline{color:#d9bdff!important;text-shadow:0 0 12px #9e5bdf66!important}\n#app .vlw-case-brandline span{display:none!important}\n@media(max-width:370px){\n  #app>.sp-brand-header.sp-live-header.veltra-final-header{gap:2px!important;padding-left:2px!important;padding-right:2px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-header-left{padding-right:4px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-cart-action{flex-basis:45px!important;width:45px!important;height:39px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-identity{gap:3px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{flex-basis:40px!important;width:40px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{font-size:clamp(14px,4.3vw,16px)!important;letter-spacing:0!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-bot{font-size:8px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-brand-actions{gap:3px!important;padding-left:4px!important;height:40px!important}\n  #app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){flex-basis:35px!important;width:35px!important;height:35px!important}\n  #app>.vl-shared-wallet-strip.veltra-final-wallet-strip{grid-template-columns:30px minmax(0,1fr) 1px minmax(112px,40%)!important;gap:4px!important;padding:3px 5px!important}\n  #app>.vl-shared-wallet-strip.veltra-final-wallet-strip .vl-home-wallet-add{gap:4px!important;padding:3px 5px!important;font-size:10px!important}\n  nav.sp-bottom-bar.veltra-final-bottom-bar{width:calc(100vw - 14px)!important}\n  nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{font-size:clamp(8px,2.7vw,10px)!important}\n}\n@media(prefers-reduced-motion:reduce){nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button{transition:none!important}}\n</style>\n<script id="nexfai-visible-brand-normalizer">\n(()=>{\'use strict\';\n  const normalize=value=>String(value??\'\')\n    .replace(/VELTRA\\s+PREMIUM/gi,\'NEXFAI\')\n    .replace(/\\bVELTRA\\b/gi,\'NEXFAI\')\n    .replace(/ولترا\\s*پرمیوم/gi,\'NEXFAI\')\n    .replace(/ولترا/gi,\'NEXFAI\');\n  const attrs=[\'aria-label\',\'alt\',\'title\',\'placeholder\'];\n  const excluded=node=>!!(node&&node.parentElement&&node.parentElement.closest(\'script,style,noscript\'));\n  const normalizeAttributes=element=>{\n    if(!element||element.nodeType!==1)return;\n    for(const name of attrs){\n      if(!element.hasAttribute(name))continue;\n      const oldValue=element.getAttribute(name),newValue=normalize(oldValue);\n      if(oldValue!==newValue)element.setAttribute(name,newValue);\n    }\n    if(element.matches(\'.vlw-brand-v,.vlw-title-icon\')){\n      element.textContent=\'\';\n      element.setAttribute(\'role\',\'img\');\n      element.setAttribute(\'aria-label\',\'نشان NEXFAI\');\n    }\n  };\n  const normalizeTree=root=>{\n    if(!root)return;\n    if(root.nodeType===3){\n      if(!excluded(root)){\n        const value=normalize(root.nodeValue);\n        if(value!==root.nodeValue)root.nodeValue=value;\n      }\n      return;\n    }\n    if(root.nodeType===1){normalizeAttributes(root);if(root.matches(\'script,style,noscript\'))return;}\n    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);\n    let node;\n    while((node=walker.nextNode())){\n      if(excluded(node))continue;\n      const value=normalize(node.nodeValue);\n      if(value!==node.nodeValue)node.nodeValue=value;\n    }\n    if(root.querySelectorAll){\n      root.querySelectorAll(\'[aria-label],[alt],[title],[placeholder],.vlw-brand-v,.vlw-title-icon\').forEach(normalizeAttributes);\n      root.querySelectorAll(\'.vlw-case-brandline\').forEach(element=>{\n        if(element.textContent.trim()!==\'NEXFAI\')element.textContent=\'NEXFAI\';\n      });\n    }\n    if(root.matches&&root.matches(\'.vlw-case-brandline\'))root.textContent=\'NEXFAI\';\n  };\n  normalizeTree(document.documentElement);\n  const observer=new MutationObserver(records=>{\n    for(const record of records){\n      if(record.type===\'characterData\')normalizeTree(record.target);\n      else if(record.type===\'attributes\')normalizeAttributes(record.target);\n      else for(const node of record.addedNodes)normalizeTree(node);\n    }\n  });\n  observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});\n  document.title=normalize(document.title);\n})();\n</script>\n\n</body></html>'
 _MINIAPP_HTML_BYTES = _MINIAPP_HTML.encode("utf-8")
 _MINIAPP_HTML_GZIP = gzip.compress(_MINIAPP_HTML_BYTES, compresslevel=6, mtime=0)
 _MINIAPP_HTML_BR = _miniapp_brotli.compress(_MINIAPP_HTML_BYTES, quality=5) if _miniapp_brotli else None
@@ -15703,13 +15703,13 @@ def _wallet_receipt_signing_key():
     source = configured or _miniapp_token()
     if len(source) < 32:
         raise RuntimeError("کلید امضای رسید تنظیم نشده است؛ VELTRA_RECEIPT_SIGNING_KEY یا توکن پایدار ربات لازم است.")
-    return hashlib.sha256(("VELTRA-WALLET-RECEIPT-V1\0" + source).encode("utf-8")).digest()
+    return hashlib.sha256(("NEXFAI-WALLET-RECEIPT-V1\0" + source).encode("utf-8")).digest()
 
 
 def _wallet_admin_topup_case_signature(topup_id, expires_at):
     """Sign a short-lived per-request admin case link; this is not a substitute for admin login."""
     topup_id, expires_at = int(topup_id), int(expires_at)
-    payload = f"VELTRA-ADMIN-WALLET-TOPUP-V1:{topup_id}:{expires_at}".encode("ascii")
+    payload = f"NEXFAI-ADMIN-WALLET-TOPUP-V1:{topup_id}:{expires_at}".encode("ascii")
     return hmac.new(_wallet_receipt_signing_key(), payload, hashlib.sha256).hexdigest()
 
 
@@ -16030,16 +16030,16 @@ def _wallet_admin_case_browser_html(topup_id, expires_at, signature):
     page = r'''<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050506"><meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex,nofollow,noarchive"><title>VELTRA PREMIUM · Secure Payment Review</title>
+<meta name="robots" content="noindex,nofollow,noarchive"><title>NEXFAI · Secure Payment Review</title>
 <style>
 :root{color-scheme:dark;font-family:Tahoma,"Segoe UI",sans-serif;background:#050506;color:#f5f6f7;--r:#f31332;--r2:#ff5265;--s:#cbd0d5;--g:#18e765;--m:#aeb3bb}
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -6%,#6a0d1d66,transparent 35%),radial-gradient(ellipse at 5% 42%,#c00b2518,transparent 33%),#050506;padding:env(safe-area-inset-top) 12px calc(24px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
 main{width:min(100%,760px);margin:0 auto}.top{display:flex;align-items:center;gap:12px;padding:13px 3px 15px;border-bottom:1px solid #f3133288}.mark{width:48px;height:48px;border:1px solid #e8e8ed;border-radius:50%;display:grid;place-items:center;overflow:hidden;box-shadow:0 0 18px #f3133277,inset 0 0 10px #fff3;background:#050506}.mark img{width:100%;height:100%;display:block;object-fit:cover}.top b{display:block;font-size:16px;letter-spacing:1px}.top small{color:#c6c6ca;font-size:11px}.banner{margin:16px 0;padding:19px;border:1px solid #92969b;border-radius:18px;background:linear-gradient(112deg,#080809,#1a090d 50%,#080809);box-shadow:inset 0 1px 5px #fff4,0 0 17px #f3133255;text-align:center}.banner h1{margin:4px 0;color:#f5f5f6;font-size:clamp(20px,5vw,28px);font-weight:1000;text-shadow:0 0 12px #f3133266}.banner p{margin:5px 0 0;color:#f0d978;font-size:12px}.status{border:1px solid #15eb64;border-radius:17px;padding:14px;margin:12px 0;background:linear-gradient(110deg,#001609,#03140a);box-shadow:0 0 15px #0be95b55;text-align:center;color:#31f477;font-weight:900}.status small{display:block;margin-top:5px;color:#c5d5c9;font-weight:400}.panel{margin:12px 0;padding:14px;border:1px solid #aeb1b5;border-radius:18px;background:linear-gradient(130deg,#171719,#050506 58%,#171719);box-shadow:inset 0 1px 3px #fff4,0 0 13px #f3133229;overflow:hidden}.panel h2{margin:0 0 12px;font-size:15px}.heroamount{text-align:center;padding:18px 10px;border:1px solid #ec263f;border-radius:14px;background:radial-gradient(ellipse,#4c0918,#080809 75%);box-shadow:inset 0 0 17px #f313322c}.heroamount small{display:block;color:#d4d4d8}.heroamount strong{display:block;color:#1ff06b;font-size:clamp(26px,7vw,39px);margin:7px 0;text-shadow:0 0 12px #0de65a66}.rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.field{min-width:0;padding:10px;border:1px solid #ffffff25;border-radius:11px;background:linear-gradient(135deg,#141416,#070708);display:grid;gap:6px}.field small{color:#b6b7bb;font-size:10px}.field b{font-size:12px;overflow-wrap:anywhere;line-height:1.7}.receipt{display:block;width:100%;max-height:520px;object-fit:contain;border:1px solid #d5d5d7;border-radius:12px;background:#111;box-shadow:0 0 12px #000;cursor:zoom-in}.hint{font-size:10px;color:#b9bbc0;line-height:1.9;margin-top:9px}.ok{color:#2bf176}.warn{color:#ffd74f}.bad{color:#ff6273}.checkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.check{padding:10px 6px;border:1px solid #5b5d62;border-radius:10px;text-align:center;font-size:10px;background:#09090a}.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.actions button{min-height:72px;border:1px solid;border-radius:13px;font:inherit;font-weight:900;color:#fff;background:#080809;padding:12px;cursor:pointer}.approve{border-color:#19ef65!important;background:linear-gradient(130deg,#00531d,#05210d)!important;box-shadow:0 0 12px #11e75d55}.reject{border-color:#f31332!important;background:linear-gradient(130deg,#590719,#1b0509)!important;box-shadow:0 0 12px #f3133255}.delay{border-color:#90949b!important;background:linear-gradient(130deg,#202124,#080809)!important}.info{grid-column:1/-1;border-color:#2689f5!important;background:linear-gradient(130deg,#092c5d,#080b12)!important;box-shadow:0 0 12px #1675ef44}.actions button:disabled{opacity:.42;filter:grayscale(1);cursor:not-allowed}textarea{width:100%;min-height:82px;margin:8px 0;padding:12px;border:1px solid #888;border-radius:12px;background:#080809;color:white;font:12px/1.8 Tahoma,sans-serif;resize:vertical}.event{border-right:2px solid #23df68;padding:2px 12px 14px;margin-right:5px}.event b{font-size:12px}.event small{display:block;color:#aeb2b8;font-size:10px;margin-top:4px}.msg{padding:9px;margin:8px 0;border:1px solid #ffffff20;border-radius:10px;font-size:11px;line-height:1.8}.msg small{display:block;color:#aaa}.footer{text-align:center;color:#888;font-size:10px;padding:14px}.loading{text-align:center;padding:35px;color:#ddd}.modal{position:fixed;inset:0;z-index:5;background:#000e;display:none;align-items:center;justify-content:center;padding:12px}.modal.open{display:flex}.modal img{max-width:100%;max-height:90vh;object-fit:contain}.modal button{position:absolute;top:15px;left:15px;background:#151515;border:1px solid #888;border-radius:10px;padding:9px;color:white}
 @media(min-width:650px){#root{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#root>.status,#root>.panel:nth-of-type(2),#root>.panel:nth-of-type(n+5){grid-column:1/-1}#root>.panel:nth-of-type(3){grid-column:1}#root>.panel:nth-of-type(4){grid-column:2}}
 @media(max-width:480px){.rows{grid-template-columns:1fr 1fr}.checkgrid{grid-template-columns:1fr 1fr}.top b{font-size:14px}.field{padding:9px 7px}.actions button{font-size:12px}}
-</style></head><body><main><header class="top"><div class="mark"><img src="/miniapp/assets/icons/veltra-logo.webp" alt="VELTRA PREMIUM"></div><div><b>VELTRA PREMIUM</b><small>Payment Verification · Secure Case</small></div></header>
-<section class="banner"><h1>VELTRA <span style="color:#ff253f">PREMIUM</span></h1><p>SECURE PAYMENT PANEL</p></section>
-<div id="root"><div class="loading">در حال دریافت پرونده امن…</div></div><div class="footer">VELTRA PREMIUM · این لینک فقط به پرونده مشخص‌شده دسترسی دارد.</div></main>
+</style></head><body><main><header class="top"><div class="mark"><img src="/miniapp/assets/icons/veltra-logo.webp" alt="NEXFAI"></div><div><b>NEXFAI</b><small>Payment Verification · Secure Case</small></div></header>
+<section class="banner"><h1>NEXFAI <span style="color:#ff253f">PREMIUM</span></h1><p>SECURE PAYMENT PANEL</p></section>
+<div id="root"><div class="loading">در حال دریافت پرونده امن…</div></div><div class="footer">NEXFAI · این لینک فقط به پرونده مشخص‌شده دسترسی دارد.</div></main>
 <div id="zoom" class="modal" onclick="this.classList.remove('open')"><button type="button">بستن ✕</button><img id="zoomImage" alt="تصویر بزرگ‌شده رسید"></div>
 <script>
 'use strict';
@@ -16261,7 +16261,7 @@ def _wallet_receipt_text(payload):
     when = str(payload.get("paid_at_local") or payload.get("created_at_local") or _wallet_receipt_local_time(payload.get("issued_at")))
     url = str(payload.get("verification_url") or "")
     rows = [
-        "VELTRA PREMIUM",
+        "NEXFAI",
         status_label,
         f"مبلغ: {sign}{abs(amount):,} تومان",
         "شناسه رسید: " + str(payload.get("receipt_code") or ""),
@@ -16303,7 +16303,7 @@ def _wallet_receipt_png(payload):
     status = str(payload.get("status") or "UNKNOWN").upper()
     status_label = str(payload.get("status_label") or _wallet_receipt_status_label(status))
     status_color = (35, 205, 120) if status == "PAID" else ((245, 70, 82) if status in {"FAILED", "REJECTED", "CANCELED", "CANCELLED", "EXPIRED"} else (235, 174, 62))
-    draw.text((width//2, 145), "VELTRA PREMIUM", font=font_title, fill=(245, 246, 249), anchor="mm")
+    draw.text((width//2, 145), "NEXFAI", font=font_title, fill=(245, 246, 249), anchor="mm")
     draw.text((width//2, 205), "WALLET RECEIPT", font=font_small, fill=(178, 184, 193), anchor="mm")
     draw.line((100, 255, width-100, 255), fill=(220, 25, 45), width=4)
     draw.rounded_rectangle((220, 292, width-220, 365), radius=28, fill=(18, 19, 23), outline=status_color, width=3)
@@ -16363,8 +16363,8 @@ async def _wallet_receipt_send_to_telegram(user_id, payload):
     if loop is None or app is None or loop.is_closed():
         raise RuntimeError("اتصال ربات برای ارسال رسید آماده نیست؛ دوباره تلاش کن.")
     image_file = _wallet_receipt_png(payload)
-    caption = "VELTRA PREMIUM · " + str(payload.get("status_label") or _wallet_receipt_status_label(payload.get("status")))
-    await app.bot.send_photo(chat_id=int(user_id), photo=InputFile(image_file, filename=str(payload.get("receipt_code") or "VELTRA-Receipt") + ".png"), caption=caption[:900])
+    caption = "NEXFAI · " + str(payload.get("status_label") or _wallet_receipt_status_label(payload.get("status")))
+    await app.bot.send_photo(chat_id=int(user_id), photo=InputFile(image_file, filename=str(payload.get("receipt_code") or "NEXFAI-Receipt") + ".png"), caption=caption[:900])
     await app.bot.send_message(chat_id=int(user_id), text=_wallet_receipt_text(payload), disable_web_page_preview=True)
 
 
@@ -16376,7 +16376,7 @@ def _wallet_receipt_verify_result(receipt_code, signature):
     with db() as con:
         row = con.execute("SELECT * FROM wallet_receipts WHERE receipt_code=?", (code,)).fetchone()
     if not row:
-        return {"valid": False, "reason": "این شناسه رسید در سامانه VELTRA ثبت نشده است."}
+        return {"valid": False, "reason": "این شناسه رسید در سامانه NEXFAI ثبت نشده است."}
     stored_payload = str(row["payload_json"] or "")
     expected = hmac.new(_wallet_receipt_signing_key(), stored_payload.encode("utf-8"), hashlib.sha256).hexdigest()
     valid = hmac.compare_digest(expected, str(row["signature"] or "")) and hmac.compare_digest(sig, str(row["signature"] or ""))
@@ -16458,7 +16458,7 @@ def _wallet_receipt_verification_html(receipt_code, signature):
         if result.get("kind") == "invoice" and result.get("status") != "PAID":
             detail += "<tr><td colspan='2' style='color:#ffcb83'>این سند فقط گزارش وضعیت است و تأیید پرداخت محسوب نمی‌شود.</td></tr>"
     return ("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<title>استعلام رسید VELTRA PREMIUM</title><style>body{margin:0;background:#050609;color:#f5f6fa;font:14px Tahoma,Arial;padding:24px}.card{max-width:680px;margin:auto;padding:24px;border:1px solid #8e929b;border-radius:22px;background:linear-gradient(145deg,#17191e,#08090c);box-shadow:0 12px 35px #000}h1{font-size:23px;margin:0 0 12px;color:" + color + "}.brand{color:#f34255;font-weight:900;letter-spacing:1px}table{width:100%;margin-top:22px;border-collapse:collapse}th,td{text-align:right;padding:12px 8px;border-bottom:1px solid #ffffff20}th{color:#aeb5c0;width:38%}.note{line-height:2;color:#aeb5c0;font-size:12px;margin-top:18px}</style><main class='card'><div class='brand'>VELTRA PREMIUM</div><h1>" + heading + "</h1><p>" + html.escape(str(result.get("reason") or ("امضای سرور و رکورد دفترکل بررسی شد." if result.get("valid") else ""))) + "</p><table>" + detail + "</table><p class='note'>این صفحه از سرور VELTRA پاسخ می‌دهد. تصویر یا متن رسید به‌تنهایی ملاک پرداخت نیست؛ وضعیت فعلی بالا، مرجع نهایی بررسی است.</p></main></html>")
+            "<title>استعلام رسید NEXFAI</title><style>body{margin:0;background:#050609;color:#f5f6fa;font:14px Tahoma,Arial;padding:24px}.card{max-width:680px;margin:auto;padding:24px;border:1px solid #8e929b;border-radius:22px;background:linear-gradient(145deg,#17191e,#08090c);box-shadow:0 12px 35px #000}h1{font-size:23px;margin:0 0 12px;color:" + color + "}.brand{color:#f34255;font-weight:900;letter-spacing:1px}table{width:100%;margin-top:22px;border-collapse:collapse}th,td{text-align:right;padding:12px 8px;border-bottom:1px solid #ffffff20}th{color:#aeb5c0;width:38%}.note{line-height:2;color:#aeb5c0;font-size:12px;margin-top:18px}</style><main class='card'><div class='brand'>NEXFAI</div><h1>" + heading + "</h1><p>" + html.escape(str(result.get("reason") or ("امضای سرور و رکورد دفترکل بررسی شد." if result.get("valid") else ""))) + "</p><table>" + detail + "</table><p class='note'>این صفحه از سرور NEXFAI پاسخ می‌دهد. تصویر یا متن رسید به‌تنهایی ملاک پرداخت نیست؛ وضعیت فعلی بالا، مرجع نهایی بررسی است.</p></main></html>")
 
 
 def _miniapp_validate_existing_sqlite(path):
@@ -17538,7 +17538,7 @@ def _miniapp_ton_request_detail(user_id, request_id):
 
 
 # ==========================================
-# VELTRA AI authentication lives in veltra_ai.py; this file only routes requests.
+# NEXFAI AI authentication lives in veltra_ai.py; this file only routes requests.
 # ==========================================
 
 # ==========================================
@@ -17647,11 +17647,11 @@ def _miniapp_google_start(user_id):
 
 def _miniapp_google_callback_page(success=False, message=""):
     heading = "حساب Google متصل شد" if success else "اتصال حساب Google انجام نشد"
-    safe_message = html.escape(str(message or ("حساب Gmail تأییدشده با موفقیت به VELTRA متصل شد." if success else "درخواست اتصال تکمیل نشد؛ به VELTRA برگرد و دوباره تلاش کن.")))
+    safe_message = html.escape(str(message or ("حساب Gmail تأییدشده با موفقیت به NEXFAI متصل شد." if success else "درخواست اتصال تکمیل نشد؛ به NEXFAI برگرد و دوباره تلاش کن.")))
     accent = "#53d6a0" if success else "#ff7182"
     return ("<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
-            "<meta name='referrer' content='no-referrer'><title>VELTRA · Google</title>"
+            "<meta name='referrer' content='no-referrer'><title>NEXFAI · Google</title>"
             f"<body style='margin:0;min-height:100vh;background:#070b16;color:#f4f6ff;font-family:Tahoma,Arial,sans-serif;display:grid;place-items:center;padding:24px'>"
             f"<main style='width:min(100%,460px);box-sizing:border-box;padding:30px;border:1px solid #6178bb66;border-radius:26px;background:linear-gradient(145deg,#17223a,#0d1322);box-shadow:0 20px 70px #0009;text-align:center'>"
             f"<div style='font-size:42px;color:{accent}'>✦</div><h1 style='font-size:23px'>{heading}</h1>"
@@ -17682,7 +17682,7 @@ def _miniapp_google_oauth_callback(handler):
                 (state_hash,),
             ).fetchone()
             if not row or row["consumed_at"] is not None or int(row["expires_at"] or 0) < now:
-                raise ValueError("درخواست اتصال منقضی شده یا قبلاً استفاده شده است. دوباره از VELTRA شروع کن.")
+                raise ValueError("درخواست اتصال منقضی شده یا قبلاً استفاده شده است. دوباره از NEXFAI شروع کن.")
             changed = con.execute(
                 "UPDATE miniapp_google_oauth_states SET consumed_at=? WHERE state_hash=? AND consumed_at IS NULL",
                 (now, state_hash),
@@ -17741,7 +17741,7 @@ def _miniapp_google_oauth_callback(handler):
         token_nonce = str(claims.get("nonce") or "")
         audience_values = audience if isinstance(audience, (list, tuple)) else [audience]
         if cfg["client_id"] not in audience_values:
-            raise ValueError("شناسه این حساب Google با برنامه VELTRA مطابقت ندارد.")
+            raise ValueError("شناسه این حساب Google با برنامه NEXFAI مطابقت ندارد.")
         if issuer not in {"accounts.google.com", "https://accounts.google.com"}:
             raise ValueError("صادرکننده شناسه هویت Google معتبر نیست.")
         if not subject or len(subject) > 255 or expires <= now or issued > now + 60 or now - issued > 900:
@@ -17760,10 +17760,10 @@ def _miniapp_google_oauth_callback(handler):
         with db() as con:
             existing = con.execute("SELECT id,user_id FROM miniapp_google_accounts WHERE google_sub=?", (subject,)).fetchone()
             if existing and int(existing["user_id"]) != owner_uid:
-                raise ValueError("این حساب Google قبلاً به یک حساب دیگر VELTRA متصل شده است.")
+                raise ValueError("این حساب Google قبلاً به یک حساب دیگر NEXFAI متصل شده است.")
             email_owner = con.execute("SELECT id FROM miniapp_google_accounts WHERE user_id=? AND email=? AND google_sub<>?", (owner_uid, email_value, subject)).fetchone()
             if email_owner:
-                raise ValueError("این ایمیل قبلاً به همین حساب VELTRA متصل شده است.")
+                raise ValueError("این ایمیل قبلاً به همین حساب NEXFAI متصل شده است.")
             account_count = int(con.execute("SELECT COUNT(*) FROM miniapp_google_accounts WHERE user_id=?", (owner_uid,)).fetchone()[0])
             if not existing and account_count >= _GOOGLE_MAX_LINKED_ACCOUNTS:
                 raise ValueError(f"حداکثر {_GOOGLE_MAX_LINKED_ACCOUNTS} حساب Google قابل اتصال است.")
@@ -17776,8 +17776,8 @@ def _miniapp_google_oauth_callback(handler):
                 (owner_uid, subject, email_value, display_name, picture_url, is_active, iran_timestamp_now()),
             )
         # Tokens are deliberately not stored; only the verified Google subject and profile claims remain.
-        logger.info("Google identity linked to VELTRA user_id=%s", owner_uid)
-        handler._send_html(200, _miniapp_google_callback_page(True, "ایمیل Gmail تأییدشده به حساب VELTRA متصل شد."))
+        logger.info("Google identity linked to NEXFAI user_id=%s", owner_uid)
+        handler._send_html(200, _miniapp_google_callback_page(True, "ایمیل Gmail تأییدشده به حساب NEXFAI متصل شد."))
     except ValueError as exc:
         handler._send_html(400, _miniapp_google_callback_page(False, str(exc)))
     except httpx.HTTPError:
@@ -17785,7 +17785,7 @@ def _miniapp_google_oauth_callback(handler):
         handler._send_html(502, _miniapp_google_callback_page(False, "ارتباط امن با Google ناموفق بود؛ کمی بعد دوباره تلاش کن."))
     except Exception:
         logger.exception("Google OAuth callback failed")
-        handler._send_html(500, _miniapp_google_callback_page(False, "اتصال Google با خطای داخلی مواجه شد؛ دوباره از VELTRA شروع کن."))
+        handler._send_html(500, _miniapp_google_callback_page(False, "اتصال Google با خطای داخلی مواجه شد؛ دوباره از NEXFAI شروع کن."))
 
 
 def _miniapp_google_activate(user_id, account_id):
@@ -17907,7 +17907,7 @@ def _miniapp_http_auth(handler):
                     admin_id = int(ADMIN_ID)
                     if not _miniapp_rate_limit(admin_id, "wallet_case_link"):
                         raise OverflowError("تعداد درخواست‌های این پیوند زیاد است؛ کمی بعد دوباره تلاش کنید.")
-                    return {"id": admin_id, "username": "signed-wallet-case", "first_name": "VELTRA ADMIN", "last_name": ""}
+                    return {"id": admin_id, "username": "signed-wallet-case", "first_name": "NEXFAI ADMIN", "last_name": ""}
         except OverflowError:
             raise
         except Exception:
@@ -18281,7 +18281,7 @@ async def _miniapp_send_service_stars_invoice(user_id, payload, title, descripti
     return await _BLUPAL_APPLICATION.bot.send_invoice(
         chat_id=int(user_id), title=str(title)[:32], description=str(description)[:255],
         payload=str(payload), provider_token="", currency="XTR",
-        prices=[LabeledPrice(label="VELTRA PREMIUM digital service", amount=int(amount))],
+        prices=[LabeledPrice(label="NEXFAI digital service", amount=int(amount))],
         start_parameter="vlt_" + str(payload)[-12:], protect_content=True,
     )
 
@@ -18737,7 +18737,7 @@ def _miniapp_catalog_listing_all():
 
 
 # ============================================================================
-# VELTRA PREMIUM — Customer VIP, purchase loyalty points and smart offers.
+# NEXFAI — Customer VIP, purchase loyalty points and smart offers.
 # Additive-only schema; existing referral points, referral commissions, coupons,
 # wallet transactions and order/payment records remain separate and untouched.
 # ============================================================================
@@ -19522,7 +19522,7 @@ def _miniapp_http_get(handler, route):
                        "انتقال دستی درآمد رفرال غیرفعال است." if route.endswith("/transfer") else
                        "تبدیل درآمد رفرال به استارز غیرفعال است.")
             return _miniapp_send_json(handler, 410, {"ok": False, "error": message})
-        # VELTRA AI request processing is centralized in veltra_ai.py.
+        # NEXFAI AI request processing is centralized in veltra_ai.py.
         # This module handles only the store/service Mini App routes.
         if route.startswith("/api/miniapp/ai/"):
             return _veltra_ai_http_get(handler, route)
@@ -19788,7 +19788,7 @@ def _miniapp_http_get(handler, route):
         if route == "/api/miniapp/google/accounts":
             _miniapp_google_ensure_schema()
             return _miniapp_send_json(handler, 200, {"ok": True, "accounts": _miniapp_google_accounts(uid),
-                "max_accounts": _GOOGLE_MAX_LINKED_ACCOUNTS, "identity_note": "Telegram remains the identity for VELTRA orders."})
+                "max_accounts": _GOOGLE_MAX_LINKED_ACCOUNTS, "identity_note": "Telegram remains the identity for NEXFAI orders."})
         if route == "/api/miniapp/personalization":
             return _miniapp_send_json(handler, 200, {"ok": True, **_miniapp_personalization_payload(uid)})
         if route == "/api/miniapp/favorites":
@@ -20568,8 +20568,8 @@ def _miniapp_http_post(handler, route, method):
                             (payload, uid, product_id, str(current["name"] or product["name"])[:160], str(current["category"] or product["category"])[:40],
                              int(price_toman), stars_amount, details, recipient_user_id, str(recipient_username or "")[:64],
                              str(current["telegram_gift_id"] or ""), str(delivery_mode or "manual"), 1 if inventory_enabled else 0, now_text, expires_text))
-            title = str(product.get("name") or "خدمات VELTRA")[:32]
-            description = ("خرید خدمت دیجیتال VELTRA PREMIUM · کد " + payload[-8:])[:255]
+            title = str(product.get("name") or "خدمات NEXFAI")[:32]
+            description = ("خرید خدمت دیجیتال NEXFAI · کد " + payload[-8:])[:255]
             future = asyncio.run_coroutine_threadsafe(
                 _miniapp_send_service_stars_invoice(uid, payload, title, description, stars_amount), _BLUPAL_LOOP
             )
@@ -20953,7 +20953,7 @@ def _miniapp_http_post(handler, route, method):
                 raise ValueError("درخواست یا عملیات معتبر نیست.")
             result = _enh_review_coupon_request(request_pk, uid, action)
             if action == "approve":
-                _earnings_notify_telegram(result["user_id"], f"کد تخفیف اختصاصی ولترا پرمیوم 💎 | veltra premium شما ساخته شد: {result['coupon_code']}\nمیزان تخفیف: {result['discount_pct']}٪\nاین کد فقط یک‌بار و فقط برای حساب شما قابل استفاده است.")
+                _earnings_notify_telegram(result["user_id"], f"کد تخفیف اختصاصی NEXFAI 💎 | veltra premium شما ساخته شد: {result['coupon_code']}\nمیزان تخفیف: {result['discount_pct']}٪\nاین کد فقط یک‌بار و فقط برای حساب شما قابل استفاده است.")
             else:
                 _earnings_notify_telegram(result["user_id"], f"درخواست ساخت کد تخفیف #{request_pk} رد شد؛ ۳۰ امتیاز رزروشده آزاد شد.")
             return _miniapp_send_json(handler, 200, {"ok": True, **result})
@@ -21143,7 +21143,7 @@ def _miniapp_http_post(handler, route, method):
                 log_admin_action(con,uid,"reward_mission_updated",mission_id,json.dumps(body,ensure_ascii=False)[:2000])
             return _miniapp_send_json(handler,200,{"ok":True})
         if route == "/api/miniapp/earnings/withdraw" and method == "POST":
-            # Cash payout is intentionally disabled for ولترا پرمیوم 💎 | veltra premium rewards.
+            # Cash payout is intentionally disabled for NEXFAI 💎 | veltra premium rewards.
             # Legacy rows remain in the ledger for audit; users may only transfer
             # earned credit to the internal purchase wallet only.
             return _miniapp_send_json(handler, 410, {"ok": False, "error": "برداشت نقدی درآمد رفرال پشتیبانی نمی‌شود."})
@@ -21334,7 +21334,7 @@ def _miniapp_http_post(handler, route, method):
                 raw_withdraw = body.get("allow_withdraw")
                 wants_cash = raw_withdraw is True or str(raw_withdraw).strip().lower() in {"1", "true", "yes", "on"}
                 if wants_cash:
-                    raise ValueError("برداشت نقدی طبق سیاست ولترا پرمیوم 💎 | veltra premium غیرفعال است و قابل فعال‌سازی نیست.")
+                    raise ValueError("برداشت نقدی طبق سیاست NEXFAI 💎 | veltra premium غیرفعال است و قابل فعال‌سازی نیست.")
                 values["earnings_allow_withdraw"] = "0"
             if "allow_wallet_transfer" in body:
                 if bool(body["allow_wallet_transfer"]):
@@ -22150,15 +22150,15 @@ async def _miniapp_start_purchase_deeplink(update, context):
 
 
 # -----------------------------------------------------------------------------
-# VELTRA ADVANCED external BluPal checkout.
+# NEXFAI ADVANCED external BluPal checkout.
 # This is a standalone browser checkout; the Telegram Mini App continues to
 # offer Stars for the same digital subscription, as required by Telegram rules.
-_VELTRA_BLUPAL_CHECKOUT_HTML = r"""<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#080b12"><title>VELTRA · خرید ADVANCED</title><style>
-:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#080b12;color:#f4f6fb}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% -10%,#24314b88,transparent 42%),#080b12;padding:28px 14px}.wrap{max-width:540px;margin:5vh auto}.brand{font-size:12px;letter-spacing:3px;color:#c5d4ef}.card{margin-top:18px;padding:25px;border:1px solid #ffffff20;border-radius:24px;background:linear-gradient(145deg,#151d2d,#0d121e);box-shadow:0 24px 80px #0008}h1{font-size:24px;margin:8px 0}.muted{color:#9ba8bd;line-height:2;font-size:13px}.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}.plan{background:#111a29;border:1px solid #ffffff1d;border-radius:16px;padding:15px;text-align:right;color:#fff}.plan:focus,.plan.selected{border-color:#9db9e8;background:#1a2940}.plan b{display:block;font-size:16px}.plan small{display:block;color:#aebbd0;margin-top:8px}.primary{width:100%;padding:15px;border-radius:15px;background:linear-gradient(100deg,#dce7f8,#8fa8d1);color:#101827;font-weight:bold;font-size:15px}.primary:disabled{opacity:.45;cursor:not-allowed}.status{min-height:28px;margin-top:14px;color:#b9c6da;font-size:13px;line-height:1.9}.note{font-size:11px;color:#7f8da4;line-height:1.9;margin-top:16px}.login-gate{padding:17px;margin:18px 0;border:1px solid #ffffff20;border-radius:17px;background:#101827;text-align:center}.login-gate h2{font-size:15px;margin:0 0 8px}.login-gate p{font-size:12px;color:#9ba8bd;line-height:1.9;margin:0 0 12px}.login-widget{display:flex;justify-content:center;min-height:44px;align-items:center}a{color:#c8d8f3}[hidden]{display:none!important}</style></head><body><main class="wrap"><div class="brand">VELTRA AI · SECURE CHECKOUT</div><section class="card"><div class="muted">اشتراک ویژه</div><h1>ADVANCED</h1><p class="muted">پرداخت تومانی از طریق درگاه BluPal. اشتراک فقط پس از استعلام وضعیت پرداخت از سرور درگاه فعال می‌شود.</p>
-<section class="login-gate" id="loginGate"><h2>ورود امن به VELTRA ID</h2><p>با همان حساب تلگرامی وارد شو که قبلاً به VELTRA ID متصل کرده‌ای.</p><a class="primary login-widget" id="telegramLoginWidget" href="/api/veltra/oidc/start?next=%2Fveltra%2Fcheckout" style="display:block;text-decoration:none;text-align:center">ادامه با تلگرام</a></section>
-<div class="plans" id="plans"><button class="plan selected" data-months="1" type="button"><b>۱ ماه</b><small>__VELTRA_ADVANCED_PRICE_1__ تومان</small></button><button class="plan" data-months="3" type="button"><b>۳ ماه</b><small>__VELTRA_ADVANCED_PRICE_3__ تومان</small></button><button class="plan" data-months="6" type="button"><b>۶ ماه</b><small>__VELTRA_ADVANCED_PRICE_6__ تومان</small></button><button class="plan" data-months="12" type="button"><b>۱۲ ماه</b><small>__VELTRA_ADVANCED_PRICE_12__ تومان</small></button></div><button class="primary" id="pay" type="button" disabled>ادامه به پرداخت امن BluPal</button><div class="status" id="status" aria-live="polite">برای ادامه، ابتدا با تلگرام وارد شو.</div><div class="note">این صفحهٔ مستقل وب است. خرید دیجیتال درون ربات و Mini App تلگرام از مسیر Telegram Stars انجام می‌شود. کد بازیابی VELTRA ID را در هیچ صفحهٔ پرداختی وارد نکن.</div><p class="note"><a href="/ai">بازگشت به VELTRA AI</a></p></section></main>
+_VELTRA_BLUPAL_CHECKOUT_HTML = r"""<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#080b12"><title>NEXFAI · خرید ADVANCED</title><style>
+:root{color-scheme:dark;font-family:Tahoma,Arial,sans-serif;background:#080b12;color:#f4f6fb}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 85% -10%,#24314b88,transparent 42%),#080b12;padding:28px 14px}.wrap{max-width:540px;margin:5vh auto}.brand{font-size:12px;letter-spacing:3px;color:#c5d4ef}.card{margin-top:18px;padding:25px;border:1px solid #ffffff20;border-radius:24px;background:linear-gradient(145deg,#151d2d,#0d121e);box-shadow:0 24px 80px #0008}h1{font-size:24px;margin:8px 0}.muted{color:#9ba8bd;line-height:2;font-size:13px}.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:22px 0}.plan{background:#111a29;border:1px solid #ffffff1d;border-radius:16px;padding:15px;text-align:right;color:#fff}.plan:focus,.plan.selected{border-color:#9db9e8;background:#1a2940}.plan b{display:block;font-size:16px}.plan small{display:block;color:#aebbd0;margin-top:8px}.primary{width:100%;padding:15px;border-radius:15px;background:linear-gradient(100deg,#dce7f8,#8fa8d1);color:#101827;font-weight:bold;font-size:15px}.primary:disabled{opacity:.45;cursor:not-allowed}.status{min-height:28px;margin-top:14px;color:#b9c6da;font-size:13px;line-height:1.9}.note{font-size:11px;color:#7f8da4;line-height:1.9;margin-top:16px}.login-gate{padding:17px;margin:18px 0;border:1px solid #ffffff20;border-radius:17px;background:#101827;text-align:center}.login-gate h2{font-size:15px;margin:0 0 8px}.login-gate p{font-size:12px;color:#9ba8bd;line-height:1.9;margin:0 0 12px}.login-widget{display:flex;justify-content:center;min-height:44px;align-items:center}a{color:#c8d8f3}[hidden]{display:none!important}</style></head><body><main class="wrap"><div class="brand">NEXFAI AI · SECURE CHECKOUT</div><section class="card"><div class="muted">اشتراک ویژه</div><h1>ADVANCED</h1><p class="muted">پرداخت تومانی از طریق درگاه BluPal. اشتراک فقط پس از استعلام وضعیت پرداخت از سرور درگاه فعال می‌شود.</p>
+<section class="login-gate" id="loginGate"><h2>ورود امن به NEXFAI ID</h2><p>با همان حساب تلگرامی وارد شو که قبلاً به NEXFAI ID متصل کرده‌ای.</p><a class="primary login-widget" id="telegramLoginWidget" href="/api/veltra/oidc/start?next=%2Fveltra%2Fcheckout" style="display:block;text-decoration:none;text-align:center">ادامه با تلگرام</a></section>
+<div class="plans" id="plans"><button class="plan selected" data-months="1" type="button"><b>۱ ماه</b><small>__VELTRA_ADVANCED_PRICE_1__ تومان</small></button><button class="plan" data-months="3" type="button"><b>۳ ماه</b><small>__VELTRA_ADVANCED_PRICE_3__ تومان</small></button><button class="plan" data-months="6" type="button"><b>۶ ماه</b><small>__VELTRA_ADVANCED_PRICE_6__ تومان</small></button><button class="plan" data-months="12" type="button"><b>۱۲ ماه</b><small>__VELTRA_ADVANCED_PRICE_12__ تومان</small></button></div><button class="primary" id="pay" type="button" disabled>ادامه به پرداخت امن BluPal</button><div class="status" id="status" aria-live="polite">برای ادامه، ابتدا با تلگرام وارد شو.</div><div class="note">این صفحهٔ مستقل وب است. خرید دیجیتال درون ربات و Mini App تلگرام از مسیر Telegram Stars انجام می‌شود. کد بازیابی NEXFAI ID را در هیچ صفحهٔ پرداختی وارد نکن.</div><p class="note"><a href="/ai">بازگشت به NEXFAI AI</a></p></section></main>
 <script>
-(()=>{let months=1,invoiceId='',poller=null,authenticated=false;const $=id=>document.getElementById(id),status=t=>$('status').textContent=t;function cookie(n){return document.cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith(n+'='))?.slice(n.length+1)||''}async function api(url,opts={}){const method=String(opts.method||'GET').toUpperCase();const headers={'Content-Type':'application/json',...(opts.headers||{})};if(!['GET','HEAD','OPTIONS'].includes(method)){headers['X-VELTRA-CSRF']=decodeURIComponent(cookie('veltra_ai_csrf')||cookie('__Host-veltra_ai_csrf'))}const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...opts,headers});let d={};try{d=await r.json()}catch(_){}if(!r.ok||d.ok===false)throw new Error(d.error||'درخواست ناموفق بود.');return d}function setAuthenticated(value){authenticated=!!value;$('loginGate').hidden=authenticated;$('pay').disabled=!authenticated;if(!authenticated)status('برای خرید، با حساب تلگرامی متصل به VELTRA ID وارد شو.');else status('حساب تأیید شد؛ دورهٔ اشتراک را انتخاب کن.')}async function check(){if(!invoiceId)return;try{const d=await api('/api/veltra/blupal/status?invoice_id='+encodeURIComponent(invoiceId));if(d.status==='paid'){clearInterval(poller);status('پرداخت تأیید شد؛ اشتراک ADVANCED فعال است.');$('pay').disabled=false;$('pay').textContent='پرداخت با موفقیت انجام شد';return}if(d.status==='expired'||d.status==='canceled'||d.status==='failed'){clearInterval(poller);status('فاکتور منقضی یا ناموفق شد. دوباره تلاش کن.');$('pay').disabled=!authenticated;return}status('در انتظار تأیید پرداخت BluPal…')}catch(e){status(e.message)}}document.querySelectorAll('.plan').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.plan').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');months=Number(btn.dataset.months)}));$('pay').addEventListener('click',async()=>{if(!authenticated)return;let paymentTab=null;try{paymentTab=window.open('about:blank','_blank');$('pay').disabled=true;status('در حال ساخت فاکتور امن…');const d=await api('/api/veltra/blupal/create',{method:'POST',body:JSON.stringify({duration_months:months})});invoiceId=d.invoice_id;if(!d.payment_link)throw new Error('لینک پرداخت از درگاه دریافت نشد.');status('فاکتور ساخته شد؛ پرداخت را در پنجره BluPal تکمیل کن.');if(paymentTab){paymentTab.opener=null;paymentTab.location=d.payment_link}else{window.location.assign(d.payment_link);return}poller=setInterval(check,4000);await check()}catch(e){if(paymentTab)try{paymentTab.close()}catch(_){}status(e.message);$('pay').disabled=!authenticated}});api('/api/ai-auth/me').then(d=>setAuthenticated(!!d.authenticated)).catch(()=>setAuthenticated(false));})();
+(()=>{let months=1,invoiceId='',poller=null,authenticated=false;const $=id=>document.getElementById(id),status=t=>$('status').textContent=t;function cookie(n){return document.cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith(n+'='))?.slice(n.length+1)||''}async function api(url,opts={}){const method=String(opts.method||'GET').toUpperCase();const headers={'Content-Type':'application/json',...(opts.headers||{})};if(!['GET','HEAD','OPTIONS'].includes(method)){headers['X-NEXFAI-CSRF']=decodeURIComponent(cookie('veltra_ai_csrf')||cookie('__Host-veltra_ai_csrf'))}const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...opts,headers});let d={};try{d=await r.json()}catch(_){}if(!r.ok||d.ok===false)throw new Error(d.error||'درخواست ناموفق بود.');return d}function setAuthenticated(value){authenticated=!!value;$('loginGate').hidden=authenticated;$('pay').disabled=!authenticated;if(!authenticated)status('برای خرید، با حساب تلگرامی متصل به NEXFAI ID وارد شو.');else status('حساب تأیید شد؛ دورهٔ اشتراک را انتخاب کن.')}async function check(){if(!invoiceId)return;try{const d=await api('/api/veltra/blupal/status?invoice_id='+encodeURIComponent(invoiceId));if(d.status==='paid'){clearInterval(poller);status('پرداخت تأیید شد؛ اشتراک ADVANCED فعال است.');$('pay').disabled=false;$('pay').textContent='پرداخت با موفقیت انجام شد';return}if(d.status==='expired'||d.status==='canceled'||d.status==='failed'){clearInterval(poller);status('فاکتور منقضی یا ناموفق شد. دوباره تلاش کن.');$('pay').disabled=!authenticated;return}status('در انتظار تأیید پرداخت BluPal…')}catch(e){status(e.message)}}document.querySelectorAll('.plan').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.plan').forEach(x=>x.classList.remove('selected'));btn.classList.add('selected');months=Number(btn.dataset.months)}));$('pay').addEventListener('click',async()=>{if(!authenticated)return;let paymentTab=null;try{paymentTab=window.open('about:blank','_blank');$('pay').disabled=true;status('در حال ساخت فاکتور امن…');const d=await api('/api/veltra/blupal/create',{method:'POST',body:JSON.stringify({duration_months:months})});invoiceId=d.invoice_id;if(!d.payment_link)throw new Error('لینک پرداخت از درگاه دریافت نشد.');status('فاکتور ساخته شد؛ پرداخت را در پنجره BluPal تکمیل کن.');if(paymentTab){paymentTab.opener=null;paymentTab.location=d.payment_link}else{window.location.assign(d.payment_link);return}poller=setInterval(check,4000);await check()}catch(e){if(paymentTab)try{paymentTab.close()}catch(_){}status(e.message);$('pay').disabled=!authenticated}});api('/api/ai-auth/me').then(d=>setAuthenticated(!!d.authenticated)).catch(()=>setAuthenticated(false));})();
 </script></body></html>"""
 
 
@@ -22263,7 +22263,7 @@ def _veltra_blupal_check_invoice(account_id, invoice_id):
 
 
 def _veltra_ai_telegram_widget_login(handler):
-    # Validate official Telegram Login Widget data, then reuse one VELTRA ID.
+    # Validate official Telegram Login Widget data, then reuse one NEXFAI ID.
     try:
         if not _veltra_ai_origin_is_valid(handler):
             return _veltra_ai_send_auth_json(handler, 403, {"ok": False, "error": "دامنهٔ امن ورود درست تنظیم نشده است؛ MINI_APP_URL را بررسی کن."})
@@ -22320,7 +22320,7 @@ def _veltra_ai_telegram_widget_login(handler):
         return _veltra_ai_send_auth_json(handler, 400, {"ok": False, "error": str(exc)[:240]})
     except Exception:
         reference = secrets.token_hex(4).upper()
-        logger.exception("VELTRA Telegram browser login failed reference=%s", reference)
+        logger.exception("NEXFAI Telegram browser login failed reference=%s", reference)
         return _veltra_ai_send_auth_json(handler, 500, {
             "ok": False, "error": "ورود وب انجام نشد؛ تنظیمات سرور را بررسی کن.",
             "error_reference": reference,
@@ -22392,7 +22392,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
         if route == "/api/veltra-id/auth-notice":
             return self._send(410, {"ok": False, "error": "مسیر اعلان ورود قدیمی غیرفعال است."})
         if route.rstrip("/") == "/ai":
-            # VELTRA AI is a standalone workspace authenticated by VELTRA ID.
+            # NEXFAI AI is a standalone workspace authenticated by NEXFAI ID.
             return self._send_html(200, VELTRA_AI_HTML)
         if route == "/api/ai-auth/me":
             return _veltra_ai_auth_me(self)
@@ -22410,7 +22410,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
             except PermissionError as exc:
                 return self._send(403, {"ok": False, "error": str(exc)})
             except Exception as exc:
-                logger.warning("VELTRA BluPal invoice status check failed", exc_info=True)
+                logger.warning("NEXFAI BluPal invoice status check failed", exc_info=True)
                 return self._send(400, {"ok": False, "error": str(exc)[:240]})
         if route == "/api/veltra-id/sessions":
             return _veltra_ai_sessions(self)
@@ -22421,7 +22421,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
             tokens = params.get("case_token") or []
             case_id = int(browser_case_match.group(1))
             if len(expiries) != 1 or len(tokens) != 1 or not _wallet_admin_topup_case_signature_valid(case_id, expiries[0], tokens[0]):
-                return self._send_html(403, "<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>VELTRA PREMIUM</title><body style='margin:0;background:#050506;color:#fff;font-family:Tahoma;padding:32px;text-align:center'><h2>پیوند امن نامعتبر یا منقضی شده است</h2><p>برای دریافت پیوند جدید، از پیام مدیریت ربات استفاده کنید.</p></body></html>")
+                return self._send_html(403, "<!doctype html><html lang='fa' dir='rtl'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>NEXFAI</title><body style='margin:0;background:#050506;color:#fff;font-family:Tahoma;padding:32px;text-align:center'><h2>پیوند امن نامعتبر یا منقضی شده است</h2><p>برای دریافت پیوند جدید، از پیام مدیریت ربات استفاده کنید.</p></body></html>")
             return self._send_html(200, _wallet_admin_case_browser_html(case_id, expiries[0], tokens[0]))
         if route.startswith("/wallet/verify/"):
             try:
@@ -22430,7 +22430,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
             except Exception:
                 rate_identity = 0
             if not _miniapp_rate_limit(rate_identity, "wallet_receipt_verify"):
-                return self._send_html(429, "<!doctype html><meta charset='utf-8'><title>VELTRA PREMIUM</title><p dir='rtl'>تعداد درخواست‌های استعلام زیاد است؛ کمی بعد دوباره تلاش کنید.</p>")
+                return self._send_html(429, "<!doctype html><meta charset='utf-8'><title>NEXFAI</title><p dir='rtl'>تعداد درخواست‌های استعلام زیاد است؛ کمی بعد دوباره تلاش کنید.</p>")
             code = route.rsplit("/", 1)[-1]
             params = parse_qs(urlsplit(self.path).query)
             signature = (params.get("sig") or [""])[0]
@@ -22532,7 +22532,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
             "/api/veltra-id/password/reset", "/api/veltra-id/phone/recover",
             "/api/veltra-id/create", "/api/ai-auth/id/login",
         }:
-            return self._send(410, {"ok": False, "error": "ورود ایمیلی و پیامکی غیرفعال است؛ از ادامه با تلگرام یا بازیابی حساب VELTRA استفاده کن."})
+            return self._send(410, {"ok": False, "error": "ورود ایمیلی و پیامکی غیرفعال است؛ از ادامه با تلگرام یا بازیابی حساب NEXFAI استفاده کن."})
         if route == "/api/ai-auth/logout":
             return _veltra_ai_auth_logout(self)
         if route == "/api/veltra/telegram-login":
@@ -22550,7 +22550,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
             except PermissionError as exc:
                 return self._send(403, {"ok": False, "error": str(exc)})
             except Exception as exc:
-                logger.warning("VELTRA BluPal invoice creation failed", exc_info=True)
+                logger.warning("NEXFAI BluPal invoice creation failed", exc_info=True)
                 return self._send(400, {"ok": False, "error": str(exc)[:240]})
         if route == "/api/veltra-id/telegram/login":
             return _veltra_ai_telegram_login(self)
@@ -22808,7 +22808,7 @@ async def handle_wallet_callback(query, context):
             row = con.execute("SELECT balance FROM users WHERE user_id=?", (user_id,)).fetchone()
             last = con.execute("SELECT id,invoice_id,amount_toman,status,created_at FROM wallet_topups WHERE user_id=? ORDER BY id DESC LIMIT 3", (user_id,)).fetchall()
         balance = int(row["balance"] or 0) if row else 0
-        lines = ["👛 کیف پول ولترا پرمیوم 💎 | veltra premium", "━━━━━━━━━━━━━━━━━━", f"💰 موجودی: {toman(balance)} تومان"]
+        lines = ["👛 کیف پول NEXFAI 💎 | veltra premium", "━━━━━━━━━━━━━━━━━━", f"💰 موجودی: {toman(balance)} تومان"]
         if last:
             lines.extend(["", "آخرین درخواست‌های شارژ:"])
             for x in last:
@@ -23031,7 +23031,7 @@ async def handle_wallet_callback(query, context):
                     rows=con.execute("SELECT id,user_id,amount,balance_after,kind,reference,reason,actor_admin_id,created_at FROM wallet_transactions ORDER BY id").fetchall()
                     writer.writerows([tuple(r) for r in rows]); filename="seyed_wallet_transactions.csv"
             bio=io.BytesIO(output.getvalue().encode("utf-8-sig")); bio.name=filename
-            await context.bot.send_document(chat_id=ADMIN_ID,document=bio,filename=filename,caption="گزارش خروجی کیف پول ولترا پرمیوم 💎 | veltra premium")
+            await context.bot.send_document(chat_id=ADMIN_ID,document=bio,filename=filename,caption="گزارش خروجی کیف پول NEXFAI 💎 | veltra premium")
             await query.answer("فایل گزارش ارسال شد."); return True
     return False
 
@@ -23637,7 +23637,7 @@ async def _show_customer_topup_screen(query, context, user_id, *, suggested_amou
         lines.append(f"<b>💰 مبلغ پیشنهادی شارژ:</b> {_persian_toman(amount)} تومان")
     lines.extend([
         "",
-        "<blockquote>✨ برای افزایش موجودی، مینی‌اپ VELTRA PREMIUM را باز کن و درخواست شارژ را همان‌جا ثبت کن.</blockquote>",
+        "<blockquote>✨ برای افزایش موجودی، مینی‌اپ NEXFAI را باز کن و درخواست شارژ را همان‌جا ثبت کن.</blockquote>",
         "<b>👇 برای ادامه، دکمه زیر رو انتخاب کن.</b>",
     ])
     keyboard = InlineKeyboardMarkup([
@@ -23819,7 +23819,7 @@ def wallet_admin_home_text():
         pending = int(con.execute("SELECT COUNT(*) FROM wallet_topups WHERE status IN ('REVIEW','WAITING_RECEIPT')").fetchone()[0])
         reports = int(con.execute("SELECT COUNT(*) FROM wallet_payment_reports WHERE status='REVIEW'").fetchone()[0])
         txs = int(con.execute("SELECT COUNT(*) FROM wallet_transactions").fetchone()[0])
-    return ("<b>👛 مدیریت کیف پول | ولترا پرمیوم 💎 | veltra premium</b>\n\n"
+    return ("<b>👛 مدیریت کیف پول | NEXFAI 💎 | veltra premium</b>\n\n"
             f"<b>👥 کاربران: {users:,}</b>\n<b>💰 مجموع موجودی: {wallet_ascii_amount(balance)} تومان</b>\n"
             f"<b>🔄 تراکنش‌های ثبت‌شده: {txs:,}</b>\n<b>🧾 رسیدهای در انتظار بررسی: {pending}</b>\n"
             f"<b>📩 گزارش‌های پرداخت دیرهنگام: {reports}</b>")
@@ -24205,7 +24205,7 @@ def _wallet_notify_manual_topup_decision(topup_id, action, reason=""):
                 "موجودی کیف پول تغییری نکرده است."), parse_mode="HTML")
         else:
             title = ("⏳ بررسی درخواست با تأخیر ادامه دارد." if action == "delay" else
-                     "📝 برای بررسی درخواست به اطلاعات بیشتری نیاز داریم." if action == "request_information" else "💬 پیام تازه‌ای از مدیریت VELTRA")
+                     "📝 برای بررسی درخواست به اطلاعات بیشتری نیاز داریم." if action == "request_information" else "💬 پیام تازه‌ای از مدیریت NEXFAI")
             await app.bot.send_message(chat_id=user_id, text=(
                 f"<b>{title}</b>\n"
                 f"<b>کد درخواست: {html_escape(row['public_code'] or ('VLT-TU-'+str(topup_id)))}</b>\n"
@@ -24328,7 +24328,7 @@ async def _wallet_notify_admin_manual_topup(topup_id):
 
     # Telegram media captions are limited; put concise, actionable facts with the receipt itself.
     caption_lines = [
-        "<b>VELTRA PREMIUM · بررسی واریزی کیف پول</b>",
+        "<b>NEXFAI · بررسی واریزی کیف پول</b>",
         f"<b>کد:</b> <code>{html_escape(code)}</code>  |  <b>مبلغ:</b> {amount:,} تومان",
         f"<b>واریز:</b> {rial:,} ریال  |  <b>کاربر:</b> {html_escape((full_name or 'نام ثبت نشده')[:64])}",
         f"<b>شناسه تلگرام:</b> <code>{uid}</code>  |  <b>نام کاربری:</b> @{html_escape((username or 'ثبت‌نشده')[:32])}",
@@ -24385,11 +24385,11 @@ async def _wallet_notify_admin_manual_topup(topup_id):
             if image_bytes.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
                 extension = "jpg" if image_bytes.startswith(b"\xff\xd8\xff") else "png"
                 media_message = await app.bot.send_photo(chat_id=int(ADMIN_ID),
-                    photo=InputFile(io.BytesIO(image_bytes), filename=f"VELTRA-{topup_id}.{extension}"),
+                    photo=InputFile(io.BytesIO(image_bytes), filename=f"NEXFAI-{topup_id}.{extension}"),
                     caption=caption, parse_mode="HTML", reply_markup=keyboard)
             else:
                 media_message = await app.bot.send_document(chat_id=int(ADMIN_ID),
-                    document=InputFile(io.BytesIO(image_bytes), filename=f"VELTRA-{topup_id}.webp"),
+                    document=InputFile(io.BytesIO(image_bytes), filename=f"NEXFAI-{topup_id}.webp"),
                     caption=caption, parse_mode="HTML", reply_markup=keyboard)
         else:
             media_type = str(top.get("receipt_media_type") or "").lower()
@@ -24875,7 +24875,7 @@ async def handle_wallet_callback(query, context):
         await query.edit_message_text(
             "<b>درگاه پرداخت قبلی غیرفعال است.</b>\n\n"
             "سوابق پرداخت‌های قبلی فقط برای مشاهده نگهداری می‌شوند. "
-            "برای شارژ جدید، درخواست را از مینی‌اپ VELTRA PREMIUM ثبت و رسید واریز را ارسال کنید.",
+            "برای شارژ جدید، درخواست را از مینی‌اپ NEXFAI ثبت و رسید واریز را ارسال کنید.",
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup([
                 [_wallet_topup_webapp_button()],
@@ -25138,7 +25138,7 @@ async def handle_wallet_callback(query, context):
         if not message_lines:
             message_lines.append("هنوز پیامی در این پرونده ثبت نشده است.")
         text = (
-            f"<b>🧾 پرونده کامل شارژ VELTRA · #{topup_id}</b>\n"
+            f"<b>🧾 پرونده کامل شارژ NEXFAI · #{topup_id}</b>\n"
             f"<b>کد سفارش:</b> <code>{html_escape(top.get('public_code') or ('VLT-TU-'+str(topup_id)))}</code>\n"
             f"<b>وضعیت فعلی:</b> {html_escape(status)}\n"
             "━━━━━━━━━━━━━━━━━━\n"
@@ -26456,7 +26456,7 @@ def _ensure_seyed_ops_schema(con=None):
         )""")
         connection.execute("INSERT OR IGNORE INTO app_settings(key,value) VALUES('service_maintenance_mode','0')")
         connection.execute("INSERT OR IGNORE INTO app_settings(key,value) VALUES('service_maintenance_message',?)", (
-            "🛠 فروشگاه ولترا پرمیوم 💎 | veltra premium موقتاً در حال به‌روزرسانی است.\n\nپیگیری سفارش‌ها و فاکتورهای قبلی و ارتباط با پشتیبانی در دسترس است. شروع خرید و پرداخت جدید پس از پایان تعمیرات فعال می‌شود.",
+            "🛠 فروشگاه NEXFAI 💎 | veltra premium موقتاً در حال به‌روزرسانی است.\n\nپیگیری سفارش‌ها و فاکتورهای قبلی و ارتباط با پشتیبانی در دسترس است. شروع خرید و پرداخت جدید پس از پایان تعمیرات فعال می‌شود.",
         ))
         if own_connection:
             connection.commit()
@@ -26489,13 +26489,13 @@ def _seyed_maintenance_enabled():
             row = con.execute("SELECT value FROM app_settings WHERE key='service_maintenance_mode'").fetchone()
         return bool(row and str(row[0]).strip().lower() in {"1", "true", "yes", "on"})
     except Exception:
-        logger.exception("Could not read ولترا پرمیوم 💎 | veltra premium maintenance setting; fail-open preserves existing service")
+        logger.exception("Could not read NEXFAI 💎 | veltra premium maintenance setting; fail-open preserves existing service")
         return False
 
 
 def _seyed_maintenance_message():
     default = (
-        "🛠 فروشگاه ولترا پرمیوم 💎 | veltra premium موقتاً در حال به‌روزرسانی است.\n\n"
+        "🛠 فروشگاه NEXFAI 💎 | veltra premium موقتاً در حال به‌روزرسانی است.\n\n"
         "پیگیری سفارش‌ها و فاکتورهای قبلی و ارتباط با پشتیبانی در دسترس است. "
         "شروع خرید و پرداخت جدید پس از پایان تعمیرات فعال می‌شود."
     )
@@ -26648,7 +26648,7 @@ def _seyed_service_mode_page():
     enabled = _seyed_maintenance_enabled()
     notice = _seyed_maintenance_message()
     lines = [
-        "🛠 کنترل وضعیت سرویس | ولترا پرمیوم 💎 | veltra premium",
+        "🛠 کنترل وضعیت سرویس | NEXFAI 💎 | veltra premium",
         "━━━━━━━━━━━━━━━━━━",
         f"حالت تعمیرات: {'🔴 روشن' if enabled else '🟢 خاموش'}",
         "",
@@ -27249,7 +27249,7 @@ def _sp_admin_referral_home():
             AND o.reward_supplier_cost_snapshot IS NULL AND o.reward_net_profit_snapshot_toman IS NULL
             AND NOT EXISTS(SELECT 1 FROM referral_commissions c WHERE c.order_id=o.id)""").fetchone()[0])
     text_value = (
-        "<b>👑 مدیریت زیرمجموعه‌ها | ولترا پرمیوم 💎 | veltra premium</b>\n\n"
+        "<b>👑 مدیریت زیرمجموعه‌ها | NEXFAI 💎 | veltra premium</b>\n\n"
         f"👥 کل دعوت‌شدگان: {total:,}\n🏅 امتیازهای صادرشده: {points:,}\n"
         f"💰 کل پورسانت ثبت‌شده: {commission_total:,} تومان\n🎟 کل کدهای تخفیف: {coupons:,}\n"
         f"⚠️ سفارش‌های نیازمند ثبت هزینه: {missing_costs:,}\n\n"
@@ -27480,7 +27480,7 @@ def _enh_order_page(user_id, page=1):
                             FROM orders o LEFT JOIN products p ON p.id=o.product_id
                             WHERE o.user_id=? ORDER BY o.id DESC LIMIT ? OFFSET ?""",
                            (user_id, per_page, (page-1)*per_page)).fetchall()
-    lines = ["📦 سفارش‌های من | ولترا پرمیوم 💎 | veltra premium", "━━━━━━━━━━━━━━━━━━", f"تعداد کل: {total} | صفحه {page} از {pages}"]
+    lines = ["📦 سفارش‌های من | NEXFAI 💎 | veltra premium", "━━━━━━━━━━━━━━━━━━", f"تعداد کل: {total} | صفحه {page} از {pages}"]
     buttons=[]
     for row in rows:
         code = str(row["order_code"] or f"#{row['id']}")
@@ -27539,7 +27539,7 @@ def _enh_account_text(user_id):
     if not user:
         return "حساب کاربری پیدا نشد.", back_menu()
     joined = format_iran_jalali_datetime(user["joined_at"])
-    text_value=("💎 داشبورد حساب کاربری | ولترا پرمیوم 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n"
+    text_value=("💎 داشبورد حساب کاربری | NEXFAI 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n"
                 f"شناسه عددی: {int(user['user_id'])}\nنام کاربری: @{user['username'] or 'تنظیم نشده'}\nعضویت: {joined}\n\n"
                 f"👛 موجودی کیف پول: {toman(user['balance'])} تومان\n📦 کل سفارش‌ها: {orders}\n⏳ سفارش‌های در جریان: {pending}\n✅ سفارش‌های تحویل‌شده: {delivered}\n"
                 f"🔄 تراکنش‌های کیف پول: {tx}\n💬 تیکت‌های پشتیبانی: {tickets}\n⭐️ امتیاز وفاداری قابل استفاده: {points['available']:,}")
@@ -27550,7 +27550,7 @@ def _enh_account_text(user_id):
 
 
 def _enh_faq_home():
-    text_value=("❓ راهنمای جامع | ولترا پرمیوم 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n"
+    text_value=("❓ راهنمای جامع | NEXFAI 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\n"
                 "موضوع موردنظر را انتخاب کنید. پاسخ‌ها بر اساس قابلیت‌های فعلی ربات نوشته شده‌اند؛ قابلیت‌های فاقد اتصال واقعی به‌عنوان فعال معرفی نمی‌شوند.")
     rows = [
         [InlineKeyboardButton("📦 سفارش و پیگیری",callback_data="ux_faq_orders"),InlineKeyboardButton("💳 پرداخت و کیف پول",callback_data="ux_faq_wallet")],
@@ -27586,7 +27586,7 @@ def _enh_support_home(user_id):
     with db() as con:
         total=int(con.execute("SELECT COUNT(*) FROM support_tickets WHERE sender_user_id=? OR buyer_user_id=? OR recipient_user_id=?",(int(user_id),int(user_id),int(user_id))).fetchone()[0])
         opened=int(con.execute("SELECT COUNT(*) FROM support_tickets WHERE (sender_user_id=? OR buyer_user_id=? OR recipient_user_id=?) AND status NOT LIKE '%بسته%'",(int(user_id),int(user_id),int(user_id))).fetchone()[0])
-    return (f"🎧 مرکز پشتیبانی | ولترا پرمیوم 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\nشناسه شما: {int(user_id)}\nتیکت‌های ثبت‌شده: {total}\nتیکت‌های باز/در جریان: {opened}\n\nبرای ثبت درخواست جدید، فرم را تکمیل کنید؛ برای پیگیری، تاریخچه را ببینید.",
+    return (f"🎧 مرکز پشتیبانی | NEXFAI 💎 | veltra premium\n━━━━━━━━━━━━━━━━━━\nشناسه شما: {int(user_id)}\nتیکت‌های ثبت‌شده: {total}\nتیکت‌های باز/در جریان: {opened}\n\nبرای ثبت درخواست جدید، فرم را تکمیل کنید؛ برای پیگیری، تاریخچه را ببینید.",
             InlineKeyboardMarkup([[InlineKeyboardButton("✉️ ثبت تیکت جدید",callback_data="ux_support_new")],
                                   [InlineKeyboardButton("📚 تاریخچه تیکت‌ها",callback_data="ux_support_history_1")],
                                   [InlineKeyboardButton("🏠 منوی اصلی",callback_data="home")]]))
@@ -27845,7 +27845,7 @@ async def _enh_admin_home(query):
     await query.edit_message_text(_enh_admin_home_text(),reply_markup=_enh_admin_home_keyboard())
 
 
-# VELTRA AI conversation/session storage lives in the existing shop.db.
+# NEXFAI AI conversation/session storage lives in the existing shop.db.
 # These additive tables are intentionally separate from orders, wallet and payment data.
 _SEYED_AI_STORAGE_SCHEMA_VERSION = 3
 
@@ -28036,7 +28036,7 @@ async def _enh_callbacks(update,context):
             except ValueError as exc:
                 await _sp_edit_referral_page(query,uid,data,str(exc),reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("↩️ بازگشت",callback_data="sp_ref_home",style="danger")]])); return True
             if not result.get("idempotent_replay"):
-                _earnings_notify_telegram(uid,f"🎟 کد تخفیف اختصاصی ولترا پرمیوم 💎 | veltra premium ساخته شد: {result['code']}\nتخفیف: {result.get('discount_pct', coupon_pct)}٪ تا سقف ۲۰۰٬۰۰۰ تومان\nحداقل خرید: ۱٬۰۰۰٬۰۰۰ تومان\nاعتبار: ۳۰ روز\nفقط یک‌بار و فقط برای حساب شما.")
+                _earnings_notify_telegram(uid,f"🎟 کد تخفیف اختصاصی NEXFAI 💎 | veltra premium ساخته شد: {result['code']}\nتخفیف: {result.get('discount_pct', coupon_pct)}٪ تا سقف ۲۰۰٬۰۰۰ تومان\nحداقل خرید: ۱٬۰۰۰٬۰۰۰ تومان\nاعتبار: ۳۰ روز\nفقط یک‌بار و فقط برای حساب شما.")
             actual_coupon_pct = int(result.get('discount_pct', coupon_pct))
             text_value=(f"<b>{'ℹ️ کد اخیر شما' if result.get('idempotent_replay') else '✅ کد تخفیف ساخته شد.'}</b>\n\n<code>{html.escape(result['code'])}</code>\n\n"
                 f"<blockquote>تخفیف: {actual_coupon_pct}٪\nسقف تخفیف: ۲۰۰٬۰۰۰ تومان\nحداقل خرید: ۱٬۰۰۰٬۰۰۰ تومان\nاعتبار: ۳۰ روز\nتعداد استفاده: یک‌بار\nمخصوص حساب شما</blockquote>")
@@ -28057,7 +28057,7 @@ async def _enh_callbacks(update,context):
                 return True
             try:
                 promo = (
-                    "💎 اگه دنبال یک مقصد حرفه‌ای برای خرید خدمات تلگرامی و دیجیتال هستی، VELTRA PREMIUM رو از دست نده!\n\n"
+                    "💎 اگه دنبال یک مقصد حرفه‌ای برای خرید خدمات تلگرامی و دیجیتال هستی، NEXFAI رو از دست نده!\n\n"
                     "✦ خدمات ویژه ما:\n"
                     "✧ ⭐ خرید استارز و پرمیوم تلگرام\n"
                     "✧ 🎁 گیفت‌های تلگرامی\n"
@@ -28072,7 +28072,7 @@ async def _enh_callbacks(update,context):
                 # Append this user's real referral URL exactly once, directly below the banner.
                 promo += "\n\n" + link
                 promo_html = (
-                    "💎 اگه دنبال یک مقصد حرفه‌ای برای خرید خدمات تلگرامی و دیجیتال هستی، <b>VELTRA PREMIUM</b> رو از دست نده!\n\n"
+                    "💎 اگه دنبال یک مقصد حرفه‌ای برای خرید خدمات تلگرامی و دیجیتال هستی، <b>NEXFAI</b> رو از دست نده!\n\n"
                     "✦ <b>خدمات ویژه ما:</b>\n"
                     "✧ ⭐ خرید استارز و پرمیوم تلگرام\n"
                     "✧ 🎁 گیفت‌های تلگرامی\n"
@@ -28295,12 +28295,12 @@ async def _enh_callbacks(update,context):
                 text_value, markup = _sp_referral_home(uid, real_link)
             except Exception:
                 logger.exception("Could not resolve Telegram bot username for legacy referral entry; user_id=%s", uid)
-                text_value = "<b>ولترا پرمیوم | veltra premium</b>\n\nنام کاربری واقعی ربات از تلگرام دریافت نشد؛ لینک اختصاصی در حال حاضر قابل نمایش نیست."
+                text_value = "<b>NEXFAI | veltra premium</b>\n\nنام کاربری واقعی ربات از تلگرام دریافت نشد؛ لینک اختصاصی در حال حاضر قابل نمایش نیست."
                 markup = InlineKeyboardMarkup([[InlineKeyboardButton("🔄 تلاش دوباره", callback_data="sp_ref_home")], [InlineKeyboardButton("↩️ منوی اصلی", callback_data="home", style="danger")]])
             await _sp_edit_referral_page(query,uid,data,text_value,reply_markup=markup); return True
         if data=="mediator_request":
             with db() as con: rows=con.execute("SELECT id,status,created_at FROM mediator_requests WHERE user_id=? ORDER BY id DESC LIMIT 5",(uid,)).fetchall()
-            lines=["🤝 درخواست واسطه | ولترا پرمیوم 💎 | veltra premium","درخواست‌های اخیر:"]
+            lines=["🤝 درخواست واسطه | NEXFAI 💎 | veltra premium","درخواست‌های اخیر:"]
             for r in rows: lines.append(f"\n#{r['id']} | {r['status']} | {format_iran_jalali_datetime(r['created_at'])}")
             if not rows: lines.append("\nهنوز درخواستی ثبت نکرده‌اید.")
             await _seyed_edit_page_text(query, uid, data, "\n".join(lines)+"\n\nثبت درخواست به معنی تأیید یا تضمین معامله نیست.",reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("➕ درخواست جدید",callback_data="ux_med_new")],[InlineKeyboardButton("🏠 منوی اصلی",callback_data="home")]])); return True
@@ -28684,14 +28684,14 @@ async def veltra_ai_payment_support_command(update, context):
     try:
         support_text, support_markup = _enh_support_home(int(user.id))
         lead = (
-            "🎧 پشتیبانی پرداخت VELTRA AI\n\n"
+            "🎧 پشتیبانی پرداخت NEXFAI AI\n\n"
             "برای پیگیری خرید اشتراک یا پرداخت ناموفق، دکمه «ثبت تیکت جدید» را بزن. "
             "در توضیح تیکت، مبلغ Stars، تاریخ تقریبی و شرح مشکل را بنویس. "
             "اطلاعات ورود تلگرام، رمز دومرحله‌ای، کلید API یا اطلاعات بانکی را ارسال نکن.\n\n"
         )
         await message.reply_text(lead + support_text, reply_markup=support_markup)
     except Exception:
-        logger.exception("Could not open VELTRA AI payment support for user_id=%s", getattr(user, "id", 0))
+        logger.exception("Could not open NEXFAI AI payment support for user_id=%s", getattr(user, "id", 0))
         await message.reply_text("مرکز پشتیبانی موقتاً در دسترس نیست. کمی بعد دوباره /paysupport را بزن.")
 
 
@@ -28701,8 +28701,8 @@ async def veltra_ai_terms_command(update, context):
     if not message:
         return
     terms_text = (
-        "📄 شرایط خرید و استفاده از VELTRA AI\n\n"
-        "۱. اشتراک‌های دیجیتال VELTRA AI داخل تلگرام با Telegram Stars (واحد XTR) خریداری می‌شوند؛ "
+        "📄 شرایط خرید و استفاده از NEXFAI AI\n\n"
+        "۱. اشتراک‌های دیجیتال NEXFAI AI داخل تلگرام با Telegram Stars (واحد XTR) خریداری می‌شوند؛ "
         "مبلغ و مدت هر دوره پیش از پرداخت در فاکتور تلگرام نمایش داده می‌شود.\n"
         "۲. اشتراک فقط پس از دریافت و اعتبارسنجی پیام پرداخت موفق تلگرام فعال می‌شود؛ "
         "تأیید پیش‌پرداخت به‌تنهایی به معنی تکمیل خرید نیست.\n"
@@ -28752,7 +28752,7 @@ def initialize_storage():
         ai_database_setting = "/data/veltra_ai.db"
     AI_DB_FILE = resolve_ai_database_path(DB_FILE, ai_database_setting)
     # FadeHost rebuilds /data/app on deploy; only /data is the persistent volume.
-    # Refuse to start rather than silently placing VELTRA IDs and history in an
+    # Refuse to start rather than silently placing NEXFAI IDs and history in an
     # ephemeral directory that would make users appear to register again later.
     if Path(__file__).resolve().parent == Path("/data/app"):
         persistent_root = Path("/data").resolve()
@@ -28768,9 +28768,9 @@ def initialize_storage():
         if inside_ephemeral:
             raise RuntimeError(
                 "VELTRA_AI_DB_PATH points inside ephemeral /data/app. "
-                "Set it to /data/veltra_ai.db to preserve VELTRA ID, sessions and history across deploys."
+                "Set it to /data/veltra_ai.db to preserve NEXFAI ID, sessions and history across deploys."
             )
-        logger.info("VELTRA AI database is configured on FadeHost persistent storage")
+        logger.info("NEXFAI AI database is configured on FadeHost persistent storage")
     # VELTRA_AI_CLEAN_INSTALL is a destructive one-time archive/reset switch.
     # Keep it false for Google/email authentication migrations: those migrations
     # are additive and must preserve existing conversations, projects and Vault data.
@@ -28779,12 +28779,12 @@ def initialize_storage():
     if clean_ai_install:
         raise RuntimeError(
             "VELTRA_AI_CLEAN_INSTALL is destructive and is blocked during normal startup. "
-            "Set VELTRA_AI_CLEAN_INSTALL=false; existing VELTRA ID accounts and history must be preserved."
+            "Set VELTRA_AI_CLEAN_INSTALL=false; existing NEXFAI ID accounts and history must be preserved."
         )
     initialize_ai_database(AI_DB_FILE, DB_FILE, clean_install=False)
     set_ai_database_path(AI_DB_FILE)
     bind_host_context(globals(), AI_DB_FILE)
-    logger.info("VELTRA AI database initialization completed in %.3fs", time.perf_counter() - phase_started)
+    logger.info("NEXFAI AI database initialization completed in %.3fs", time.perf_counter() - phase_started)
     phase_started = time.perf_counter()
     with db() as con:
         ensure_discount_schema(con)
@@ -28985,12 +28985,12 @@ async def _veltra_ai_versioned_backup_loop():
     while True:
         try:
             backup_path = await asyncio.to_thread(_veltra_ai_create_versioned_backup)
-            logger.info("Verified VELTRA database backup created: %s", Path(backup_path).name)
+            logger.info("Verified NEXFAI database backup created: %s", Path(backup_path).name)
         except asyncio.CancelledError:
             raise
         except Exception as exc:
             # Missing backup key is reported without preventing the bot from serving users.
-            logger.error("VELTRA encrypted backup was not created: %s", str(exc)[:300])
+            logger.error("NEXFAI encrypted backup was not created: %s", str(exc)[:300])
             await asyncio.sleep(60 * 60)
             continue
         await asyncio.sleep(24 * 60 * 60)
@@ -29025,7 +29025,7 @@ def main():
     async def set_commands(application):
         await application.bot.set_my_commands([
             BotCommand("start", "نمایش منوی فروشگاه"),
-            BotCommand("terms", "شرایط خرید و استفاده VELTRA AI"),
+            BotCommand("terms", "شرایط خرید و استفاده NEXFAI AI"),
             BotCommand("paysupport", "پشتیبانی پرداخت‌ها و اشتراک AI"),
             BotCommand("admin", "پنل مدیریت"),
             BotCommand("wallet", "مدیریت کیف پول (مدیر)"),
@@ -29053,7 +29053,7 @@ def main():
                 try:
                     mini_url = _miniapp_public_url()
                     await application.bot.set_chat_menu_button(
-                        menu_button=MenuButtonWebApp(text="veltra", web_app=WebAppInfo(url=mini_url + "/miniapp"))
+                        menu_button=MenuButtonWebApp(text="NEXFAI", web_app=WebAppInfo(url=mini_url + "/miniapp"))
                     )
                 except Exception:
                     logger.exception("Could not set Telegram Mini App chat menu button; check MINI_APP_URL or configure it manually in BotFather")
@@ -29104,7 +29104,7 @@ def main():
                 except asyncio.CancelledError:
                     raise
                 except Exception:
-                    logger.exception("VELTRA enterprise automation cycle failed")
+                    logger.exception("NEXFAI enterprise automation cycle failed")
                 await asyncio.sleep(60)
         enterprise_task = application.bot_data.get("_veltra_enterprise_automation_task")
         if enterprise_task is None or enterprise_task.done():
@@ -29256,7 +29256,7 @@ def main():
 
 
 
-    print("ولترا پرمیوم 💎 | veltra premium روشن شد. برای توقف Ctrl+C را بزن.")
+    print("NEXFAI 💎 | veltra premium روشن شد. برای توقف Ctrl+C را بزن.")
     # Keep polling resilient to transient Telegram Bad Gateway / network errors.
     # Pending updates are preserved so orders and receipts are not silently dropped.
     # Timeouts belong to Application.builder() above, not run_polling().
@@ -29272,7 +29272,7 @@ def main():
 if __name__ == "__main__":
     if "--init-db" in sys.argv:
         initialize_storage()
-        print(f"ولترا پرمیوم 💎 | veltra premium database ready: {DB_FILE}")
+        print(f"NEXFAI 💎 | veltra premium database ready: {DB_FILE}")
     else:
         main()
 
