@@ -1752,4 +1752,27 @@ nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:acti
 }
 @media(prefers-reduced-motion:reduce){nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button{transition:none!important}}
 </style>
+
+
+<style id="nexfai-bottom-nav-safe-area-dock-fix-r2-20261206">
+/*
+ * Correct bottom docking: Telegram contentSafeAreaInset is reserved for the
+ * scrollable page content, not added to the visual height of this fixed nav.
+ * The bar itself uses only the physical device safe inset, so the complete
+ * frame and all five controls move down together while retaining a real
+ * bottom gesture inset. The raised Home control remains raised relative to
+ * the glass frame; no individual icon or label is translated separately.
+ */
+:root{
+  --nexfai-device-safe-bottom:max(env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px));
+}
+nav.sp-bottom-bar.veltra-final-bottom-bar{
+  height:calc(var(--nexfai-nav-height) + var(--nexfai-device-safe-bottom))!important;
+  min-height:calc(var(--nexfai-nav-height) + var(--nexfai-device-safe-bottom))!important;
+  padding:0 0 var(--nexfai-device-safe-bottom)!important;
+}
+nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav{
+  transform:none!important;
+}
+</style>
 </body></html>
