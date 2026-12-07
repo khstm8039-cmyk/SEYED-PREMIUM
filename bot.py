@@ -3973,6 +3973,23 @@ STARS_DEFAULT_SETTINGS = {
 STARS_USD_MAX_AGE_SECONDS = 40 * 60
 STARS_USD_REFRESH_SECONDS = 30 * 60
 _STARS_USD_REFRESH_LOCK = None
+# Nobitex can temporarily reject specific egress IPs or paths with HTTP 403.
+# Cool down only the denied endpoint (not the whole provider), so documented
+# alternative public endpoints and the independent Wallex feed remain usable.
+_NOBITEX_403_COOLDOWN_UNTIL = {}
+_NOBITEX_403_COOLDOWN_SECONDS = 15 * 60
+
+def _nobitex_endpoint_is_cooling_down(url):
+    until = _NOBITEX_403_COOLDOWN_UNTIL.get(str(url))
+    if until is None:
+        return False
+    if until <= time.monotonic():
+        _NOBITEX_403_COOLDOWN_UNTIL.pop(str(url), None)
+        return False
+    return True
+
+def _cool_down_nobitex_endpoint(url):
+    _NOBITEX_403_COOLDOWN_UNTIL[str(url)] = time.monotonic() + _NOBITEX_403_COOLDOWN_SECONDS
 
 
 def load_stars_settings():
@@ -4149,7 +4166,7 @@ async def _fetch_stars_free_usd_bundle(client):
         "Accept": "application/json",
         "Cache-Control": "no-cache, no-store, max-age=0",
         "Pragma": "no-cache",
-        "User-Agent": "SEYED-PRIME-FX/6.0",
+        "User-Agent": NOBITEX_USER_AGENT,
     }
 
     async def get_json(url, label, params=None):
@@ -4189,8 +4206,12 @@ async def _fetch_stars_free_usd_bundle(client):
         hosts = ("https://apiv2.nobitex.ir", "https://api.nobitex.ir")
         for host in hosts:
             for path in ("/v3/orderbook/USDTIRT", "/v2/depth/USDTIRT"):
+                endpoint = host + path
+                if _nobitex_endpoint_is_cooling_down(endpoint):
+                    errors.append(f"{endpoint.rsplit('//', 1)[-1]}: cooling down after previous HTTP 403")
+                    continue
                 try:
-                    payload = await get_json(host + path, "Nobitex orderbook")
+                    payload = await get_json(endpoint, "Nobitex orderbook")
                     if not isinstance(payload, dict) or str(payload.get("status", "")).lower() != "ok":
                         raise ValueError("ساختار پاسخ دفتر سفارش نوبیتکس معتبر نیست")
                     bids, asks = payload.get("bids") or [], payload.get("asks") or []
@@ -4208,16 +4229,32 @@ async def _fetch_stars_free_usd_bundle(client):
                     return quote
                 except asyncio.CancelledError:
                     raise
+                except httpx.HTTPStatusError as exc:
+                    errors.append(f"{endpoint.rsplit('//', 1)[-1]}: HTTP {exc.response.status_code}")
+                    if exc.response.status_code == 403:
+                        _cool_down_nobitex_endpoint(endpoint)
+                        logger.debug(
+                            "Nobitex denied public quote endpoint with HTTP 403 (%s); "
+                            "cooling down this endpoint for %d minutes and trying supported fallbacks. "
+                            "This usually indicates upstream/egress access policy, not a bad quote value.",
+                            path, int(_NOBITEX_403_COOLDOWN_SECONDS // 60),
+                        )
+                    else:
+                        logger.warning("Nobitex public quote endpoint failed with HTTP %s (%s)", exc.response.status_code, path)
                 except Exception as exc:
-                    errors.append(f"{host.rsplit('//', 1)[-1]} {path.rsplit('/', 1)[-1]}: {type(exc).__name__}")
+                    errors.append(f"{endpoint.rsplit('//', 1)[-1]}: {type(exc).__name__}")
                     logger.warning("Nobitex public quote attempt failed (%s): %s", path, exc)
 
         # The official market-stats endpoint is a secondary path within Nobitex.
         # It is queried in Rials and therefore divided by ten, unlike USDTIRT book.
         for host in hosts:
+            endpoint = host + "/market/stats"
+            if _nobitex_endpoint_is_cooling_down(endpoint):
+                errors.append(f"Nobitex stats {host}: cooling down after previous HTTP 403")
+                continue
             try:
                 payload = await get_json(
-                    host + "/market/stats", "Nobitex stats",
+                    endpoint, "Nobitex stats",
                     params={"srcCurrency": "usdt", "dstCurrency": "rls"},
                 )
                 if not isinstance(payload, dict) or str(payload.get("status", "")).lower() != "ok":
@@ -4243,6 +4280,17 @@ async def _fetch_stars_free_usd_bundle(client):
                 return make_quote(rial_value / Decimal(10), "Nobitex", "USDT-RLS", source_time, note)
             except asyncio.CancelledError:
                 raise
+            except httpx.HTTPStatusError as exc:
+                errors.append(f"Nobitex stats HTTP {exc.response.status_code}")
+                if exc.response.status_code == 403:
+                    _cool_down_nobitex_endpoint(endpoint)
+                    logger.debug(
+                        "Nobitex market-stats endpoint denied with HTTP 403; "
+                        "cooling down this endpoint and retaining Wallex/last-good fallback. "
+                        "Check the hosting provider's outbound access policy if this persists."
+                    )
+                else:
+                    logger.warning("Nobitex stats fallback returned HTTP %s", exc.response.status_code)
             except Exception as exc:
                 errors.append(f"Nobitex stats: {type(exc).__name__}")
                 logger.warning("Nobitex stats fallback failed: %s", exc)
@@ -4759,7 +4807,7 @@ async def finish_stars_usd_refresh(query, context):
 
 
 
-NOBITEX_USER_AGENT = "VELTRA-PREMIUM-Nobitex-Rates/1.0"
+NOBITEX_USER_AGENT = "NEXFAI-Pricing/1.0"
 
 
 def _saved_stars_pack_quote(amount):
@@ -29292,7 +29340,7 @@ def main():
                 # Upload the exact NEXFAI crystal mark as the Bot avatar once per
                 # release. The JPG is generated from the official transparent asset.
                 if InputProfilePhotoStatic is not None:
-                    marker_key = "nexfai_bot_profile_photo_20261206_r1"
+                    marker_key = "nexfai_bot_profile_photo_20261208_r14"
                     already_set = False
                     try:
                         with db() as con:
@@ -29305,9 +29353,17 @@ def main():
                         if photo_path.is_file():
                             try:
                                 with photo_path.open("rb") as photo_file:
-                                    profile_photo = InputProfilePhotoStatic(
-                                        photo=InputFile(photo_file, filename="nexfai-telegram-profile.jpg")
+                                    # InputProfilePhotoStatic.photo is a String field in the
+                                    # Bot API schema. InputFile must explicitly emit an
+                                    # attach:// URI for its multipart payload; the default
+                                    # attach=False sends a non-string value and triggers
+                                    # "Field 'photo' must be of type string".
+                                    profile_upload = InputFile(
+                                        photo_file,
+                                        filename="nexfai-telegram-profile.jpg",
+                                        attach=True,
                                     )
+                                    profile_photo = InputProfilePhotoStatic(photo=profile_upload)
                                     await bot.set_my_profile_photo(photo=profile_photo)
                                 with db() as con:
                                     con.execute(
@@ -29315,9 +29371,16 @@ def main():
                                         "ON CONFLICT(key) DO UPDATE SET value='done'",
                                         (marker_key,),
                                     )
-                            except Exception:
+                            except Exception as exc:
                                 # A Bot API/photo limitation must never prevent bot startup.
-                                logger.warning("Could not set the NEXFAI Telegram profile photo; update it in BotFather if needed", exc_info=True)
+                                # Keep the failure visible without dumping a repetitive
+                                # traceback on every deploy; a successful upload is marked
+                                # in app_settings and is not retried on each restart.
+                                logger.warning(
+                                    "Could not set the NEXFAI Telegram profile photo (%s): %s. "
+                                    "Bot startup continues; verify Bot API permissions and the JPG asset.",
+                                    type(exc).__name__, str(exc)[:240],
+                                )
                         else:
                             logger.warning("NEXFAI Telegram profile JPG is missing: %s", photo_path)
 
