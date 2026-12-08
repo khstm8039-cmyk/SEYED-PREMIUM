@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FFFCF5">
 <link rel="preconnect" href="https://telegram.org" crossorigin>
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/nexfai-home-marble.webp?v=20261208-nexfai-r17-reference" fetchpriority="high">
+<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/nexfai-home-r20.webp?v=20261208-r20" fetchpriority="high">
 <title>NEXFAI</title>
 <link rel="preload" as="image" href="/miniapp/assets/icons/account/account-gift.webp?v=20261208-nexfai-r17-reference" fetchpriority="high">
 <link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-premium.webp?v=20261208-nexfai-r17-reference" fetchpriority="high">
@@ -275,6 +275,54 @@
 
 
 
+
+
+<style id="nexfai-r20-image-home">
+html,body{background:#030207!important}
+body.veltra-home-mode #app>.sp-brand-header,
+body.veltra-home-mode #app>.vl-home-wallet-strip,
+body.veltra-home-mode nav.sp-bottom-bar{display:none!important}
+body.veltra-home-mode #app{background:#030207!important;min-height:100dvh!important}
+body.veltra-home-mode #app>#view.veltra-home-view{
+  display:flex!important;align-items:flex-start!important;justify-content:center!important;
+  position:relative!important;box-sizing:border-box!important;width:100%!important;
+  min-height:0!important;height:100%!important;max-height:none!important;flex:1 1 auto!important;
+  margin:0!important;padding:0!important;overflow-x:hidden!important;overflow-y:auto!important;
+  background:#030207!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important
+}
+body.veltra-home-mode #app>#view.veltra-home-view::-webkit-scrollbar{display:none!important}
+.nxf-r20-canvas{
+  position:relative;isolation:isolate;flex:0 0 auto;
+  width:min(100%,540px);
+  max-width:540px;aspect-ratio:864/1536;margin:0 auto;
+  background:#030207;overflow:hidden;line-height:0
+}
+.nxf-r20-art{display:block;width:100%;height:100%;object-fit:contain;object-position:top center;user-select:none;-webkit-user-drag:none}
+.nxf-r20-controls{position:absolute;inset:0;z-index:3;pointer-events:none}
+.nxf-r20-hit{
+ position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);
+ display:block;margin:0;padding:0;border:0;border-radius:12px;background:transparent;
+ color:transparent;box-shadow:none;outline:none;cursor:pointer;pointer-events:auto;
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+.nxf-r20-hit:focus-visible{outline:2px solid #fff2a8;outline-offset:-3px;background:#fff2a814}
+.nxf-r20-hit:active{background:#fff2a80d}
+.nxf-r20-notification{
+ position:absolute;left:80.7%;top:3.2%;width:5.0%;height:2.8%;
+ display:grid;place-items:center;border-radius:50%;background:#ed1724;color:#fff;
+ font:900 clamp(9px,2.6vw,15px)/1 Arial,sans-serif;pointer-events:none;
+ box-shadow:0 0 0 1px #ffb6b6,0 2px 7px #0009
+}
+.nxf-r20-notification[hidden]{display:none}
+@media(min-width:650px){
+ body.veltra-home-mode #app>#view.veltra-home-view{align-items:flex-start}
+ .nxf-r20-canvas{width:min(100%,540px)}
+}
+@media(max-width:360px){
+ .nxf-r20-canvas{width:100%}
+}
+@media(prefers-reduced-motion:reduce){.nxf-r20-hit{scroll-behavior:auto}}
+</style>
 
 </head><body class="veltra-luxury-theme"><div id="app"><header class="sp-brand-header sp-live-header veltra-final-header" aria-label="سربرگ ثابت NEXFAI">
   <div class="sp-header-left">
