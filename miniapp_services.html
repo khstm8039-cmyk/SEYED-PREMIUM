@@ -4,21 +4,21 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#FFFCF5">
 <link rel="preconnect" href="https://telegram.org" crossorigin>
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/nexfai-home-marble.webp?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="high">
+<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/nexfai-home-marble.webp?v=20261208-nexfai-r17-reference" fetchpriority="high">
 <title>NEXFAI</title>
-<link rel="preload" as="image" href="/miniapp/assets/icons/account/account-gift.webp?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-premium.webp?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-stars.webp?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-gift.webp?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="auto">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-boost.webp?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="auto">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-members.webp?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="auto">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-reactions.webp?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="auto">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-views.webp?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="auto">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-ads.webp?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="auto">
+<link rel="preload" as="image" href="/miniapp/assets/icons/account/account-gift.webp?v=20261208-nexfai-r17-reference" fetchpriority="high">
+<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-premium.webp?v=20261208-nexfai-r17-reference" fetchpriority="high">
+<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-stars.webp?v=20261208-nexfai-r17-reference" fetchpriority="high">
+<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-gift.webp?v=20261208-nexfai-r17-reference" fetchpriority="auto">
+<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-boost.webp?v=20261208-nexfai-r17-reference" fetchpriority="auto">
+<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-members.webp?v=20261208-nexfai-r17-reference" fetchpriority="auto">
+<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-reactions.webp?v=20261208-nexfai-r17-reference" fetchpriority="auto">
+<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-views.webp?v=20261208-nexfai-r17-reference" fetchpriority="auto">
+<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/telegram-ads.webp?v=20261208-nexfai-r17-reference" fetchpriority="auto">
 <meta property="og:title" content="NEXFAI">
 <meta property="og:site_name" content="NEXFAI">
 <meta property="og:description" content="Premium digital services in one secure experience.">
-<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.c534bee212f6d605adae.js?v=20261208-nexfai-r16.6-premium-glass" fetchpriority="high">
+<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.c534bee212f6d605adae.js?v=20261208-nexfai-r17-reference" fetchpriority="high">
 
 <script>
 /*
@@ -104,7 +104,14 @@
         if(nativeApp.isFullscreen===true)return true;
         if(fullscreenRequested)return true;
         fullscreenRequested=true;
-        nativeApp.requestFullscreen();
+        const fullscreenResult=nativeApp.requestFullscreen();
+        if(fullscreenResult&&typeof fullscreenResult.catch==='function'){
+          fullscreenResult.catch(()=>{
+            fullscreenRequested=false;
+            try{nativeApp.expand()}catch(_){}
+            try{syncTelegramSafeAreas()}catch(_){}
+          });
+        }
         return true;
       }
     }catch(_){fullscreenRequested=false;}
@@ -276,7 +283,7 @@
     </button>
   </div>
   <button type="button" class="sp-brand-identity" onclick="go('home')" aria-label="بازگشت به خانه">
-    <img class="sp-brand-logo-image" src="/miniapp/assets/icons/nexfai-crystal-star-r13.webp?v=20261208-nexfai-r16.6-premium-glass" alt="نشان کریستالی NEXFAI با حرف N" width="54" height="54" decoding="async" fetchpriority="high">
+    <img class="sp-brand-logo-image" src="/miniapp/assets/icons/nexfai-crystal-star-r13.webp?v=20261208-nexfai-r17-reference" alt="نشان کریستالی NEXFAI با حرف N" width="54" height="54" decoding="async" fetchpriority="high">
     <div class="sp-brand-copy">
       <b><span class="sp-brand-name">NEXFAI</span><span class="sp-brand-accent" aria-hidden="true">✦</span></b>
     </div>
@@ -330,7 +337,7 @@
   </button>
 </div>
 </nav><div id="toast" class="toast"></div><div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
-<script src="/miniapp/assets/miniapp/miniapp-services.c534bee212f6d605adae.js?v=20261208-nexfai-r16.6-premium-glass"></script><script id="veltra-english-digit-display-normalizer">
+<script src="/miniapp/assets/miniapp/miniapp-services.c534bee212f6d605adae.js?v=20261208-nexfai-r17-reference"></script><script id="veltra-english-digit-display-normalizer">
 (()=>{'use strict';const from='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',to='01234567890123456789';const normalize=v=>String(v??'').replace(/[۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩]/g,ch=>to[from.indexOf(ch)]).replace(/\u066c/g,',').replace(/\u066b/g,'.');const skip=n=>!!(n&&n.parentElement&&n.parentElement.closest('script,style,noscript'));const attrs=['placeholder','title','aria-label','alt','value'];const normEl=e=>{if(!e||e.nodeType!==1)return;for(const a of attrs)if(e.hasAttribute(a)){const v=e.getAttribute(a),x=normalize(v);if(v!==x)e.setAttribute(a,x)}if(/^(INPUT|TEXTAREA)$/.test(e.tagName)&&typeof e.value==='string'){const v=e.value,x=normalize(v);if(v!==x){const s=e.selectionStart,t=e.selectionEnd;e.value=x;try{if(s!=null&&t!=null)e.setSelectionRange(s,t)}catch(_){}}}};const scan=root=>{if(!root)return;if(root.nodeType===3){if(!skip(root)){const v=normalize(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v}return}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1){normEl(root);if(root.matches('script,style,noscript'))return}const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!skip(n)){const v=normalize(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}if(root.querySelectorAll)root.querySelectorAll('[placeholder],[title],[aria-label],[alt],[value]').forEach(normEl)};document.addEventListener('input',e=>normEl(e.target),true);scan(document.body);const mo=new MutationObserver(rs=>{for(const r of rs){if(r.type==='characterData')scan(r.target);else if(r.type==='attributes')normEl(r.target);else for(const n of r.addedNodes)scan(n)}});mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});window.__VELTRA_ENGLISH_DIGITS_READY=true})();
 </script>
 
@@ -1637,7 +1644,7 @@ nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home
 <script id="nexfai-rebuild-icons-runtime-20261206">
 (()=>{'use strict';
 const icons={"icon-cart":"<svg class=\"nxf-icon cart icon-cart\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"nxf-cart-metal\" x1=\"0\" y1=\"0\" x2=\"0.9\" y2=\"1\"><stop stop-color=\"#f4ddff\"/><stop offset=\".24\" stop-color=\"#bd83ff\"/><stop offset=\".62\" stop-color=\"#7624dc\"/><stop offset=\"1\" stop-color=\"#3b087d\"/></linearGradient><linearGradient id=\"nxf-cart-glint\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#fff\"/><stop offset=\"1\" stop-color=\"#d9b5ff\"/></linearGradient></defs><path d=\"M8 12h6l5.2 26.1c.5 2.4 2.5 4.1 4.9 4.1h23.2c2.1 0 3.9-1.3 4.6-3.3l5.1-15.5c.6-1.8-.7-3.7-2.6-3.7H20\" fill=\"none\" stroke=\"url(#nxf-cart-metal)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M22 25h31l-4.1 12.6H24.5z\" fill=\"url(#nxf-cart-metal)\" stroke=\"#f7eaff\" stroke-width=\"1.5\"/><path d=\"M24 28h25\" stroke=\"url(#nxf-cart-glint)\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><circle cx=\"27\" cy=\"50\" r=\"5.1\" fill=\"#4a0b91\"/><circle cx=\"27\" cy=\"49\" r=\"2.8\" fill=\"#dcb8ff\"/><circle cx=\"48\" cy=\"50\" r=\"5.1\" fill=\"#4a0b91\"/><circle cx=\"48\" cy=\"49\" r=\"2.8\" fill=\"#dcb8ff\"/></svg>","icon-bell":"<svg class=\"nxf-icon bell icon-bell\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"nxf-bell-metal\" x1=\".2\" y1=\"0\" x2=\".8\" y2=\"1\"><stop stop-color=\"#efd9ff\"/><stop offset=\".25\" stop-color=\"#b77aff\"/><stop offset=\".68\" stop-color=\"#7226d5\"/><stop offset=\"1\" stop-color=\"#3c087f\"/></linearGradient></defs><path d=\"M15 43c4-5.3 5.2-9.2 5.2-17.2C20.2 15.5 25.3 9 32 9s11.8 6.5 11.8 16.8c0 8 1.2 11.9 5.2 17.2 1.8 2.4.2 5.8-2.8 5.8H17.8c-3 0-4.6-3.4-2.8-5.8z\" fill=\"url(#nxf-bell-metal)\" stroke=\"#f7eaff\" stroke-width=\"1.5\"/><path d=\"M25 14c2-2.2 4.3-3.2 7-3.2\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.2\" stroke-linecap=\"round\" opacity=\".8\"/><path d=\"M27 53c.9 3.2 2.5 4.8 5 4.8s4.1-1.6 5-4.8\" fill=\"none\" stroke=\"#5d1ba7\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M9 29c.8-5 2.8-9 5.5-11.8\" fill=\"none\" stroke=\"#d7b1ff\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".8\"/></svg>","icon-headset":"<svg class=\"nxf-icon headset icon-headset\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"nxf-headset-metal\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#f6e8ff\"/><stop offset=\".3\" stop-color=\"#bb83ff\"/><stop offset=\".7\" stop-color=\"#7528d7\"/><stop offset=\"1\" stop-color=\"#3a087d\"/></linearGradient></defs><path d=\"M10 34V29C10 16.8 19.8 7 32 7s22 9.8 22 22v5\" fill=\"none\" stroke=\"url(#nxf-headset-metal)\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M8 31c0-2.2 1.8-4 4-4h3c2.2 0 4 1.8 4 4v13c0 2.2-1.8 4-4 4h-3c-2.2 0-4-1.8-4-4z\" fill=\"url(#nxf-headset-metal)\" stroke=\"#f7eaff\" stroke-width=\"1.6\"/><path d=\"M45 31c0-2.2 1.8-4 4-4h3c2.2 0 4 1.8 4 4v13c0 2.2-1.8 4-4 4h-3c-2.2 0-4-1.8-4-4z\" fill=\"url(#nxf-headset-metal)\" stroke=\"#f7eaff\" stroke-width=\"1.6\"/><path d=\"M49 48c0 5-3 8-8 8h-4\" fill=\"none\" stroke=\"#7728cf\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle cx=\"35\" cy=\"56\" r=\"3\" fill=\"#d7b1ff\" stroke=\"#6020ad\" stroke-width=\"1\"/></svg>","icon-wallet-header":"<svg class=\"nxf-icon wallet icon-wallet-header\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"nxf-wallet-metal\" x1=\".1\" y1=\"0\" x2=\".8\" y2=\"1\"><stop stop-color=\"#eedaff\"/><stop offset=\".2\" stop-color=\"#bd84ff\"/><stop offset=\".58\" stop-color=\"#7628d8\"/><stop offset=\"1\" stop-color=\"#3d0a82\"/></linearGradient><linearGradient id=\"nxf-wallet-side\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#e7caff\"/><stop offset=\"1\" stop-color=\"#6c20c1\"/></linearGradient></defs><path d=\"M9 19c0-3.4 2.7-6.1 6.1-6.1h34.2c3.1 0 5.7 2.5 5.7 5.7v28.8c0 3.1-2.5 5.6-5.6 5.6H15c-3.3 0-6-2.7-6-6z\" fill=\"url(#nxf-wallet-metal)\" stroke=\"#f8edff\" stroke-width=\"1.6\"/><path d=\"M10 22.5 15 17h30c3 0 5 1.7 5 4.3v3H16c-2.3 0-4.4-.7-6-1.8z\" fill=\"url(#nxf-wallet-side)\"/><path d=\"M39 29h17c2 0 3.5 1.6 3.5 3.5v11c0 2-1.5 3.5-3.5 3.5H39c-3.8 0-6.8-3-6.8-6.8v-4.4c0-3.8 3-6.8 6.8-6.8z\" fill=\"#6620b6\" stroke=\"#f5e8ff\" stroke-width=\"1.7\"/><circle cx=\"43\" cy=\"38\" r=\"2.7\" fill=\"#fff\"/><path d=\"M16 20h24\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linecap=\"round\" opacity=\".7\"/></svg>","icon-increase-arrow":"<svg class=\"nxf-icon arrow icon-increase-arrow\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"nxf-arrow-metal\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#fff\"/><stop offset=\".32\" stop-color=\"#f0dfff\"/><stop offset=\".8\" stop-color=\"#d2a0ff\"/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient></defs><path d=\"M32 5 13 25h11v18h16V25h11z\" fill=\"url(#nxf-arrow-metal)\" stroke=\"#fff\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M17 49c4.5 3.2 9.5 4.8 15 4.8S42.5 52.2 47 49\" fill=\"none\" stroke=\"#7c36d2\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><path d=\"M20 53c4 3.1 8 4.6 12 4.6s8-1.5 12-4.6\" fill=\"none\" stroke=\"#d8b5ff\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></svg>","icon-account":"<svg class=\"nxf-icon account nav-icon icon-account\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"nxf-account-metal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop stop-color=\"#f1deff\"/><stop offset=\".25\" stop-color=\"#bd87ff\"/><stop offset=\".68\" stop-color=\"#7a2cdb\"/><stop offset=\"1\" stop-color=\"#430a8a\"/></linearGradient></defs><circle cx=\"32\" cy=\"20\" r=\"11\" fill=\"url(#nxf-account-metal)\" stroke=\"#f8edff\" stroke-width=\"1.2\"/><path d=\"M10 52c1.6-11 9.5-17 22-17s20.4 6 22 17c.3 2-1.3 3.7-3.3 3.7H13.3c-2 0-3.6-1.7-3.3-3.7z\" fill=\"url(#nxf-account-metal)\" stroke=\"#f8edff\" stroke-width=\"1.4\"/><path d=\"M26 11c2-1.2 4-1.7 6-1.7\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\" opacity=\".8\"/><path d=\"M19 48c3.4-4.4 7.8-6.5 13-6.5s9.6 2.1 13 6.5\" fill=\"none\" stroke=\"#e9d3ff\" stroke-width=\"1.7\" opacity=\".65\"/></svg>","icon-orders":"<svg class=\"nxf-icon orders nav-icon icon-orders\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"nxf-orders-metal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop stop-color=\"#f3e3ff\"/><stop offset=\".25\" stop-color=\"#c28cff\"/><stop offset=\".7\" stop-color=\"#762bd0\"/><stop offset=\"1\" stop-color=\"#430b88\"/></linearGradient></defs><rect x=\"13\" y=\"7\" width=\"38\" height=\"50\" rx=\"7\" fill=\"url(#nxf-orders-metal)\" stroke=\"#f7eaff\" stroke-width=\"1.5\"/><path d=\"M23 7.5h18v7H23z\" rx=\"2\" fill=\"#7130c2\" stroke=\"#f7eaff\" stroke-width=\"1.3\"/><path d=\"M22 25h21M22 34h21M22 43h14\" stroke=\"#fff\" stroke-width=\"3.4\" stroke-linecap=\"round\"/><path d=\"M18 20h3M18 29h3M18 38h3\" stroke=\"#e4caff\" stroke-width=\"2.5\" stroke-linecap=\"round\"/></svg>","icon-wallet-nav":"<svg class=\"nxf-icon wallet nav-icon icon-wallet-nav\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"nxf-wallet-nav-metal\" x1=\".1\" y1=\"0\" x2=\".8\" y2=\"1\"><stop stop-color=\"#eedaff\"/><stop offset=\".2\" stop-color=\"#bd84ff\"/><stop offset=\".58\" stop-color=\"#7628d8\"/><stop offset=\"1\" stop-color=\"#3d0a82\"/></linearGradient><linearGradient id=\"nxf-wallet-nav-side\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#e7caff\"/><stop offset=\"1\" stop-color=\"#6c20c1\"/></linearGradient></defs><path d=\"M9 19c0-3.4 2.7-6.1 6.1-6.1h34.2c3.1 0 5.7 2.5 5.7 5.7v28.8c0 3.1-2.5 5.6-5.6 5.6H15c-3.3 0-6-2.7-6-6z\" fill=\"url(#nxf-wallet-nav-metal)\" stroke=\"#f8edff\" stroke-width=\"1.6\"/><path d=\"M10 22.5 15 17h30c3 0 5 1.7 5 4.3v3H16c-2.3 0-4.4-.7-6-1.8z\" fill=\"url(#nxf-wallet-nav-side)\"/><path d=\"M39 29h17c2 0 3.5 1.6 3.5 3.5v11c0 2-1.5 3.5-3.5 3.5H39c-3.8 0-6.8-3-6.8-6.8v-4.4c0-3.8 3-6.8 6.8-6.8z\" fill=\"#6620b6\" stroke=\"#f5e8ff\" stroke-width=\"1.7\"/><circle cx=\"43\" cy=\"38\" r=\"2.7\" fill=\"#fff\"/><path d=\"M16 20h24\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linecap=\"round\" opacity=\".7\"/></svg>","icon-gift":"<svg class=\"nxf-icon gift nav-icon icon-gift\" viewBox=\"0 0 64 64\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"nxf-gift-metal\" x1=\"0\" y1=\"0\" x2=\".9\" y2=\"1\"><stop stop-color=\"#f7e6ff\"/><stop offset=\".22\" stop-color=\"#c58fff\"/><stop offset=\".68\" stop-color=\"#7627d3\"/><stop offset=\"1\" stop-color=\"#400981\"/></linearGradient><linearGradient id=\"nxf-gift-ribbon\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#fff\"/><stop offset=\"1\" stop-color=\"#d9b5ff\"/></linearGradient></defs><path d=\"M10 27h44v28c0 2-1.6 3.5-3.5 3.5h-37C11.6 58.5 10 57 10 55z\" fill=\"url(#nxf-gift-metal)\" stroke=\"#f7eaff\" stroke-width=\"1.5\"/><path d=\"M8 21h48v10H8z\" fill=\"url(#nxf-gift-ribbon)\" stroke=\"#8a43d3\" stroke-width=\"1.5\"/><path d=\"M28 21h8v37.5h-8z\" fill=\"#f2e4ff\" stroke=\"#8e4ed0\" stroke-width=\"1.1\"/><path d=\"M32 21c-11 0-16-3.2-15-9.2.6-3.7 4.8-5.1 8-2.4 3.3 2.8 5.2 7 7 11.6 1.8-4.6 3.7-8.8 7-11.6 3.2-2.7 7.4-1.3 8 2.4 1 6-4 9.2-15 9.2z\" fill=\"url(#nxf-gift-ribbon)\" stroke=\"#8b45d1\" stroke-width=\"1.5\"/><path d=\"M14 37h10\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" opacity=\".7\"/></svg>"};
-const logo="<img class=\"sp-brand-logo-image nxf-brand-crystal\" src=\"/miniapp/assets/icons/nexfai-crystal-star-r13.webp?v=20261208-nexfai-r16.6-premium-glass\" alt=\"نشان کریستالی NEXFAI\" width=\"54\" height=\"54\" decoding=\"async\">";
+const logo="<img class=\"sp-brand-logo-image nxf-brand-crystal\" src=\"/miniapp/assets/icons/nexfai-crystal-star-r13.webp?v=20261208-nexfai-r17-reference\" alt=\"نشان کریستالی NEXFAI\" width=\"54\" height=\"54\" decoding=\"async\">";
 const home="<svg class=\"nav-icon\" viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><defs><linearGradient id=\"nxf-home-white\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop stop-color=\"#fff\"/><stop offset=\".65\" stop-color=\"#fff\"/><stop offset=\"1\" stop-color=\"#ead8ff\"/></linearGradient></defs><path d=\"M2.4 10.9 11.1 3.4a1.35 1.35 0 0 1 1.8 0l8.7 7.5-1.9 2.2-1.8-1.5v8.1a1.2 1.2 0 0 1-1.2 1.2h-4.1v-5.8H9.4v5.8H5.3a1.2 1.2 0 0 1-1.2-1.2v-8.1l-1.7 1.5z\" fill=\"url(#nxf-home-white)\" stroke=\"#fff\" stroke-width=\".6\" stroke-linejoin=\"round\"/><path d=\"M9.4 20.8v-5.7h5.2v5.7\" fill=\"#6c20ba\" opacity=\".2\"/></svg>";
 const iconClasses=['icon-cart','icon-bell','icon-headset','icon-wallet-header','icon-increase-arrow','icon-account','icon-orders','icon-wallet-nav','icon-gift'];
 document.querySelectorAll('.reference-icon-sprite').forEach(node=>{
@@ -2089,360 +2096,485 @@ nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home
 .nxf-telegram-grid>.nxf-service-card:nth-child(n) .nxf-service-art{width:clamp(50px,15.5vw,76px)!important;height:clamp(50px,15.5vw,76px)!important}
 @media(max-width:370px){.nxf-telegram-grid>.nxf-service-card:nth-child(n) .nxf-service-art{width:clamp(50px,15.5vw,76px)!important;height:clamp(50px,15.5vw,76px)!important}}
 </style>
-<style id="nexfai-r13-reference-locked-final">
-/* NEXFAI R13 — approved 711×1536 reference; all existing destinations and non-home modules remain intact. */
+<style id="nexfai-r17-reference-reconstruction">
+/* NEXFAI R17 — consolidated home-screen styling, measured against the supplied 711×1536 reference. */
 :root{
-  --nxf-ivory:#fffcf5;--nxf-white:#fff;--nxf-warm:#fff8e9;--nxf-champagne:#f8e8c4;
-  --nxf-gold:#e9c16a;--nxf-metal:#d9a441;--nxf-deep:#ac7217;--nxf-dark:#76501a;
-  --nxf-ink:#171717;--nxf-muted:#625642;
-}
-html,body{background-color:var(--nxf-ivory)!important}
-body.veltra-luxury-theme{background-color:var(--nxf-ivory)!important;color:var(--nxf-ink)!important}
-/* Match the supplied 711px reference viewport; retain a sensible cap only on wider desktop screens. */
-body.veltra-home-mode>#app{width:100%!important;max-width:860px!important;margin-left:auto!important;margin-right:auto!important}
-body.veltra-home-mode #app>.sp-brand-header.sp-live-header.veltra-final-header{grid-template-columns:clamp(52px,18vw,128px) minmax(0,1fr) clamp(92px,29vw,220px)!important;gap:clamp(2px,1vw,8px)!important}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-header-left{justify-content:flex-start!important}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-actions{justify-content:flex-end!important;gap:clamp(4px,1.1vw,10px)!important}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-identity{width:100%!important;max-width:100%!important;gap:clamp(8px,2.2vw,16px)!important}
-/* The wallet strip stays available on wallet-related views, but has no footprint on the home page. */
-body.veltra-home-mode #app>.vl-shared-wallet-strip.veltra-final-wallet-strip{
-  display:none!important;visibility:hidden!important;position:absolute!important;inset:auto!important;
-  width:0!important;height:0!important;min-height:0!important;max-height:0!important;flex:0 0 0!important;
-  margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;box-shadow:none!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.sp-live-header.veltra-final-header{
-  flex:0 0 clamp(88px,27vw,190px)!important;width:100%!important;height:clamp(88px,27vw,190px)!important;
-  min-height:clamp(88px,27vw,190px)!important;margin:0!important;
-  padding:10px clamp(7px,2vw,16px) 0!important;border:0!important;border-radius:0!important;
-  background:transparent!important;box-shadow:none!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-cart-action{
-  width:clamp(52px,14.4vw,102px)!important;height:clamp(52px,14.4vw,102px)!important;flex-basis:clamp(52px,14.4vw,102px)!important;
-  border:1.5px solid #d9a441!important;border-radius:50%!important;background:linear-gradient(145deg,#fff,#fff6df)!important;
-  box-shadow:inset 0 2px 4px #fff,0 3px 9px #9c701b2b!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-identity{gap:clamp(4px,1.4vw,10px)!important}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{
-  width:clamp(60px,18.3vw,136px)!important;height:clamp(60px,18.3vw,136px)!important;flex-basis:clamp(60px,18.3vw,136px)!important;
-  max-width:136px!important;max-height:136px!important;border-radius:0!important;object-fit:contain!important;
-  filter:drop-shadow(0 3px 5px #7040aa42)!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{
-  font-size:clamp(22px,6.3vw,46px)!important;line-height:1!important;letter-spacing:.1px!important;
-  color:#21132f!important;text-shadow:0 1px 0 #fff,0 2px 4px #8b5bc844!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-accent{display:none!important}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){
-  width:clamp(46px,13vw,94px)!important;height:clamp(46px,13vw,94px)!important;flex-basis:clamp(46px,13vw,94px)!important;
-  border:1.5px solid #d9a441!important;border-radius:50%!important;background:linear-gradient(145deg,#fff,#fff6df)!important;
-  box-shadow:inset 0 2px 4px #fff,0 3px 9px #9c701b26!important;color:#22180a!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-top-action svg{width:clamp(25px,5.4vw,44px)!important;height:clamp(25px,5.4vw,44px)!important;stroke:#20180c!important}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-notification-count{background:#e52638!important;color:#fff!important}
-body.veltra-home-mode #app>#view.veltra-home-view{
-  flex:1 1 auto!important;min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;
-  padding:clamp(5px,2.2vw,16px) 1px calc(var(--nxf-nav-height,96px) + clamp(27px,8.7vw,72px) + 22px)!important;
-  background:transparent!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch!important;
-}
-body.veltra-home-mode #app>#view.veltra-home-view::-webkit-scrollbar{display:none!important}
-body.veltra-home-mode .nxf-home{
-  display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:clamp(10px,2.7vw,19px)!important;
-  width:min(100%,900px)!important;max-width:900px!important;margin:0 auto!important;padding:0 0 10px!important;
-  direction:rtl!important;color:#171717!important;
-}
-/* Compact banner leaves vertical room for taller, more readable Telegram buttons. */
-body.veltra-home-mode .nxf-promo{
-  position:relative!important;display:grid!important;grid-template-columns:clamp(58px,18vw,132px) minmax(0,1fr) clamp(22px,6vw,48px)!important;
-  align-items:center!important;justify-items:center!important;gap:clamp(4px,1.4vw,10px)!important;
-  width:100%!important;min-height:clamp(40px,15.7vw,112px)!important;height:clamp(40px,15.7vw,112px)!important;
-  padding:3px clamp(8px,2.2vw,15px)!important;border:2px solid #d5a344!important;border-radius:999px!important;
-  background:radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.86),transparent 58%),linear-gradient(180deg,#fff9e8 0%,#f4d889 46%,#dba946 58%,#fff0c8 100%)!important;
-  box-shadow:inset 0 2px 5px #fff, inset 0 -2px 4px #a36e2024,0 4px 11px #9b6b1c30!important;
-  color:#35230b!important;font-size:clamp(16px,5.2vw,37px)!important;font-weight:1000!important;line-height:1.2!important;
-  overflow:visible!important;
-}
-body.veltra-home-mode .nxf-promo-art{width:100%!important;height:100%!important;overflow:visible!important}
-body.veltra-home-mode .nxf-promo-gift{width:clamp(90px,25.5vw,181px)!important;height:clamp(90px,25.5vw,181px)!important;max-width:none!important;max-height:none!important;transform:translate(clamp(3px,3vw,21px),clamp(-28px,-4vw,-14px)) scale(1.25,1.07)!important;transform-origin:center center!important}
-body.veltra-home-mode .nxf-sparkle{position:relative!important;display:grid!important;place-items:center!important;width:clamp(30px,7vw,50px)!important;height:clamp(30px,7vw,50px)!important;font-size:0!important;color:transparent!important;text-shadow:none!important}
-body.veltra-home-mode .nxf-sparkle:before{content:""!important;display:block!important;width:86%!important;height:86%!important;clip-path:polygon(50% 0%,62% 27%,92% 10%,78% 39%,100% 51%,72% 61%,88% 92%,57% 76%,50% 100%,41% 76%,12% 92%,28% 61%,0% 51%,22% 39%,8% 10%,38% 27%)!important;background:conic-gradient(from 12deg,#fff4ae 0%,#d79a20 11%,#fff0a0 22%,#b87913 34%,#ffed91 45%,#d89b28 58%,#fff5b6 70%,#a96b10 82%,#ffe8a0 92%,#fff4ae 100%)!important;filter:drop-shadow(0 2px 3px #8f5a12aa)!important}
-body.veltra-home-mode .nxf-sparkle:after{content:""!important;position:absolute!important;inset:30%!important;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)!important;background:linear-gradient(135deg,#fff7c6,#e8b84b 48%,#9a650f)!important;opacity:.82!important}
-body.veltra-home-mode .nxf-promo:before{content:""!important;position:absolute!important;inset:4px!important;border:1px solid #fff9e4!important;border-radius:inherit!important;box-shadow:inset 0 0 0 1px #d8ab56!important;pointer-events:none!important}
-body.veltra-home-mode .nxf-promo-art{position:relative!important;z-index:1!important;display:grid!important;place-items:center!important;width:100%!important;height:100%!important;overflow:visible!important}
-body.veltra-home-mode .nxf-promo-gift{display:block!important;width:clamp(65px,21vw,150px)!important;height:clamp(65px,21vw,150px)!important;max-width:none!important;max-height:none!important;object-fit:contain!important;filter:drop-shadow(0 3px 4px #8b5b1744)!important}
-body.veltra-home-mode .nxf-promo>b{position:relative!important;z-index:1!important;white-space:nowrap!important;text-align:center!important;direction:rtl!important;font-size:inherit!important}
-body.veltra-home-mode .nxf-sparkle{position:relative!important;z-index:1!important;font-size:clamp(20px,5.7vw,28px)!important;color:#fff5d5!important;text-shadow:0 1px 3px #8f611b,0 0 8px #fff!important}
-body.veltra-home-mode .nxf-telegram-panel{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-body.veltra-home-mode .nxf-section-head{
-  position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:clamp(6px,1.8vw,12px)!important;
-  min-height:clamp(42px,12vw,86px)!important;margin:0 3px clamp(9px,2.1vw,15px)!important;padding:0!important;
-  direction:ltr!important;text-align:center!important;
-}
-body.veltra-home-mode .nxf-section-head:before,body.veltra-home-mode .nxf-section-head:after{
-  content:""!important;display:block!important;flex:1 1 0!important;min-width:12px!important;height:2px!important;border-radius:2px!important;
-  background:linear-gradient(90deg,transparent,#c28a2b 18%,#e5c16e 52%,#c28a2b 84%,transparent)!important;box-shadow:0 1px 1px #fff!important;
-}
-body.veltra-home-mode .nxf-plane{width:clamp(30px,8.5vw,62px)!important;height:clamp(30px,8.5vw,62px)!important;flex:0 0 auto!important;filter:drop-shadow(0 2px 3px #9b671b44)!important}
-body.veltra-home-mode .nxf-plane svg{display:block!important;width:100%!important;height:100%!important;fill:#d9a441!important;stroke:#a36c16!important;stroke-width:1.4!important}
-body.veltra-home-mode .nxf-section-head>div{min-width:0!important;direction:rtl!important;text-align:center!important}
-body.veltra-home-mode .nxf-section-head h2{margin:0!important;color:#171717!important;font-size:clamp(22px,6.7vw,48px)!important;font-weight:1000!important;line-height:1.08!important;white-space:nowrap!important}
-body.veltra-home-mode .nxf-section-head small{display:block!important;margin-top:3px!important;color:#231b10!important;font-size:clamp(11px,3vw,22px)!important;font-weight:650!important;line-height:1.2!important}
-/* Reference geometry: 2 equal columns × 4 taller rows, independent per-card glass. */
-body.veltra-home-mode .nxf-telegram-grid{
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(4,clamp(98px,28vw,196px))!important;
-  grid-auto-rows:clamp(98px,28vw,196px)!important;gap:clamp(5px,1.3vw,10px)!important;direction:rtl!important;align-items:stretch!important;
-  width:100%!important;margin:0!important;padding:0!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card{
-  position:relative!important;isolation:isolate!important;grid-column:auto!important;grid-row:auto!important;
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-between!important;gap:0!important;
-  width:100%!important;min-width:0!important;min-height:0!important;height:100%!important;margin:0!important;
-  padding:0 3px 1px!important;border:2px solid #d4a243!important;border-radius:clamp(16px,4.2vw,25px)!important;
-  color:#171717!important;overflow:hidden!important;cursor:pointer!important;
-  box-shadow:inset 0 2px 5px #fff,inset 0 -3px 7px rgba(113,76,18,.12),0 4px 11px rgba(142,103,30,.20),0 0 0 1px #fff!important;
-  transition:transform .16s ease,box-shadow .16s ease!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:before{
-  content:""!important;position:absolute!important;z-index:0!important;inset:4px!important;border:1px solid rgba(255,255,255,.95)!important;
-  border-radius:inherit!important;box-shadow:inset 0 0 0 1px rgba(206,157,63,.26),inset 0 2px 8px rgba(255,255,255,.55)!important;pointer-events:none!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:after{
-  content:""!important;position:absolute!important;z-index:0!important;inset:4px!important;border-radius:inherit!important;pointer-events:none!important;
-  background:linear-gradient(135deg,rgba(255,255,255,.48) 0%,transparent 23%,rgba(255,255,255,.10) 43%,transparent 64%,rgba(255,255,255,.35) 100%),
-    repeating-linear-gradient(142deg,transparent 0 23px,rgba(255,255,255,.18) 24px,transparent 26px 47px),
-    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.65),transparent 65%)!important;
-  opacity:.86!important;mix-blend-mode:screen!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{
-  position:relative!important;z-index:1!important;display:grid!important;place-items:center!important;flex:0 0 auto!important;
-  width:clamp(76px,26.5vw,184px)!important;height:clamp(60px,20.3vw,145px)!important;max-width:82%!important;
-  margin:0 auto clamp(6px,1.7vw,12px)!important;overflow:visible!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art img{
-  display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
-  object-fit:contain!important;object-position:center!important;transform:translateY(-1px)!important;filter:drop-shadow(0 3px 4px rgba(58,49,32,.22))!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{
-  position:relative!important;z-index:2!important;display:block!important;min-width:0!important;max-width:100%!important;
-  margin:0!important;padding:0 clamp(27px,7.3vw,40px)!important;color:#171717!important;
-  font-size:clamp(11px,3.8vw,28px)!important;font-weight:1000!important;line-height:1.18!important;text-align:center!important;white-space:nowrap!important;
-  text-shadow:0 1px 1px rgba(255,255,255,.96)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i{
-  position:absolute!important;z-index:3!important;right:clamp(5px,1.2vw,9px)!important;left:auto!important;bottom:clamp(5px,1.2vw,9px)!important;
-  display:grid!important;place-items:center!important;width:clamp(29px,8.4vw,60px)!important;height:clamp(29px,8.4vw,60px)!important;
-  border:2px solid #d7a441!important;border-radius:50%!important;background:radial-gradient(circle at 34% 20%,#555 0%,#181818 54%,#050505 100%)!important;
-  color:#f8d78e!important;font-size:clamp(20px,5.5vw,40px)!important;font-style:normal!important;font-weight:1000!important;line-height:1!important;
-  text-shadow:0 1px 2px #000!important;box-shadow:inset 0 1px 3px #fff7,0 2px 5px #5d401c55!important;
-}
-/* Individual diamond-glass materials: separate from, and behind, the supplied WebP object. */
-body.veltra-home-mode .nxf-service-card[data-service="premium"]{background:radial-gradient(ellipse at 50% 8%,rgba(255,255,255,.94),transparent 56%),linear-gradient(145deg,#fbf3ff 0%,#e8d5ff 42%,#cfa9f8 68%,#f8efff 100%)!important}
-body.veltra-home-mode .nxf-service-card[data-service="stars"]{background:radial-gradient(ellipse at 50% 8%,rgba(255,255,255,.96),transparent 56%),linear-gradient(145deg,#fffef7 0%,#f9edc9 44%,#edcb78 70%,#fff9e9 100%)!important}
-body.veltra-home-mode .nxf-service-card[data-service="gifts"]{background:radial-gradient(ellipse at 50% 8%,rgba(255,255,255,.96),transparent 56%),linear-gradient(145deg,#f8feff 0%,#d9f3ff 42%,#a9dcf9 70%,#f0fbff 100%)!important}
-body.veltra-home-mode .nxf-service-card[data-service="boost"]{background:radial-gradient(ellipse at 50% 8%,rgba(255,255,255,.96),transparent 56%),linear-gradient(145deg,#fff8f8 0%,#ffe4e9 42%,#f5b5c5 70%,#fff2f5 100%)!important}
-body.veltra-home-mode .nxf-service-card[data-service="members"]{background:radial-gradient(ellipse at 50% 8%,rgba(255,255,255,.96),transparent 56%),linear-gradient(145deg,#f6fdff 0%,#d5f1ff 42%,#a7dafa 70%,#eefaff 100%)!important}
-body.veltra-home-mode .nxf-service-card[data-service="reactions"]{background:radial-gradient(ellipse at 50% 8%,rgba(255,255,255,.96),transparent 56%),linear-gradient(145deg,#fff8fa 0%,#ffe2e9 42%,#f4bfd1 70%,#fff2f6 100%)!important}
-body.veltra-home-mode .nxf-service-card[data-service="views"]{background:radial-gradient(ellipse at 50% 8%,rgba(255,255,255,.96),transparent 56%),linear-gradient(145deg,#f5fcff 0%,#d5f0ff 42%,#a2d8fa 70%,#edfaff 100%)!important}
-body.veltra-home-mode .nxf-service-card[data-service="ads"]{background:radial-gradient(ellipse at 50% 8%,rgba(255,255,255,.96),transparent 56%),linear-gradient(145deg,#fffef5 0%,#f8eac2 42%,#edce84 70%,#fff9e8 100%)!important}
-/* Five tabs remain identical in count and destination; Home keeps its raised center position. */
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar{z-index:100!important;background:linear-gradient(180deg,#fffefa,#fff6e3)!important;border-color:#e7c779!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{border:2px solid #fff!important;background:radial-gradient(circle at 35% 20%,#fff9e6,#f3d37e 45%,#c58a27 100%)!important;box-shadow:0 0 0 2px #d5a441,0 0 0 4px #fff,0 5px 13px #9d6b1c55,inset 0 3px 8px #fff!important}
-@media(max-width:370px){
- body.veltra-home-mode .nxf-home{gap:9px!important}
- body.veltra-home-mode .nxf-section-head{min-height:38px!important;margin-bottom:8px!important}
- body.veltra-home-mode .nxf-section-head h2{font-size:clamp(18px,5.8vw,22px)!important}
- body.veltra-home-mode .nxf-section-head small{font-size:clamp(9px,2.8vw,11px)!important}
- body.veltra-home-mode .nxf-telegram-grid{grid-template-rows:repeat(4,clamp(98px,30.5vw,104px))!important;grid-auto-rows:clamp(98px,30.5vw,104px)!important;gap:5px!important}
- body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{width:clamp(72px,25vw,90px)!important;height:clamp(56px,18vw,68px)!important}
- body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{font-size:clamp(10px,3.4vw,12px)!important;padding:0 26px!important}
- body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i{width:27px!important;height:27px!important;font-size:19px!important}
-}
-@media(min-width:560px){
- body.veltra-home-mode .nxf-home{gap:clamp(12px,2.7vw,19px)!important}
- body.veltra-home-mode .nxf-telegram-grid{gap:clamp(8px,1.8vw,13px)!important}
- body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{width:clamp(120px,26vw,184px)!important;height:clamp(96px,20vw,142px)!important}
- body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{font-size:clamp(16px,3.8vw,28px)!important}
-}
-@media(prefers-reduced-motion:reduce){body.veltra-home-mode .nxf-service-card,body.veltra-home-mode .nxf-promo{transition:none!important}}
-
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-header-left,
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-identity,
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-actions{transform:translateY(clamp(7px,2.4vw,18px))!important}
-
-/* R13 bottom dock: inset from the device edge, larger five-tab panel and raised central Home. */
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar{left:0!important;right:0!important;bottom:clamp(27px,8.7vw,72px)!important;width:100%!important;max-width:none!important;height:clamp(76px,24vw,170px)!important;min-height:clamp(76px,24vw,170px)!important;padding:0!important;border:1.5px solid #e3c77e!important;border-radius:999px!important;background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,249,235,.98))!important;box-shadow:0 4px 15px #8e671e2d,inset 0 2px 6px #fff!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav{height:100%!important;min-height:100%!important;padding:2px 8px!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) clamp(68px,22.4vw,160px) minmax(0,1fr) minmax(0,1fr)!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]{height:clamp(56px,15vw,112px)!important;gap:2px!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-icon{width:clamp(22px,6vw,42px)!important;height:clamp(22px,6vw,42px)!important;max-width:42px!important;max-height:42px!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{font-size:clamp(10px,3vw,20px)!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{width:clamp(68px,22.4vw,160px)!important;height:clamp(68px,22.4vw,160px)!important;margin:0!important;transform:translateY(-8px)!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-icon{width:clamp(30px,8vw,58px)!important;height:clamp(30px,8vw,58px)!important;max-width:58px!important;max-height:58px!important}
-body.veltra-home-mode #app>#view.veltra-home-view{padding-bottom:calc(clamp(76px,24vw,170px) + clamp(27px,8.7vw,72px) + 28px)!important}
-
-/* R13 final precision pass: true full-width five-column dock and layered crystal frames. */
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav{
-  display:grid!important;width:100%!important;max-width:none!important;min-width:0!important;
-  flex:1 1 100%!important;box-sizing:border-box!important;justify-content:stretch!important;
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr) clamp(68px,22.4vw,160px) minmax(0,1fr) minmax(0,1fr)!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]{
-  width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important;
-  justify-self:stretch!important;overflow:visible!important;padding-inline:2px!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{
-  max-width:100%!important;white-space:nowrap!important;font-size:clamp(9px,2.85vw,19px)!important;
-  letter-spacing:0!important;text-align:center!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{
-  justify-self:center!important;align-self:center!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card{
-  border:3px solid #d8aa4f!important;
-  box-shadow:inset 0 1px 3px #fff,inset 0 0 0 1px #fff9e8,inset 0 0 0 3px #e5bf69,
-    inset 0 0 0 5px rgba(255,255,255,.82),0 0 0 1px #fff,0 0 0 2px #d7aa50,
-    0 4px 11px rgba(142,103,30,.20)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:before{
-  inset:5px!important;border:1px solid rgba(255,255,255,.98)!important;
-  box-shadow:inset 0 0 0 1px rgba(206,157,63,.32),inset 0 2px 8px rgba(255,255,255,.7),
-    0 0 0 1px rgba(218,175,86,.18)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:after{
-  inset:5px!important;opacity:.96!important;
-  background:
-    linear-gradient(135deg,rgba(255,255,255,.58) 0%,transparent 19%,rgba(255,255,255,.16) 38%,transparent 58%,rgba(255,255,255,.35) 100%),
-    linear-gradient(38deg,transparent 0 29%,rgba(255,255,255,.32) 29.5%,transparent 30.5% 70%,rgba(255,255,255,.22) 70.5%,transparent 72%),
-    repeating-linear-gradient(142deg,transparent 0 23px,rgba(255,255,255,.24) 24px,transparent 26px 47px),
-    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.72),transparent 65%)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{padding-bottom:4px!important}
-body.veltra-home-mode .sp-brand-copy>b{color:#24123e!important;text-shadow:0 1px 0 #fff,0 2px 4px rgba(71,35,117,.34)!important}
-
-
-/* Final optical cleanup from 711px reference comparison. */
-body.veltra-home-mode .sp-brand-copy .sp-brand-name{color:#26133f!important;text-shadow:0 1px 0 #fff,0 2px 4px rgba(67,35,111,.34)!important}
-body.veltra-home-mode .sp-header-left .icon-cart,
-body.veltra-home-mode .sp-notification-action .icon-bell,
-body.veltra-home-mode .sp-support-action .icon-headset{filter:brightness(0) saturate(100%)!important;opacity:.92!important}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i{direction:ltr!important;unicode-bidi:isolate!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar{
-  box-shadow:inset 0 1px 0 #fff,inset 0 0 0 2px rgba(255,255,255,.82),
-    inset 0 0 0 4px rgba(229,192,109,.42),0 4px 15px #8e671e2d!important;
+  --nxf-r17-ivory:#fffcf5;
+  --nxf-r17-ink:#171513;
+  --nxf-r17-gold:#d3a044;
+  --nxf-r17-gold-light:#f8e6a8;
+  --nxf-r17-gold-deep:#a66e17;
+  --nxf-r17-nav-height:clamp(62px,19.5vw,139px);
+  --nxf-r17-nav-bottom:clamp(34px,13vw,92px);
+  --nxf-r17-side:clamp(6px,2.1vw,15px);
+  --nxf-r17-card-row:clamp(84px,27.2vw,193px);
 }
 
-
-/* Use the dark polished utility glyphs seen in the approved NEXFAI reference. */
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-header-left .icon-cart,
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-notification-action .icon-bell,
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-support-action .icon-headset{
-  filter:grayscale(1) brightness(.16)!important;opacity:1!important;
+/* The ivory marble is a real background asset; all interface elements remain DOM controls. */
+body.veltra-home-mode{
+  background:var(--nxf-r17-ivory)!important;
+  color:var(--nxf-r17-ink)!important;
 }
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-name{
-  color:#26133f!important;text-shadow:0 1px 0 #fff,0 2px 4px rgba(67,35,111,.34)!important;
-}
-
-
-/* Match the reference's deep-violet wordmark and optical utility-icon scale. */
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-name{
-  color:#26133f!important;-webkit-text-fill-color:#26133f!important;background:none!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-header-left .icon-cart{
-  width:clamp(27px,7.2vw,52px)!important;height:clamp(27px,7.2vw,52px)!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-notification-action .icon-bell,
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-support-action .icon-headset{
-  width:clamp(27px,7.4vw,54px)!important;height:clamp(27px,7.4vw,54px)!important;
-}
-
-</style>
-
-<style id="nexfai-r15-pixel-precision">
-/* R15: geometry correction based on the user's actual 709x1536 screen and 711x1536 approved reference. */
 body.veltra-home-mode>#app{
-  max-width:860px!important;width:100%!important;
-  padding-top:max(clamp(10px,9.3vw,66px),env(safe-area-inset-top,0px),var(--tg-safe-area-inset-top,0px),var(--veltra-safe-top,0px),var(--veltra-content-top,0px),var(--veltra-layout-top,0px))!important;
+  position:relative!important;
+  isolation:isolate!important;
+  width:100%!important;
+  max-width:860px!important;
+  margin-inline:auto!important;
+  background:transparent!important;
 }
-/* Retain Telegram's real safe-area padding; compact only the header row itself. */
+body.veltra-home-mode #app::before{
+  content:""!important;
+  display:block!important;
+  position:fixed!important;
+  z-index:-1!important;
+  inset:0!important;
+  pointer-events:none!important;
+  background:#fffaf0 url('/miniapp/assets/nexfai_home/nexfai-home-marble.webp?v=20261208-nexfai-r17-reference') center top/cover no-repeat!important;
+}
+
+/* Home deliberately has no wallet-balance strip; the real wallet route remains untouched. */
+body.veltra-home-mode #app>.vl-shared-wallet-strip.veltra-final-wallet-strip{
+  display:none!important;
+  visibility:hidden!important;
+  position:absolute!important;
+  width:0!important;
+  height:0!important;
+  min-height:0!important;
+  max-height:0!important;
+  flex:0 0 0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  overflow:hidden!important;
+}
+
+/* Header: cart | crystal N | NEXFAI | notifications | support. */
 body.veltra-home-mode #app>.sp-brand-header.sp-live-header.veltra-final-header{
-  flex:0 0 clamp(60px,17vw,120px)!important;
-  height:clamp(60px,17vw,120px)!important;
-  min-height:clamp(60px,17vw,120px)!important;
-  padding:0 clamp(7px,2vw,16px)!important;
+  position:relative!important;
+  z-index:42!important;
+  isolation:isolate!important;
+  display:grid!important;
+  grid-template-columns:clamp(52px,18vw,128px) minmax(0,1fr) clamp(92px,28vw,198px)!important;
+  align-items:center!important;
+  gap:clamp(2px,1vw,8px)!important;
+  flex:0 0 clamp(88px,27vw,190px)!important;
+  width:100%!important;
+  height:clamp(88px,27vw,190px)!important;
+  min-height:clamp(88px,27vw,190px)!important;
+  margin:0!important;
+  padding:5px clamp(7px,2vw,15px) 0!important;
+  box-sizing:border-box!important;
+  direction:ltr!important;
+  overflow:visible!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header:before,
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header:after{
+  content:none!important;
+  display:none!important;
 }
 body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-header-left,
 body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-identity,
 body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-actions{
-  transform:translateY(clamp(-12px,-1.3vw,-5px))!important;
+  transform:translateY(clamp(7px,2.5vw,18px))!important;
 }
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-header-left{transform:translateY(clamp(-17px,-2.4vw,-8px))!important}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-identity{transform:translateY(clamp(-22px,-3vw,-11px))!important}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-actions{transform:translate(clamp(2px,.7vw,5px),clamp(-17px,-2.4vw,-8px))!important}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-header-left{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  padding:0!important;
+}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-cart-action{
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 clamp(50px,14.4vw,104px)!important;
+  width:clamp(50px,14.4vw,104px)!important;
+  height:clamp(50px,14.4vw,104px)!important;
+  min-width:0!important;
+  min-height:0!important;
+  padding:0!important;
+  border:2px solid #d2a247!important;
+  border-radius:50%!important;
+  background:linear-gradient(145deg,#fff 0%,#fffdf7 48%,#fff0c8 100%)!important;
+  color:#171513!important;
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.98),inset 0 -2px 4px rgba(175,118,22,.12),0 0 0 1px rgba(255,255,255,.98),0 0 0 2px rgba(208,160,63,.48),0 4px 10px rgba(113,76,19,.20)!important;
+}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-identity{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  justify-self:center!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  height:100%!important;
+  gap:clamp(4px,1.3vw,10px)!important;
+  direction:ltr!important;
+}
 body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{
-  width:clamp(64px,20.5vw,145px)!important;height:clamp(64px,20.5vw,145px)!important;
-  flex-basis:clamp(64px,20.5vw,145px)!important;max-width:145px!important;max-height:145px!important;
+  display:block!important;
+  flex:0 0 clamp(62px,18.3vw,130px)!important;
+  width:clamp(62px,18.3vw,130px)!important;
+  height:clamp(62px,18.3vw,130px)!important;
+  max-width:130px!important;
+  max-height:130px!important;
+  object-fit:contain!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  filter:drop-shadow(0 2px 1px #fff) drop-shadow(0 4px 7px rgba(92,35,147,.38))!important;
+}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-copy{
+  display:grid!important;
+  align-content:center!important;
+  justify-items:center!important;
+  gap:0!important;
+  min-width:0!important;
+  max-width:100%!important;
+  text-align:center!important;
+  direction:ltr!important;
 }
 body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{
-  font-size:clamp(22px,6vw,44px)!important;letter-spacing:0!important;
+  display:block!important;
+  margin:0!important;
+  color:#26133f!important;
+  font-size:clamp(25px,6.3vw,46px)!important;
+  font-weight:1000!important;
+  letter-spacing:.12px!important;
+  line-height:1!important;
+  white-space:nowrap!important;
+  text-shadow:0 1px 0 #fff,0 2px 4px rgba(67,35,111,.34)!important;
 }
-body.veltra-home-mode .nxf-home{gap:clamp(5px,3.03vw,21.5px)!important;padding-bottom:8px!important}
-/* Keep the gift capsule compact, with the original title and real package destination. */
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-name{
+  color:#26133f!important;
+  -webkit-text-fill-color:#26133f!important;
+  background:none!important;
+  white-space:nowrap!important;
+}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-accent,
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-bot{
+  display:none!important;
+}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-actions{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-end!important;
+  gap:clamp(4px,1vw,8px)!important;
+  min-width:0!important;
+  width:100%!important;
+  height:100%!important;
+  padding:0!important;
+}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){
+  position:relative!important;
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 clamp(44px,13vw,94px)!important;
+  width:clamp(44px,13vw,94px)!important;
+  height:clamp(44px,13vw,94px)!important;
+  min-width:0!important;
+  min-height:0!important;
+  padding:0!important;
+  border:2px solid #d2a247!important;
+  border-radius:50%!important;
+  background:linear-gradient(145deg,#fff 0%,#fffdf7 48%,#fff1c9 100%)!important;
+  color:#171513!important;
+  box-shadow:inset 0 2px 4px rgba(255,255,255,.98),inset 0 -2px 4px rgba(175,118,22,.12),0 0 0 1px rgba(255,255,255,.98),0 0 0 2px rgba(208,160,63,.48),0 4px 10px rgba(113,76,19,.20)!important;
+}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-top-action svg{
+  width:clamp(25px,5.4vw,44px)!important;
+  height:clamp(25px,5.4vw,44px)!important;
+  stroke:#171513!important;
+}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .reference-icon-sprite{
+  filter:grayscale(1) brightness(.12)!important;
+}
+body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-notification-count{
+  top:clamp(-4px,-.5vw,-2px)!important;
+  right:clamp(-4px,-.5vw,-2px)!important;
+  min-width:clamp(19px,3vw,25px)!important;
+  height:clamp(19px,3vw,25px)!important;
+  padding:0 5px!important;
+  border:1px solid #fff!important;
+  border-radius:20px!important;
+  background:#e52638!important;
+  color:#fff!important;
+  font-size:clamp(10px,1.8vw,13px)!important;
+  font-weight:950!important;
+  line-height:1!important;
+  box-shadow:0 1px 4px rgba(163,38,60,.30)!important;
+}
+
+/* Main content geometry is measured for the reference canvas: banner y≈200, grid y≈434. */
+body.veltra-home-mode #app>#view.veltra-home-view{
+  position:relative!important;
+  z-index:1!important;
+  flex:1 1 auto!important;
+  min-height:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;
+  overscroll-behavior-y:contain!important;
+  scrollbar-width:none!important;
+  padding:clamp(4px,1.3vw,7px) var(--nxf-r17-side) calc(var(--nxf-r17-nav-height) + var(--nxf-r17-nav-bottom) + 30px + max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px),var(--veltra-content-bottom,0px)))!important;
+  background:transparent!important;
+}
+body.veltra-home-mode #app>#view.veltra-home-view::-webkit-scrollbar{display:none!important}
+body.veltra-home-mode .nxf-home{
+  position:relative!important;
+  z-index:1!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:clamp(10px,2.7vw,19px)!important;
+  width:100%!important;
+  max-width:900px!important;
+  margin:0 auto!important;
+  padding:0 0 8px!important;
+  color:var(--nxf-r17-ink)!important;
+  direction:rtl!important;
+}
+
+/* Gift banner: gold capsule, overhanging red gift and a real faceted crystal ornament. */
 body.veltra-home-mode .nxf-promo{
-  grid-template-columns:clamp(58px,21vw,149px) minmax(0,1fr) clamp(22px,6vw,48px)!important;
-  min-height:clamp(40px,15.7vw,112px)!important;height:clamp(40px,15.7vw,112px)!important;
-  border-width:2px!important;
-  background:
-    radial-gradient(ellipse at 50% 5%,rgba(255,255,255,.90),transparent 56%),
-    radial-gradient(ellipse at 50% 110%,rgba(255,255,255,.48),transparent 42%),
-    linear-gradient(180deg,#fff9e7 0%,#f8e3a8 28%,#edc45f 52%,#d89d2f 60%,#fff0c5 100%)!important;
+  position:relative!important;
+  isolation:isolate!important;
+  display:grid!important;
+  grid-template-columns:clamp(72px,19vw,135px) minmax(0,1fr) clamp(22px,6.6vw,48px)!important;
+  align-items:center!important;
+  justify-items:center!important;
+  gap:clamp(4px,1.2vw,9px)!important;
+  width:100%!important;
+  min-height:clamp(50px,15.7vw,112px)!important;
+  height:clamp(50px,15.7vw,112px)!important;
+  margin:0!important;
+  padding:3px clamp(8px,2.2vw,15px)!important;
+  border:2px solid #c99531!important;
+  border-radius:999px!important;
+  background:radial-gradient(ellipse at 50% 3%,rgba(255,255,255,.92),transparent 52%),radial-gradient(ellipse at 50% 104%,rgba(255,255,255,.58),transparent 48%),linear-gradient(180deg,#fffef2 0%,#ffedb2 18%,#edc85f 42%,#d89b2c 58%,#f2d57c 76%,#fff8df 100%)!important;
+  box-shadow:inset 0 2px 5px rgba(255,255,255,.99),inset 0 -3px 6px rgba(123,76,9,.18),0 0 0 1px rgba(255,255,255,.98),0 0 0 2px rgba(188,133,30,.56),0 4px 12px rgba(125,82,16,.22)!important;
+  color:#38250b!important;
+  font-size:clamp(15px,4.2vw,30px)!important;
+  font-weight:1000!important;
+  line-height:1.16!important;
+  overflow:visible!important;
+  cursor:pointer!important;
 }
-/* More compact, better-balanced heading and plane. */
+body.veltra-home-mode .nxf-promo:before{
+  content:""!important;
+  position:absolute!important;
+  z-index:3!important;
+  inset:5px!important;
+  border:1px solid rgba(255,255,255,.98)!important;
+  border-radius:inherit!important;
+  box-shadow:inset 0 0 0 1px rgba(179,125,24,.46),inset 0 2px 5px rgba(255,255,255,.72)!important;
+  pointer-events:none!important;
+}
+body.veltra-home-mode .nxf-promo:after{
+  content:""!important;
+  position:absolute!important;
+  z-index:0!important;
+  inset:7px!important;
+  border-radius:inherit!important;
+  background:linear-gradient(112deg,transparent 0 10%,rgba(255,255,255,.22) 10.5%,transparent 12%,transparent 86%,rgba(255,255,255,.20) 87%,transparent 89%),linear-gradient(32deg,transparent 0 20%,rgba(255,255,255,.16) 20.5%,transparent 22%,transparent 73%,rgba(255,255,255,.18) 74%,transparent 76%),radial-gradient(ellipse at 20% 50%,rgba(255,255,255,.22),transparent 36%),radial-gradient(ellipse at 80% 50%,rgba(255,255,255,.20),transparent 36%)!important;
+  opacity:.88!important;
+  mix-blend-mode:screen!important;
+  pointer-events:none!important;
+}
+body.veltra-home-mode .nxf-promo>*{position:relative!important;z-index:2!important}
+body.veltra-home-mode .nxf-promo-art{
+  display:grid!important;
+  place-items:center!important;
+  width:100%!important;
+  height:100%!important;
+  overflow:visible!important;
+}
+body.veltra-home-mode .nxf-promo-gift{
+  display:block!important;
+  width:clamp(78px,25.5vw,181px)!important;
+  height:clamp(78px,25.5vw,181px)!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:contain!important;
+  transform:translate(clamp(3px,2.2vw,16px),clamp(-16px,-2.0vw,-7px)) scale(1.04)!important;
+  transform-origin:center center!important;
+  filter:drop-shadow(0 4px 4px rgba(105,65,13,.30))!important;
+}
+body.veltra-home-mode .nxf-promo>b{
+  position:absolute!important;
+  z-index:2!important;
+  left:20%!important;
+  right:9%!important;
+  top:50%!important;
+  width:auto!important;
+  margin:0!important;
+  padding:0 2px!important;
+  transform:translateY(-50%)!important;
+  color:#3a2309!important;
+  font-size:clamp(15px,4.2vw,30px)!important;
+  font-weight:1000!important;
+  line-height:1.15!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  direction:rtl!important;
+  text-shadow:0 1px 0 rgba(255,255,255,.86),0 1px 2px rgba(98,58,8,.16)!important;
+}
+body.veltra-home-mode .nxf-sparkle{
+  position:absolute!important;
+  z-index:3!important;
+  right:clamp(7px,2.2vw,16px)!important;
+  top:50%!important;
+  display:block!important;
+  width:clamp(30px,6.6vw,48px)!important;
+  height:clamp(30px,6.6vw,48px)!important;
+  margin:0!important;
+  transform:translateY(-50%)!important;
+  font-size:0!important;
+  color:transparent!important;
+  text-shadow:none!important;
+  background:url('/miniapp/assets/nexfai_home/package-crystal.svg?v=20261208-nexfai-r17-reference') center/contain no-repeat!important;
+  filter:drop-shadow(0 2px 3px rgba(119,77,14,.36))!important;
+}
+body.veltra-home-mode .nxf-sparkle:before,
+body.veltra-home-mode .nxf-sparkle:after{content:none!important;display:none!important}
+
+/* Telegram services heading: gold plane, two fine rules, exact Persian text. */
+body.veltra-home-mode .nxf-telegram-panel{
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
 body.veltra-home-mode .nxf-section-head{
-  min-height:clamp(42px,11.8vw,84px)!important;
-  margin:0 3px clamp(9px,2.4vw,17px)!important;
+  position:relative!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
   gap:clamp(6px,1.8vw,12px)!important;
+  min-height:clamp(42px,12vw,86px)!important;
+  margin:0 3px clamp(8px,2.1vw,15px)!important;
+  padding:0!important;
+  direction:ltr!important;
+  text-align:center!important;
+}
+body.veltra-home-mode .nxf-section-head:before,
+body.veltra-home-mode .nxf-section-head:after{
+  content:""!important;
+  display:block!important;
+  flex:1 1 0!important;
+  min-width:12px!important;
+  height:2px!important;
+  border-radius:2px!important;
+  background:linear-gradient(90deg,transparent 0%,#c28a2b 18%,#e5c16e 52%,#c28a2b 84%,transparent 100%)!important;
+  box-shadow:0 1px 1px #fff!important;
+}
+body.veltra-home-mode .nxf-plane{
+  display:block!important;
+  flex:0 0 auto!important;
+  width:clamp(30px,8.5vw,62px)!important;
+  height:clamp(30px,8.5vw,62px)!important;
+  filter:drop-shadow(0 2px 3px #9b671b44)!important;
+}
+body.veltra-home-mode .nxf-plane svg{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  fill:#d9a441!important;
+  stroke:#a36c16!important;
+  stroke-width:1.4!important;
+}
+body.veltra-home-mode .nxf-section-head>div{
+  min-width:0!important;
+  direction:rtl!important;
+  text-align:center!important;
 }
 body.veltra-home-mode .nxf-section-head h2{
-  font-size:clamp(23px,6.8vw,49px)!important;font-weight:1000!important;line-height:1.04!important;
+  margin:0!important;
+  color:#171513!important;
+  font-size:clamp(22px,6.1vw,43px)!important;
+  font-weight:1000!important;
+  line-height:1.08!important;
+  white-space:nowrap!important;
 }
 body.veltra-home-mode .nxf-section-head small{
-  font-size:clamp(12px,3.05vw,22px)!important;font-weight:750!important;margin-top:3px!important;
+  display:block!important;
+  margin-top:3px!important;
+  color:#231b10!important;
+  font-size:clamp(11px,2.8vw,20px)!important;
+  font-weight:650!important;
+  line-height:1.2!important;
 }
-body.veltra-home-mode .nxf-plane{width:clamp(32px,8.6vw,62px)!important;height:clamp(32px,8.6vw,62px)!important}
-/* Four wide rows fit above the dock; the cards retain the original wide rectangle geometry. */
+
+/* Eight service tiles: 2 columns × 4 rows, with the supplied 1024px 3D WebP artwork. */
 body.veltra-home-mode .nxf-telegram-grid{
+  display:grid!important;
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  grid-template-rows:repeat(4,clamp(92px,26.9vw,191px))!important;
-  grid-auto-rows:clamp(92px,26.9vw,191px)!important;
-  gap:clamp(4px,1.1vw,8px)!important;
+  grid-template-rows:repeat(4,var(--nxf-r17-card-row))!important;
+  grid-auto-rows:var(--nxf-r17-card-row)!important;
+  gap:clamp(4px,1.3vw,9px)!important;
+  width:100%!important;
+  margin:0!important;
+  padding:0!important;
+  direction:rtl!important;
+  align-items:stretch!important;
 }
 body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card{
-  position:relative!important;display:block!important;box-sizing:border-box!important;
-  padding:0!important;overflow:hidden!important;
-  border:2px solid #d5a84e!important;
-  border-radius:clamp(17px,3.6vw,26px)!important;
+  position:relative!important;
+  isolation:isolate!important;
+  display:block!important;
+  grid-column:auto!important;
+  grid-row:auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  height:100%!important;
+  margin:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  border:2px solid #c99534!important;
+  border-radius:clamp(16px,3.8vw,26px)!important;
+  color:#171513!important;
+  cursor:pointer!important;
   background-clip:padding-box!important;
-  box-shadow:inset 0 1px 2px rgba(255,255,255,.95),
-    inset 0 0 0 1px rgba(255,255,255,.56),
-    0 1px 0 rgba(255,255,255,.96),0 2px 6px rgba(137,94,20,.17)!important;
+  box-shadow:inset 0 1px 3px rgba(255,255,255,.99),inset 0 0 0 1px rgba(255,255,255,.96),inset 0 0 0 2.5px rgba(191,133,30,.56),inset 0 0 0 4.5px rgba(255,248,219,.95),0 0 0 1px rgba(255,255,255,.98),0 3px 9px rgba(115,78,17,.22)!important;
+  transition:transform .16s ease,box-shadow .16s ease!important;
+  -webkit-tap-highlight-color:transparent!important;
 }
 body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:before{
-  content:""!important;position:absolute!important;z-index:0!important;inset:4px!important;
-  border:1px solid rgba(255,255,255,.86)!important;border-radius:inherit!important;
-  box-shadow:inset 0 0 0 1px rgba(202,151,53,.28),inset 0 2px 5px rgba(255,255,255,.52)!important;
+  content:""!important;
+  position:absolute!important;
+  z-index:0!important;
+  inset:5px!important;
+  border:1px solid rgba(255,255,255,.99)!important;
+  border-radius:inherit!important;
+  box-shadow:inset 0 0 0 1px rgba(191,138,39,.48),inset 0 2px 7px rgba(255,255,255,.88),inset 0 -2px 7px rgba(117,78,18,.10)!important;
   pointer-events:none!important;
 }
 body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:after{
-  content:""!important;position:absolute!important;z-index:0!important;inset:5px!important;border-radius:inherit!important;
-  pointer-events:none!important;opacity:.88!important;mix-blend-mode:screen!important;
-  background:
-    radial-gradient(ellipse 120% 175% at 44% 58%,transparent 47%,rgba(255,255,255,.48) 48.5%,transparent 51%),
-    radial-gradient(ellipse 98% 148% at 61% 46%,transparent 56%,rgba(255,255,255,.38) 57.5%,transparent 60%),
-    radial-gradient(ellipse 74% 112% at 38% 62%,transparent 61%,rgba(255,255,255,.30) 62.5%,transparent 65%),
-    repeating-radial-gradient(ellipse at 42% 58%,transparent 0 17px,rgba(255,255,255,.22) 18px 19.5px,transparent 21px 34px),
-    radial-gradient(ellipse at 10% 12%,rgba(255,255,255,.72),transparent 34%),
-    radial-gradient(ellipse at 92% 84%,rgba(255,255,255,.56),transparent 38%),
-    linear-gradient(112deg,transparent 0 24%,rgba(255,255,255,.25) 30%,transparent 34% 64%,rgba(255,255,255,.18) 70%,transparent 75%);
+  content:""!important;
+  position:absolute!important;
+  z-index:0!important;
+  inset:5px!important;
+  border-radius:inherit!important;
+  opacity:1!important;
+  mix-blend-mode:normal!important;
+  background-position:center!important;
+  background-size:100% 100%!important;
+  background-repeat:no-repeat!important;
+  filter:saturate(1.05) brightness(1.015)!important;
+  pointer-events:none!important;
 }
-/* Independent vivid diamond-glass tints — backgrounds remain CSS, supplied WebP objects remain separate. */
 body.veltra-home-mode .nxf-service-card[data-service="premium"]{
   background:radial-gradient(ellipse at 48% 42%,rgba(255,255,255,.24),transparent 62%),linear-gradient(145deg,#fff4ff 0%,#eed6ff 24%,#d3a4f5 55%,#c18bed 72%,#ead2ff 88%,#fff4ff 100%)!important;
 }
@@ -2467,498 +2599,288 @@ body.veltra-home-mode .nxf-service-card[data-service="views"]{
 body.veltra-home-mode .nxf-service-card[data-service="ads"]{
   background:radial-gradient(ellipse at 48% 42%,rgba(255,255,255,.27),transparent 62%),linear-gradient(145deg,#fffdeb 0%,#f8e9b9 24%,#e7c16a 56%,#dcae4b 72%,#f2d995 88%,#fffbed 100%)!important;
 }
-/* Large centered image zone. The transparent margins in official assets were normalized, not cropped. */
+body.veltra-home-mode .nxf-service-card[data-service="premium"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-premium.svg?v=20261208-nexfai-r17-reference')!important}
+body.veltra-home-mode .nxf-service-card[data-service="stars"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-stars.svg?v=20261208-nexfai-r17-reference')!important}
+body.veltra-home-mode .nxf-service-card[data-service="gifts"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-gifts.svg?v=20261208-nexfai-r17-reference')!important}
+body.veltra-home-mode .nxf-service-card[data-service="boost"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-boost.svg?v=20261208-nexfai-r17-reference')!important}
+body.veltra-home-mode .nxf-service-card[data-service="members"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-members.svg?v=20261208-nexfai-r17-reference')!important}
+body.veltra-home-mode .nxf-service-card[data-service="reactions"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-reactions.svg?v=20261208-nexfai-r17-reference')!important}
+body.veltra-home-mode .nxf-service-card[data-service="views"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-views.svg?v=20261208-nexfai-r17-reference')!important}
+body.veltra-home-mode .nxf-service-card[data-service="ads"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-ads.svg?v=20261208-nexfai-r17-reference')!important}
+
 body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{
-  position:absolute!important;z-index:1!important;left:5%!important;right:5%!important;top:4px!important;bottom:20px!important;
-  display:block!important;width:auto!important;height:auto!important;max-width:none!important;overflow:hidden!important;
-  margin:0!important;overflow:visible!important;
+  position:absolute!important;
+  z-index:1!important;
+  left:4%!important;
+  right:4%!important;
+  top:3px!important;
+  bottom:clamp(31px,4.8vw,36px)!important;
+  display:block!important;
+  width:auto!important;
+  height:auto!important;
+  max-width:none!important;
+  margin:0!important;
+  overflow:visible!important;
 }
 body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art img{
-  position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:100%!important;max-height:100%!important;aspect-ratio:auto!important;
-  object-fit:contain!important;object-position:center!important;transform:none!important;
-  filter:drop-shadow(0 3px 4px rgba(58,49,32,.20))!important;
-}
-/* Bold, separate label zone. Keep a safe right gutter for the arrow. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{
-  position:absolute!important;z-index:2!important;left:6px!important;right:clamp(34px,6.1vw,46px)!important;bottom:5px!important;
-  display:block!important;min-width:0!important;max-width:none!important;margin:0!important;padding:0 2px!important;
-  color:#14110d!important;font-size:clamp(14px,4.2vw,30px)!important;font-weight:1000!important;
-  line-height:1.12!important;text-align:center!important;white-space:nowrap!important;
-  text-shadow:0 1px 0 rgba(255,255,255,.98),0 1px 2px rgba(255,255,255,.72)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i{
-  position:absolute!important;z-index:4!important;right:clamp(6px,1.1vw,9px)!important;left:auto!important;bottom:clamp(6px,1.1vw,9px)!important;
-  display:grid!important;place-items:center!important;width:clamp(30px,8vw,56px)!important;height:clamp(30px,8vw,56px)!important;
-  padding:0!important;border:2px solid #d7a441!important;border-radius:50%!important;
-  background:radial-gradient(circle at 34% 20%,#555 0%,#191919 54%,#050505 100%)!important;
-  color:#f8d78e!important;font-size:clamp(20px,5.5vw,40px)!important;font-style:normal!important;font-weight:1000!important;line-height:1!important;
-  box-shadow:inset 0 1px 3px #fff7,0 2px 5px #5d401c55!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i svg{display:block!important;width:58%!important;height:58%!important;overflow:visible!important}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i svg path{stroke:#f8d78e!important}
-/* Five-slot dock and raised Home are preserved; never let the dock cover row four. */
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{
-  justify-self:center!important;align-self:center!important;width:clamp(80px,29.5vw,210px)!important;height:clamp(80px,29.5vw,210px)!important;min-width:0!important;min-height:0!important;transform:translateY(-19px)!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-icon{width:clamp(34px,10vw,71px)!important;height:clamp(34px,10vw,71px)!important;max-width:71px!important;max-height:71px!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-label{font-size:clamp(13px,3vw,19px)!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:not([data-page="home"]) .nav-icon{width:clamp(22px,6.5vw,46px)!important;height:clamp(22px,6.5vw,46px)!important;max-width:46px!important;max-height:46px!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:not([data-page="home"]) .nav-label{font-size:clamp(13px,2.4vw,17px)!important;font-weight:1000!important}
-body.veltra-home-mode #app>#view.veltra-home-view{
-  padding-bottom:calc(clamp(76px,24vw,170px) + clamp(27px,8.7vw,72px) + 32px + env(safe-area-inset-bottom,0px))!important;
-}
-@media(max-width:370px){
-  body.veltra-home-mode .nxf-telegram-grid{grid-template-rows:repeat(4,clamp(92px,26.9vw,98px))!important;grid-auto-rows:clamp(92px,26.3vw,98px)!important}
-  body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{bottom:24px!important}
-  body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{font-size:clamp(12px,3.9vw,14px)!important;right:30px!important}
-  body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i{width:28px!important;height:28px!important}
-}
-@media(prefers-reduced-motion:reduce){body.veltra-home-mode .nxf-service-card,body.veltra-home-mode .nxf-promo{transition:none!important}}
-</style>
-
-
-<style id="nexfai-r15-final-optical-fixes">
-/* Five navigation slots: fit Persian labels inside their own slot, never collide with neighbours. */
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav{
-  grid-template-columns:minmax(0,1fr) minmax(0,1fr) clamp(76px,24vw,170px) minmax(0,1fr) minmax(0,1fr)!important;
-  column-gap:0!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:not([data-page="home"]){
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
-  min-width:0!important;max-width:100%!important;padding-inline:1px!important;gap:3px!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:not([data-page="home"]) .nav-label{
-  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
-  font-size:clamp(10px,2.3vw,15px)!important;font-weight:950!important;line-height:1.15!important;
-  white-space:nowrap!important;letter-spacing:-.25px!important;text-align:center!important;
-  overflow:visible!important;text-overflow:clip!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:not([data-page="home"]) .nav-icon{
-  flex:0 0 auto!important;width:clamp(20px,5.9vw,42px)!important;height:clamp(20px,5.9vw,42px)!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{
-  justify-self:center!important;align-self:center!important;z-index:5!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-label{
-  font-size:clamp(12px,2.85vw,18px)!important;line-height:1.12!important;white-space:nowrap!important;
-}
-/* Keep package title optically centered inside the gold capsule; gift remains in its own art column. */
-body.veltra-home-mode .nxf-promo{align-items:center!important;overflow:visible!important}
-body.veltra-home-mode .nxf-promo>b{
-  align-self:center!important;justify-self:stretch!important;display:block!important;
-  position:relative!important;top:0!important;transform:translateY(clamp(-4px,-.65vw,-2px))!important;
-  line-height:1.16!important;padding:0 3px!important;
-  font-size:clamp(14px,4.0vw,28px)!important;font-weight:950!important;
-  text-align:center!important;white-space:nowrap!important;
-}
-/* Richer translucent diamond glass: curved refractive bands rather than flat diagonal stripes. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:after{
-  inset:5px!important;border-radius:inherit!important;opacity:1!important;mix-blend-mode:screen!important;
-  background:
-    radial-gradient(ellipse 118% 182% at 43% 54%,transparent 45%,rgba(255,255,255,.70) 46.5%,rgba(255,255,255,.16) 48%,transparent 50.5%),
-    radial-gradient(ellipse 96% 150% at 58% 49%,transparent 54%,rgba(255,255,255,.62) 55.5%,rgba(255,255,255,.12) 57%,transparent 59%),
-    radial-gradient(ellipse 76% 120% at 39% 61%,transparent 62%,rgba(255,255,255,.55) 63.5%,transparent 66%),
-    radial-gradient(ellipse 58% 98% at 61% 45%,transparent 69%,rgba(255,255,255,.42) 70.5%,transparent 73%),
-    radial-gradient(ellipse at 12% 10%,rgba(255,255,255,.82),transparent 30%),
-    radial-gradient(ellipse at 92% 91%,rgba(255,255,255,.52),transparent 32%),
-    conic-gradient(from 220deg at 52% 56%,transparent 0deg,rgba(255,255,255,.16) 27deg,transparent 58deg,rgba(255,255,255,.20) 98deg,transparent 132deg,rgba(255,255,255,.12) 183deg,transparent 223deg);
-  pointer-events:none!important;
-}
-/* Soft crystal highlight and an inner metallic rim, while preserving the original per-card tint. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:before{
-  inset:4px!important;border:1px solid rgba(255,255,255,.96)!important;border-radius:inherit!important;
-  box-shadow:inset 0 0 0 1px rgba(205,151,48,.30),inset 0 2px 9px rgba(255,255,255,.76),
-    inset 0 -2px 8px rgba(137,90,20,.10)!important;
-}
-/* A slightly fuller image zone, with all eight supplied images remaining contained and undistorted. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{
-  top:3px!important;bottom:19px!important;left:4%!important;right:4%!important;
-  overflow:hidden!important;clip-path:inset(0 round 12px)!important;
-}
-/* Persian service labels retain bold weight but have a reliable separate baseline. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{
-  bottom:5px!important;line-height:1.08!important;
-  font-size:clamp(14px,4.1vw,29px)!important;
-  text-shadow:0 1px 0 #fff,0 1px 3px rgba(255,255,255,.85)!important;
-}
-@media(max-width:370px){
- body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:not([data-page="home"]) .nav-label{font-size:10px!important;letter-spacing:-.35px!important}
- body.veltra-home-mode .nxf-promo>b{font-size:clamp(13px,3.8vw,15px)!important}
-}
-</style>
-
-
-<style id="nexfai-r15-final-reference-override">
-/* Reference-aligned package title: true geometric centering independent of button/grid baseline rules. */
-body.veltra-home-mode .nxf-promo{position:relative!important;display:grid!important;isolation:isolate!important}
-body.veltra-home-mode .nxf-promo>b{
-  position:absolute!important;z-index:2!important;left:20%!important;right:8%!important;top:50%!important;
-  width:auto!important;margin:0!important;padding:0 2px!important;
-  transform:translateY(-50%)!important;align-self:auto!important;justify-self:auto!important;
-  font-size:clamp(15px,4.7vw,32px)!important;font-weight:1000!important;line-height:1.15!important;
-  white-space:nowrap!important;text-align:center!important;direction:rtl!important;
-}
-@media(max-width:370px){body.veltra-home-mode .nxf-promo>b{font-size:clamp(15px,4.7vw,17px)!important;left:20%!important;right:8%!important}}
-/* Ensure the diamond-glass refraction layer wins over all legacy R13 pseudo-element rules. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:after{
-  background:
-    radial-gradient(ellipse 118% 182% at 43% 54%,transparent 45%,rgba(255,255,255,.82) 46.5%,rgba(255,255,255,.20) 48%,transparent 50.5%),
-    radial-gradient(ellipse 96% 150% at 58% 49%,transparent 54%,rgba(255,255,255,.74) 55.5%,rgba(255,255,255,.16) 57%,transparent 59%),
-    radial-gradient(ellipse 76% 120% at 39% 61%,transparent 62%,rgba(255,255,255,.66) 63.5%,transparent 66%),
-    radial-gradient(ellipse 58% 98% at 61% 45%,transparent 69%,rgba(255,255,255,.48) 70.5%,transparent 73%),
-    radial-gradient(ellipse at 12% 10%,rgba(255,255,255,.86),transparent 30%),
-    radial-gradient(ellipse at 92% 91%,rgba(255,255,255,.56),transparent 32%),
-    conic-gradient(from 220deg at 52% 56%,transparent 0deg,rgba(255,255,255,.18) 27deg,transparent 58deg,rgba(255,255,255,.23) 98deg,transparent 132deg,rgba(255,255,255,.14) 183deg,transparent 223deg)!important;
-}
-/* Two elegant gold separators around the center group, matching the five-item reference dock. */
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="account"]:after,
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="missions"]:after{
-  content:""!important;display:block!important;position:absolute!important;top:24%!important;right:auto!important;left:0!important;
-  width:1.5px!important;height:52%!important;border:0!important;border-radius:2px!important;
-  background:linear-gradient(180deg,transparent,#d49a32 15%,#f0d48a 50%,#d49a32 85%,transparent)!important;
-  box-shadow:0 0 2px rgba(207,155,60,.30)!important;pointer-events:none!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="missions"]:after{left:auto!important;right:0!important}
-</style>
-
-
-<style id="nexfai-r15-art-scale-and-gem-position">
-/* Preserve a separate visual lane for the banner's right-hand crystal ornament. */
-body.veltra-home-mode .nxf-sparkle{
-  position:absolute!important;z-index:3!important;right:clamp(7px,2.2vw,16px)!important;top:50%!important;
-  display:grid!important;place-items:center!important;width:clamp(30px,7vw,50px)!important;height:clamp(30px,7vw,50px)!important;
-  transform:translateY(-50%)!important;margin:0!important;
-}
-/* Slight optical enlargement for the supplied official WebP art; no stretching or cropping. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art img{
-  transform:scale(1.07)!important;transform-origin:center center!important;
-}
-</style>
-
-
-<style id="nexfai-r15-small-device-ratio-fix">
-@media(max-width:370px){
- body.veltra-home-mode .nxf-telegram-grid{
-   grid-template-rows:repeat(4,clamp(84px,26.9vw,98px))!important;
-   grid-auto-rows:clamp(84px,26.9vw,98px)!important;
- }
- body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{top:3px!important;bottom:20px!important}
- body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{font-size:clamp(12px,3.9vw,14px)!important;right:30px!important}
- body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:not([data-page="home"]) .nav-label{
-   font-size:clamp(8.8px,2.7vw,10px)!important;letter-spacing:-.4px!important;
- }
-}
-</style>
-
-
-<style id="nexfai-r16-crystal-glass-final">
-/* NEXFAI R16 — final visual correction based on the approved 711×1536 reference. */
-:root{
-  --nxf-r16-ivory:#fffcf5;
-  --nxf-r16-gold:#d7a646;
-  --nxf-r16-gold-light:#f8e6a8;
-  --nxf-r16-gold-deep:#a86f18;
-}
-
-/* The Telegram native top controls are outside the web page. Keep their real safe-area
-   handling from R15; do not fake, hide, or overlap Telegram's close/menu controls. */
-body.veltra-home-mode #app>.sp-brand-header.sp-live-header.veltra-final-header{
-  border:0!important;
-  background:transparent!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-cart-action,
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){
-  border:1.5px solid #d6aa4d!important;
-  background:linear-gradient(145deg,#fff 0%,#fffdf7 52%,#fff5dc 100%)!important;
-  box-shadow:
-    inset 0 1px 5px rgba(255,255,255,.98),
-    inset 0 -2px 4px rgba(191,137,37,.10),
-    0 0 0 2px rgba(255,255,255,.92),
-    0 0 0 3px rgba(207,160,65,.58),
-    0 4px 11px rgba(112,77,22,.20)!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-logo-image{
-  filter:drop-shadow(0 2px 1px #fff) drop-shadow(0 4px 7px rgba(92,35,147,.40))!important;
-}
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{
-  letter-spacing:.12px!important;
-  filter:drop-shadow(0 1px 0 #fff) drop-shadow(0 2px 3px rgba(61,27,105,.26))!important;
-}
-
-/* Package capsule: luminous champagne metal with a fine double rim. */
-body.veltra-home-mode .nxf-promo{
-  border:2px solid #d3a13d!important;
-  background:
-    radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.88),transparent 54%),
-    radial-gradient(ellipse at 50% 108%,rgba(255,255,255,.52),transparent 45%),
-    linear-gradient(180deg,#fffdf0 0%,#fff1c4 18%,#f3d577 44%,#d99e35 60%,#f8e6a9 77%,#fff8e4 100%)!important;
-  box-shadow:
-    inset 0 2px 5px rgba(255,255,255,.98),
-    inset 0 -2px 5px rgba(139,91,16,.20),
-    0 0 0 1px rgba(255,255,255,.95),
-    0 0 0 2px rgba(198,146,43,.62),
-    0 4px 10px rgba(124,82,18,.24)!important;
-}
-body.veltra-home-mode .nxf-promo:before{
-  inset:5px!important;
-  border:1px solid rgba(255,255,255,.96)!important;
-  box-shadow:inset 0 0 0 1px rgba(179,125,24,.50),inset 0 2px 5px rgba(255,255,255,.72)!important;
-}
-body.veltra-home-mode .nxf-promo-gift{
-  filter:drop-shadow(0 4px 4px rgba(105,65,13,.30))!important;
-}
-body.veltra-home-mode .nxf-sparkle{
-  width:clamp(36px,6.6vw,48px)!important;height:clamp(36px,6.6vw,48px)!important;
-  font-size:0!important;color:transparent!important;text-shadow:none!important;
-  background:url('/miniapp/assets/nexfai_home/package-crystal.svg?v=20261208-nexfai-r16.6-premium-glass') center/contain no-repeat!important;
-  filter:drop-shadow(0 2px 3px rgba(119,77,14,.36))!important;
-}
-body.veltra-home-mode .nxf-sparkle:before,
-body.veltra-home-mode .nxf-sparkle:after{display:none!important;content:none!important}
-
-/* Rich, curved diamond-glass surfaces. Every service has its own vector layer and tint;
-   supplied service WebPs stay as separate foreground assets. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card{
-  border:2px solid #d2a247!important;
-  border-radius:clamp(17px,3.6vw,26px)!important;
-  background-clip:padding-box!important;
-  box-shadow:
-    inset 0 1px 2px rgba(255,255,255,.98),
-    inset 0 0 0 1px rgba(255,255,255,.94),
-    inset 0 0 0 3px rgba(219,174,83,.65),
-    inset 0 0 0 5px rgba(255,255,255,.90),
-    0 0 0 1px rgba(169,115,27,.56),
-    0 3px 8px rgba(119,81,18,.19)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:before{
-  inset:5px!important;
-  border:1px solid rgba(255,255,255,.98)!important;
-  border-radius:inherit!important;
-  box-shadow:
-    inset 0 0 0 1px rgba(195,142,40,.44),
-    inset 0 2px 8px rgba(255,255,255,.76),
-    inset 0 -2px 7px rgba(129,89,22,.12)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:after{
-  inset:5px!important;border-radius:inherit!important;
-  opacity:.98!important;mix-blend-mode:screen!important;
-  background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important;
-}
-body.veltra-home-mode .nxf-service-card[data-service="premium"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-premium.svg?v=20261208-nexfai-r16.6-premium-glass')!important}
-body.veltra-home-mode .nxf-service-card[data-service="stars"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-stars.svg?v=20261208-nexfai-r16.6-premium-glass')!important}
-body.veltra-home-mode .nxf-service-card[data-service="gifts"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-gifts.svg?v=20261208-nexfai-r16.6-premium-glass')!important}
-body.veltra-home-mode .nxf-service-card[data-service="boost"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-boost.svg?v=20261208-nexfai-r16.6-premium-glass')!important}
-body.veltra-home-mode .nxf-service-card[data-service="members"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-members.svg?v=20261208-nexfai-r16.6-premium-glass')!important}
-body.veltra-home-mode .nxf-service-card[data-service="reactions"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-reactions.svg?v=20261208-nexfai-r16.6-premium-glass')!important}
-body.veltra-home-mode .nxf-service-card[data-service="views"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-views.svg?v=20261208-nexfai-r16.6-premium-glass')!important}
-body.veltra-home-mode .nxf-service-card[data-service="ads"]:after{background-image:url('/miniapp/assets/nexfai_home/glass-ads.svg?v=20261208-nexfai-r16.6-premium-glass')!important}
-
-/* Slightly larger official illustrations, kept contained inside a dedicated image lane. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{
-  top:3px!important;bottom:30px!important;left:4%!important;right:4%!important;
-  overflow:hidden!important;clip-path:inset(0 round 14px)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art img{
-  width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
-  object-fit:contain!important;object-position:center!important;
-  transform:scale(1.12)!important;transform-origin:center 48%!important;
-  filter:drop-shadow(0 3px 5px rgba(56,43,20,.23))!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{
-  bottom:7px!important;
-  font-size:clamp(14px,4.25vw,30px)!important;
-  font-weight:1000!important;line-height:1.08!important;
-  letter-spacing:-.12px!important;
-  text-shadow:0 1px 0 #fff,0 1px 3px rgba(255,255,255,.92)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i{
-  width:clamp(32px,8vw,56px)!important;height:clamp(32px,8vw,56px)!important;
-  border:2px solid #d5a448!important;
-  background:radial-gradient(circle at 34% 18%,#45413a 0%,#171614 56%,#050505 100%)!important;
-  box-shadow:
-    inset 0 1px 3px rgba(255,255,255,.66),
-    inset 0 0 0 1px rgba(255,255,255,.16),
-    0 0 0 1px rgba(255,255,255,.82),
-    0 2px 6px rgba(75,50,13,.48)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i svg path{
-  stroke:#f8dfa0!important;stroke-width:3!important;
-  filter:drop-shadow(0 1px 1px rgba(0,0,0,.70))!important;
-}
-
-/* Keep the reference dock, but make the four outer labels and icons easier to read. */
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar{
-  border-top:1.5px solid #d6ae5b!important;
-  background:linear-gradient(180deg,#fffefa 0%,#fffdf6 58%,#fff5df 100%)!important;
-  box-shadow:
-    inset 0 1px 0 #fff,
-    inset 0 0 0 2px rgba(255,255,255,.86),
-    inset 0 0 0 4px rgba(225,187,101,.44),
-    0 4px 16px rgba(123,86,24,.24)!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:not([data-page="home"]) .nav-label{
-  font-size:clamp(11px,2.7vw,19px)!important;font-weight:1000!important;
-  line-height:1.12!important;letter-spacing:-.12px!important;
-}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-label{
-  font-size:clamp(13px,3vw,20px)!important;font-weight:1000!important;
-}
-@media(max-width:370px){
-  body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{bottom:27px!important}
-  body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{font-size:clamp(12px,3.8vw,14px)!important;bottom:6px!important}
-  body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art img{transform:scale(1.08)!important}
-  body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:not([data-page="home"]) .nav-label{font-size:clamp(10px,2.9vw,11px)!important;letter-spacing:-.3px!important}
-}
-@media(prefers-reduced-motion:reduce){body.veltra-home-mode .nxf-service-card,body.veltra-home-mode .nxf-promo{transition:none!important}}
-</style>
-
-
-<style id="nexfai-r16.2-optical-glass">
-/* R16.2: reference-sized artwork, separate title lane and layered glass refraction. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{
-  top:3px!important;bottom:34px!important;left:4%!important;right:4%!important;
-  overflow:visible!important;clip-path:none!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art img{
-  width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
-  object-fit:contain!important;object-position:center top!important;
-  transform-origin:center top!important;
-  filter:drop-shadow(0 3px 5px rgba(56,43,20,.23))!important;
-}
-/* Individual optical scaling follows each supplied WebP's transparent object bounds. */
-body.veltra-home-mode .nxf-service-card[data-service="premium"] .nxf-service-art img{transform:translateY(-7px) scale(1.22,1.04)!important}
-body.veltra-home-mode .nxf-service-card[data-service="stars"] .nxf-service-art img{transform:translateY(-4px) scale(1.17,1.04)!important}
-body.veltra-home-mode .nxf-service-card[data-service="gifts"] .nxf-service-art img{transform:translateY(-4px) scale(1.16,1.04)!important}
-body.veltra-home-mode .nxf-service-card[data-service="boost"] .nxf-service-art img{transform:translateY(-5px) scale(1.21,.98)!important}
-body.veltra-home-mode .nxf-service-card[data-service="members"] .nxf-service-art img{transform:translateY(-6px) scale(1.22,1.16)!important}
-body.veltra-home-mode .nxf-service-card[data-service="reactions"] .nxf-service-art img{transform:translateY(-7px) scale(1.31,1.24)!important}
-body.veltra-home-mode .nxf-service-card[data-service="views"] .nxf-service-art img{transform:translateY(-6px) scale(1.28,1.18)!important}
-body.veltra-home-mode .nxf-service-card[data-service="ads"] .nxf-service-art img{transform:translateY(-5px) scale(1.21,1.08)!important}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{
-  bottom:8px!important;font-size:clamp(13px,3.8vw,27px)!important;
-  line-height:1.10!important;font-weight:1000!important;letter-spacing:-.08px!important;
-  text-align:center!important;text-shadow:0 1px 0 #fff,0 1px 3px rgba(255,255,255,.96)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:after{
-  opacity:.96!important;mix-blend-mode:normal!important;
-  background-position:center!important;background-size:100% 100%!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i{
-  width:clamp(32px,7.8vw,55px)!important;height:clamp(32px,7.8vw,55px)!important;border-width:2px!important;
-}
-body.veltra-home-mode .nxf-promo>b{font-weight:900!important;letter-spacing:0!important;text-shadow:0 1px 0 rgba(255,255,255,.86),0 1px 2px rgba(98,58,8,.16)!important}
-body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{transform:translateY(-7px)!important}
-@media(max-width:370px){
- body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{bottom:31px!important}
- body.veltra-home-mode .nxf-service-card[data-service="premium"] .nxf-service-art img{transform:translateY(-5px) scale(1.16,1.02)!important}
- body.veltra-home-mode .nxf-service-card[data-service="stars"] .nxf-service-art img{transform:translateY(-3px) scale(1.12,1.02)!important}
- body.veltra-home-mode .nxf-service-card[data-service="gifts"] .nxf-service-art img{transform:translateY(-3px) scale(1.12,1.02)!important}
- body.veltra-home-mode .nxf-service-card[data-service="boost"] .nxf-service-art img{transform:translateY(-3px) scale(1.15,.97)!important}
- body.veltra-home-mode .nxf-service-card[data-service="members"] .nxf-service-art img{transform:translateY(-4px) scale(1.15,1.12)!important}
- body.veltra-home-mode .nxf-service-card[data-service="reactions"] .nxf-service-art img{transform:translateY(-5px) scale(1.22,1.18)!important}
- body.veltra-home-mode .nxf-service-card[data-service="views"] .nxf-service-art img{transform:translateY(-4px) scale(1.20,1.15)!important}
- body.veltra-home-mode .nxf-service-card[data-service="ads"] .nxf-service-art img{transform:translateY(-3px) scale(1.15,1.04)!important}
- body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{font-size:clamp(11px,3.6vw,13.3px)!important;bottom:7px!important}
-}
-@media(prefers-reduced-motion:reduce){body.veltra-home-mode .nxf-service-card,body.veltra-home-mode .nxf-promo{transition:none!important}}
-</style>
-
-
-
-<style id="nexfai-r16.6-final-polish">
-/* R16.6 — final high-fidelity polish. Home-only overrides; all other Mini App pages retain their assets/styles. */
-body.veltra-home-mode {background:#fffaf0!important;color:#171717!important}
-body.veltra-home-mode #app {background:transparent!important}
-body.veltra-home-mode #app::before {
-  content:""!important;display:block!important;position:fixed!important;z-index:0!important;inset:0!important;pointer-events:none!important;
-  opacity:1!important;background-color:#fffaf0!important;
-  background-image:url('/miniapp/assets/nexfai_home/nexfai-home-marble.webp?v=20261208-nexfai-r16.6-premium-glass')!important;
-  background-position:center top!important;background-repeat:no-repeat!important;background-size:cover!important;
-}
-/* Brighter multi-rim header controls, like the approved gold hardware. */
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-cart-action,
-body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-top-action:not(.sp-cart-action){
-  border:2px solid #d2a247!important;
-  background:linear-gradient(145deg,#fff 0%,#fffdf7 48%,#fff1c9 100%)!important;
-  box-shadow:inset 0 2px 4px rgba(255,255,255,.98),inset 0 -2px 4px rgba(175,118,22,.12),
-    0 0 0 1px rgba(255,255,255,.98),0 0 0 2px rgba(208,160,63,.56),0 4px 10px rgba(113,76,19,.22)!important;
-}
-/* The banner keeps its current geometry; this adds a restrained faceted champagne sheen. */
-body.veltra-home-mode .nxf-promo{
-  border:2px solid #c99531!important;
-  background:
-    radial-gradient(ellipse at 50% 3%,rgba(255,255,255,.92),transparent 52%),
-    radial-gradient(ellipse at 50% 104%,rgba(255,255,255,.58),transparent 48%),
-    linear-gradient(180deg,#fffef2 0%,#ffedb2 18%,#edc85f 42%,#d89b2c 58%,#f2d57c 76%,#fff8df 100%)!important;
-  box-shadow:inset 0 2px 5px rgba(255,255,255,.99),inset 0 -3px 6px rgba(123,76,9,.18),
-    0 0 0 1px rgba(255,255,255,.98),0 0 0 2px rgba(188,133,30,.56),0 4px 12px rgba(125,82,16,.22)!important;
-}
-body.veltra-home-mode .nxf-promo:after{
-  content:""!important;position:absolute!important;z-index:0!important;pointer-events:none!important;inset:7px!important;border-radius:inherit!important;
-  background:
-    linear-gradient(112deg,transparent 0 10%,rgba(255,255,255,.22) 10.5%,transparent 12%,transparent 86%,rgba(255,255,255,.20) 87%,transparent 89%),
-    linear-gradient(32deg,transparent 0 20%,rgba(255,255,255,.16) 20.5%,transparent 22%,transparent 73%,rgba(255,255,255,.18) 74%,transparent 76%),
-    radial-gradient(ellipse at 20% 50%,rgba(255,255,255,.22),transparent 36%),
-    radial-gradient(ellipse at 80% 50%,rgba(255,255,255,.20),transparent 36%);
-  opacity:.86!important;mix-blend-mode:screen!important;
-}
-body.veltra-home-mode .nxf-promo>*{position:relative!important;z-index:1!important}
-body.veltra-home-mode .nxf-promo:before{z-index:2!important;pointer-events:none!important}
-/* More dimensional gold card frame; preserves the existing 2×4 geometry and all card hit targets. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card{
-  border:2px solid #c99534!important;border-radius:clamp(17px,3.8vw,26px)!important;
-  box-shadow:inset 0 1px 3px rgba(255,255,255,.99),inset 0 0 0 1px rgba(255,255,255,.96),
-    inset 0 0 0 2.5px rgba(191,133,30,.56),inset 0 0 0 4.5px rgba(255,248,219,.95),
-    0 0 0 1px rgba(255,255,255,.98),0 3px 9px rgba(115,78,17,.22)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:before{
-  inset:5px!important;border:1px solid rgba(255,255,255,.99)!important;
-  box-shadow:inset 0 0 0 1px rgba(191,138,39,.48),inset 0 2px 7px rgba(255,255,255,.88),
-    inset 0 -2px 7px rgba(117,78,18,.10)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card:after{
-  inset:5px!important;opacity:1!important;mix-blend-mode:normal!important;
-  background-position:center!important;background-size:100% 100%!important;background-repeat:no-repeat!important;
-  filter:saturate(1.05) brightness(1.015)!important;
-}
-/* Maintain the larger independent icon lane and a clean title lane. */
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{
-  top:3px!important;bottom:clamp(31px,4.9vw,38px)!important;left:4%!important;right:4%!important;
-  width:92%!important;max-width:92%!important;overflow:hidden!important;clip-path:inset(0 round 14px)!important;
-}
-body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art img{
-  width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;
-  object-fit:contain!important;object-position:center center!important;
+  position:absolute!important;
+  inset:0!important;
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-width:100%!important;
+  max-height:100%!important;
+  object-fit:contain!important;
+  object-position:center!important;
   filter:drop-shadow(0 3px 5px rgba(52,42,18,.24))!important;
+  transform-origin:center center!important;
 }
+body.veltra-home-mode .nxf-service-card[data-service="premium"] .nxf-service-art img{transform:scale(1.20)!important}
+body.veltra-home-mode .nxf-service-card[data-service="stars"] .nxf-service-art img{transform:scale(1.16)!important}
+body.veltra-home-mode .nxf-service-card[data-service="gifts"] .nxf-service-art img{transform:scale(1.14)!important}
+body.veltra-home-mode .nxf-service-card[data-service="boost"] .nxf-service-art img{transform:scale(1.18)!important}
+body.veltra-home-mode .nxf-service-card[data-service="members"] .nxf-service-art img{transform:scale(1.18)!important}
+body.veltra-home-mode .nxf-service-card[data-service="reactions"] .nxf-service-art img{transform:scale(1.23)!important}
+body.veltra-home-mode .nxf-service-card[data-service="views"] .nxf-service-art img{transform:scale(1.20)!important}
+body.veltra-home-mode .nxf-service-card[data-service="ads"] .nxf-service-art img{transform:scale(1.17)!important}
 body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{
-  bottom:6px!important;padding:0 clamp(29px,7vw,42px)!important;
-  font-size:clamp(13px,3.95vw,29px)!important;font-weight:1000!important;line-height:1.10!important;
-  letter-spacing:-.08px!important;text-align:center!important;white-space:nowrap!important;
+  position:absolute!important;
+  z-index:2!important;
+  left:6px!important;
+  right:clamp(36px,7.4vw,52px)!important;
+  bottom:6px!important;
+  display:block!important;
+  min-width:0!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0 2px!important;
+  color:#14110d!important;
+  font-size:clamp(11px,3.95vw,28px)!important;
+  font-weight:1000!important;
+  line-height:1.10!important;
+  letter-spacing:-.08px!important;
+  text-align:center!important;
+  white-space:nowrap!important;
   text-shadow:0 1px 0 #fff,0 1px 3px rgba(255,255,255,.96)!important;
 }
 body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i{
-  width:clamp(32px,8.2vw,58px)!important;height:clamp(32px,8.2vw,58px)!important;
+  position:absolute!important;
+  z-index:4!important;
+  right:clamp(5px,1.1vw,8px)!important;
+  left:auto!important;
+  bottom:clamp(5px,1.1vw,8px)!important;
+  display:grid!important;
+  place-items:center!important;
+  width:clamp(27px,7.7vw,55px)!important;
+  height:clamp(27px,7.7vw,55px)!important;
+  padding:0!important;
   border:2px solid #d2a044!important;
+  border-radius:50%!important;
   background:radial-gradient(circle at 32% 18%,#48433a 0%,#1b1915 54%,#050505 100%)!important;
-  box-shadow:inset 0 1px 3px rgba(255,255,255,.76),inset 0 0 0 1px rgba(255,255,255,.18),
-    0 0 0 1px rgba(255,255,255,.90),0 2px 7px rgba(73,49,12,.48)!important;
+  color:#f8d78e!important;
+  font-size:clamp(19px,5.5vw,39px)!important;
+  font-style:normal!important;
+  font-weight:1000!important;
+  line-height:1!important;
+  box-shadow:inset 0 1px 3px rgba(255,255,255,.76),inset 0 0 0 1px rgba(255,255,255,.18),0 0 0 1px rgba(255,255,255,.90),0 2px 7px rgba(73,49,12,.48)!important;
 }
+body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i svg{
+  display:block!important;
+  width:58%!important;
+  height:58%!important;
+  overflow:visible!important;
+}
+body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>i svg path{
+  stroke:#f8dfa0!important;
+  stroke-width:3!important;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.70))!important;
+}
+
+/* Five-item capsule dock: inset gold frame and a smaller raised center Home control. */
 body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar{
-  background:linear-gradient(180deg,#fffefa 0%,#fffdf6 52%,#fff4d9 100%)!important;
+  position:fixed!important;
+  z-index:1000!important;
+  left:50%!important;
+  right:auto!important;
+  top:auto!important;
+  bottom:calc(var(--nxf-r17-nav-bottom) + max(env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px),var(--veltra-content-bottom,0px)))!important;
+  display:block!important;
+  width:min(calc(100vw - clamp(8px,4vw,28px)),680px)!important;
+  max-width:680px!important;
+  height:var(--nxf-r17-nav-height)!important;
+  min-height:var(--nxf-r17-nav-height)!important;
+  margin:0!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+  transform:translateX(-50%)!important;
+  overflow:visible!important;
+  pointer-events:none!important;
   border:1.5px solid #d8b15e!important;
-  box-shadow:inset 0 1px 0 #fff,inset 0 0 0 2px rgba(255,255,255,.92),
-    inset 0 0 0 4px rgba(220,177,89,.30),0 4px 16px rgba(123,86,24,.23)!important;
+  border-radius:999px!important;
+  background:linear-gradient(180deg,#fffefa 0%,#fffdf6 52%,#fff4d9 100%)!important;
+  box-shadow:inset 0 1px 0 #fff,inset 0 0 0 2px rgba(255,255,255,.92),inset 0 0 0 4px rgba(220,177,89,.30),0 4px 16px rgba(123,86,24,.23)!important;
+}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav{
+  position:relative!important;
+  isolation:isolate!important;
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) clamp(70px,23.2vw,165px) minmax(0,1fr) minmax(0,1fr)!important;
+  align-items:center!important;
+  gap:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:100%!important;
+  margin:0!important;
+  padding:0 7px!important;
+  box-sizing:border-box!important;
+  overflow:visible!important;
+  direction:rtl!important;
+  border:0!important;
+  border-radius:inherit!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  pointer-events:auto!important;
+}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]{
+  position:relative!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:3px 1px!important;
+  border:0!important;
+  border-radius:18px!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:#151515!important;
+  font-family:Tahoma,"Segoe UI",Arial,sans-serif!important;
+  font-weight:950!important;
+  text-align:center!important;
+  -webkit-tap-highlight-color:transparent!important;
+}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page]:after{
+  content:none!important;
+  display:none!important;
+}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="account"]:after,
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="missions"]:after{
+  content:""!important;
+  position:absolute!important;
+  top:24%!important;
+  width:1.5px!important;
+  height:52%!important;
+  border:0!important;
+  border-radius:2px!important;
+  background:linear-gradient(180deg,transparent,#d49a32 15%,#f0d48a 50%,#d49a32 85%,transparent)!important;
+  box-shadow:0 0 2px rgba(207,155,60,.30)!important;
+  pointer-events:none!important;
+  display:block!important;
+}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="account"]:after{left:0!important;right:auto!important}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="missions"]:after{right:0!important;left:auto!important}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-icon{
+  display:block!important;
+  flex:0 0 auto!important;
+  width:clamp(18px,5.4vw,38px)!important;
+  height:clamp(18px,5.4vw,38px)!important;
+  max-width:38px!important;
+  max-height:38px!important;
+  margin:0!important;
+  fill:#171513!important;
+  stroke:#171513!important;
+  filter:grayscale(1) brightness(.12)!important;
+}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .reference-icon-sprite{
+  background-repeat:no-repeat!important;
+  background-size:500% 200%!important;
+}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .icon-account{background-position:0 100%!important}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .icon-orders{background-position:25% 100%!important}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .icon-wallet-nav{background-position:75% 100%!important}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .icon-gift{background-position:100% 100%!important}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav .nav-label{
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+  color:#161616!important;
+  font-size:clamp(8px,2.55vw,18px)!important;
+  font-weight:1000!important;
+  line-height:1.15!important;
+  letter-spacing:0!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+  text-shadow:0 1px 1px #fff!important;
+  direction:rtl!important;
+  unicode-bidi:plaintext!important;
+}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page].active:not([data-page="home"]){
+  color:#151515!important;
+  background:transparent!important;
+  box-shadow:none!important;
 }
 body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"]{
-  box-shadow:0 0 0 2px #d4a044,0 0 0 4px #fff,0 5px 14px rgba(130,87,18,.35),
-    inset 0 3px 8px rgba(255,255,255,.98),inset 0 -3px 8px rgba(165,105,18,.20)!important;
+  z-index:5!important;
+  justify-self:center!important;
+  align-self:center!important;
+  width:clamp(70px,23.2vw,165px)!important;
+  height:clamp(70px,23.2vw,165px)!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:5px 2px 4px!important;
+  gap:3px!important;
+  transform:translateY(clamp(-29px,-4.1vw,-13px))!important;
+  border:3px solid #fff!important;
+  border-radius:50%!important;
+  background:radial-gradient(circle at 38% 18%,#fffdf3 0%,#fff1c5 26%,#efcf77 56%,#d6a53c 84%,#bf8522 100%)!important;
+  color:#171513!important;
+  box-shadow:0 0 0 2px #d4a044,0 0 0 4px #fff,0 5px 14px rgba(130,87,18,.35),inset 0 3px 8px rgba(255,255,255,.98),inset 0 -3px 8px rgba(165,105,18,.20)!important;
 }
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-icon{
+  flex:0 0 auto!important;
+  width:clamp(29px,7.7vw,55px)!important;
+  height:clamp(29px,7.7vw,55px)!important;
+  max-width:55px!important;
+  max-height:55px!important;
+  fill:#171513!important;
+  stroke:none!important;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.15))!important;
+}
+body.veltra-home-mode nav.sp-bottom-bar.veltra-final-bottom-bar .sp-primary-nav button[data-page="home"] .nav-label{
+  color:#1b160d!important;
+  font-size:clamp(11px,2.8vw,20px)!important;
+  font-weight:1000!important;
+  line-height:1.12!important;
+  text-shadow:0 1px 1px rgba(255,255,255,.86)!important;
+}
+
+/* Small phones keep the same two-column, four-row order without clipped Persian labels. */
 @media(max-width:370px){
-  body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card .nxf-service-art{bottom:29px!important}
-  body.veltra-home-mode .nxf-telegram-grid>.nxf-service-card>b{font-size:clamp(11px,3.7vw,13.2px)!important;padding:0 25px!important}
+  body.veltra-home-mode #app>.sp-brand-header.veltra-final-header .sp-brand-copy>b{font-size:clamp(20px,6.3vw,25px)!important}
+  body.veltra-home-mode .nxf-promo>b{font-size:clamp(13px,4.2vw,18px)!important}
+  body.veltra-home-mode .nxf-section-head h2{font-size:clamp(18px,6.1vw,22px)!important}
+  body.veltra-home-mode .nxf-section-head small{font-size:clamp(9px,2.8vw,12px)!important}
+  body.veltra-home-mode .nxf-plane{width:clamp(26px,8.5vw,32px)!important;height:clamp(26px,8.5vw,32px)!important}
 }
-@media(prefers-reduced-motion:reduce){body.veltra-home-mode .nxf-service-card,body.veltra-home-mode .nxf-promo{transition:none!important}}
+@media(min-width:650px){
+  body.veltra-home-mode #app>#view.veltra-home-view{padding-inline:var(--nxf-r17-side)!important}
+  body.veltra-home-mode .nxf-telegram-grid{gap:9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  body.veltra-home-mode .nxf-service-card,
+  body.veltra-home-mode .nxf-promo{transition:none!important}
+}
 </style>
 
 </body></html>
