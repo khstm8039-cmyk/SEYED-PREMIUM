@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
-<meta name="theme-color" content="#FAF8F4">
+<meta name="theme-color" content="#F7F6F3">
 <meta name="color-scheme" content="light">
 <meta name="application-name" content="NEXFAI PREMIUM">
 <meta property="og:title" content="NEXFAI PREMIUM">
@@ -14,31 +14,34 @@
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">
-<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r60.css?v=20261210-r60.0">
+<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r70.css?v=20261210-r70.0">
 <script>
 (()=>{'use strict';
 const readParams=raw=>{try{return new URLSearchParams(String(raw||'').replace(/^#/,'').replace(/^\?/,'') )}catch(_){return new URLSearchParams()}};
 const hashParams=readParams(location.hash),queryParams=readParams(location.search);
 const launchData=hashParams.get('tgWebAppData')||queryParams.get('tgWebAppData')||'';
-let ready=false,expanded=false;
+let webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;
+const sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};
+const supports=(w,version,method)=>{try{return typeof w[method]==='function'&&(typeof w.isVersionAtLeast!=='function'||w.isVersionAtLeast(version))}catch(_){return false}};
 const dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};
 const postEvent=(eventType,eventData)=>{const payload=eventData===undefined?'':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent==='function'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify==='function'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage==='function'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),'*');return true}}catch(_){}return false};
-const signalReady=()=>{if(ready)return true;try{const w=window.Telegram&&window.Telegram.WebApp;if(w&&typeof w.ready==='function'){w.ready();ready=true;return true}}catch(_){}ready=postEvent('web_app_ready');return ready};
-const expand=()=>{if(expanded)return true;try{const w=window.Telegram&&window.Telegram.WebApp;if(w&&typeof w.expand==='function'){w.expand();expanded=true;return true}}catch(_){}expanded=postEvent('web_app_expand');return expanded};
-const syncSafe=()=>{try{const w=window.Telegram&&window.Telegram.WebApp;if(!w)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{};const n=v=>Math.max(0,Number(v)||0);const set=(k,v)=>document.documentElement.style.setProperty(k,n(v)+'px');set('--nxf-safe-top',Math.max(n(s.top),parseFloat(getComputedStyle(document.documentElement).getPropertyValue('env(safe-area-inset-top)'))||0));set('--nxf-safe-bottom',s.bottom);set('--nxf-content-top',c.top);set('--nxf-content-bottom',c.bottom);const h=n(w.viewportStableHeight)||n(w.viewportHeight);if(h>0)document.documentElement.style.setProperty('--nxf-app-height',h+'px');}catch(_){}};
-const configure=()=>{try{const w=window.Telegram&&window.Telegram.WebApp;if(!w)return;signalReady();expand();try{w.setHeaderColor('#FAF8F4')}catch(_){}try{w.setBackgroundColor('#FAF8F4')}catch(_){}syncSafe();if(typeof w.onEvent==='function'){['safeAreaChanged','contentSafeAreaChanged','viewportChanged','fullscreenChanged','visibilityChanged','activated','deactivated'].forEach(e=>{try{w.onEvent(e,syncSafe)}catch(_){}});try{w.onEvent('themeChanged',syncSafe)}catch(_){}}}catch(_){}};
-window.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData)||launchData||''}catch(_){return launchData||''}},postEvent,ready:signalReady,expand,sdk:()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}}};
+const signalReady=()=>{const w=sdk();if(w&&typeof w.ready==='function'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent('web_app_ready');return webAppReady||fallbackReady};
+const ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand==='function'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent('web_app_expand');return false};
+const syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+'px');set('--nxf-safe-top',s.top);set('--nxf-safe-bottom',s.bottom);set('--nxf-content-top',c.top);set('--nxf-content-bottom',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const h=n(w.viewportStableHeight)||n(w.viewportHeight)||n(vv)||n(root.clientHeight)||n(window.innerHeight);if(h>0)root.style.setProperty('--nxf-app-height',h+'px')}catch(_){}};
+const configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,'7.7','disableVerticalSwipes')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor('#F7F6F3')}catch(_){}try{w.setBackgroundColor('#F7F6F3')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent==='function'){eventsBound=true;try{w.onEvent('viewportChanged',event=>{syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false)ensureExpanded()})}catch(_){};['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','themeChanged','activated','deactivated'].forEach(name=>{try{w.onEvent(name,syncViewport)}catch(_){}})}};
+window.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||''}catch(_){return launchData||''}},postEvent,ready:signalReady,expand:ensureExpanded,sdk};
 const onReady=()=>{signalReady();configure();dispatch('seyed:tma-ready')};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',onReady,{once:true});else onReady();
-const loadSdk=()=>{if(window.Telegram&&window.Telegram.WebApp){configure();dispatch('seyed:tma-sdk-ready');return}const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js?64';s.async=true;s.onload=()=>{configure();dispatch('seyed:tma-sdk-ready')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS='unavailable';dispatch('seyed:tma-sdk-ready')};document.head.appendChild(s)};
-if(document.readyState==='complete')loadSdk();else window.addEventListener('load',loadSdk,{once:true});
-window.addEventListener('resize',syncSafe,{passive:true});document.addEventListener('visibilitychange',syncSafe,{passive:true});
+const loadSdk=()=>{if(sdk()){configure();dispatch('seyed:tma-sdk-ready');return}if(document.querySelector('script[data-nxf-telegram-sdk]'))return;const s=document.createElement('script');s.dataset.nxfTelegramSdk='1';s.src='https://telegram.org/js/telegram-web-app.js?65';s.async=true;s.onload=()=>{configure();dispatch('seyed:tma-sdk-ready')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS='unavailable';dispatch('seyed:tma-sdk-ready')};document.head.appendChild(s)};
+loadSdk();
+window.addEventListener('resize',syncViewport,{passive:true});document.addEventListener('visibilitychange',syncViewport,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener('resize',syncViewport,{passive:true});
 })();
 </script>
-<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r60.js?v=20261210-r60.0" defer></script>
+<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r70.js?v=20261210-r70.0" defer></script>
 </head>
 <body>
-<div id="app"><main id="view"><section style="padding:28px;text-align:center;color:#77727c">در حال آماده‌سازی NEXFAI…</section></main></div>
+<div id="app"><main id="view"><section class="nxf-boot-fallback" role="status"><img src="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png" alt=""><strong>NEXFAI PREMIUM</strong><span>در حال آماده‌سازی فروشگاه…</span></section></main></div>
+<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>
 <div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>
 </body>
 </html>
