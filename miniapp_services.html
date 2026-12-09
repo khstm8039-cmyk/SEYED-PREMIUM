@@ -2,204 +2,43 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#F7F6F3">
-<link rel="preconnect" href="https://telegram.org" crossorigin>
-<title>NEXFAI — خدمات پریمیوم تلگرام</title>
-<meta property="og:title" content="NEXFAI">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">
+<meta name="theme-color" content="#FAF8F4">
+<meta name="color-scheme" content="light">
+<meta name="application-name" content="NEXFAI PREMIUM">
+<meta property="og:title" content="NEXFAI PREMIUM">
 <meta property="og:site_name" content="NEXFAI">
-<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه یکپارچه و امن.">
-<link rel="preload" as="style" href="/miniapp/assets/miniapp/nexfai-r50.css?v=20261209-nexfai-r50" fetchpriority="high">
-<link rel="preload" as="script" href="/miniapp/assets/miniapp/nexfai-r50.js?v=20261209-nexfai-r50" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-n.webp?v=20261209-nexfai-r50" fetchpriority="high">
-<link rel="stylesheet" href="/miniapp/assets/miniapp/nexfai-r50.css?v=20261209-nexfai-r50">
+<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">
+<title>NEXFAI PREMIUM</title>
+<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">
+<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">
+<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">
+<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">
+<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r51.css?v=20261209-r51.1">
 <script>
-(() => {
-  'use strict';
-  const readParams = (raw) => {
-    try { return new URLSearchParams(String(raw || '').replace(/^#/, '').replace(/^\?/, '')); }
-    catch (_) { return new URLSearchParams(); }
-  };
-  const hashParams = readParams(location.hash);
-  const queryParams = readParams(location.search);
-  const launchData = hashParams.get('tgWebAppData') || queryParams.get('tgWebAppData') || '';
-  let readySent = false;
-
-  const postEvent = (eventType, eventData) => {
-    const payload = eventData === undefined ? '' : JSON.stringify(eventData);
-    try {
-      const proxy = window.TelegramWebviewProxy;
-      if (proxy && typeof proxy.postEvent === 'function') { proxy.postEvent(String(eventType), payload); return true; }
-    } catch (_) {}
-    try {
-      if (window.external && typeof window.external.notify === 'function') {
-        window.external.notify(JSON.stringify({ eventType: String(eventType), eventData: eventData === undefined ? null : eventData }));
-        return true;
-      }
-    } catch (_) {}
-    try {
-      const h = window.webkit && window.webkit.messageHandlers;
-      const fn = h && (h.performAction || h.telegramWebviewProxy);
-      if (fn && typeof fn.postMessage === 'function') { fn.postMessage({ eventType: String(eventType), eventData: eventData === undefined ? null : eventData }); return true; }
-    } catch (_) {}
-    try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage(JSON.stringify({ eventType: String(eventType), eventData: eventData === undefined ? null : eventData }), '*');
-        return true;
-      }
-    } catch (_) {}
-    return false;
-  };
-
-  const signalReady = () => {
-    if (readySent) return true;
-    try {
-      const app = window.Telegram && window.Telegram.WebApp;
-      if (app && typeof app.ready === 'function') { app.ready(); readySent = true; return true; }
-    } catch (_) {}
-    if (postEvent('web_app_ready')) { readySent = true; return true; }
-    return false;
-  };
-
-  const expand = () => {
-    try {
-      const app = window.Telegram && window.Telegram.WebApp;
-      if (app && typeof app.expand === 'function') { app.expand(); return true; }
-    } catch (_) {}
-    return postEvent('web_app_expand');
-  };
-
-  window.__SEYED_MINIAPP_TMA = {
-    getInitData: () => {
-      try { return (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || launchData || ''; }
-      catch (_) { return launchData || ''; }
-    },
-    postEvent,
-    ready: signalReady,
-    expand,
-    sdk: () => { try { return (window.Telegram && window.Telegram.WebApp) || null; } catch (_) { return null; } }
-  };
-
-  const loadSdk = () => {
-    signalReady();
-    expand();
-    if (window.Telegram && window.Telegram.WebApp) return;
-    const s = document.createElement('script');
-    s.src = 'https://telegram.org/js/telegram-web-app.js?64';
-    s.async = true;
-    s.onload = () => { signalReady(); expand(); try { window.dispatchEvent(new Event('seyed:tma-sdk-ready')); } catch (_) {} };
-    try { document.head.appendChild(s); } catch (_) {}
-  };
-
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadSdk, { once: true });
-  else loadSdk();
+(()=>{'use strict';
+const readParams=raw=>{try{return new URLSearchParams(String(raw||'').replace(/^#/,'').replace(/^\?/,'') )}catch(_){return new URLSearchParams()}};
+const hashParams=readParams(location.hash),queryParams=readParams(location.search);
+const launchData=hashParams.get('tgWebAppData')||queryParams.get('tgWebAppData')||'';
+let ready=false,expanded=false;
+const dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};
+const postEvent=(eventType,eventData)=>{const payload=eventData===undefined?'':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent==='function'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify==='function'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage==='function'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),'*');return true}}catch(_){}return false};
+const signalReady=()=>{if(ready)return true;try{const w=window.Telegram&&window.Telegram.WebApp;if(w&&typeof w.ready==='function'){w.ready();ready=true;return true}}catch(_){}ready=postEvent('web_app_ready');return ready};
+const expand=()=>{if(expanded)return true;try{const w=window.Telegram&&window.Telegram.WebApp;if(w&&typeof w.expand==='function'){w.expand();expanded=true;return true}}catch(_){}expanded=postEvent('web_app_expand');return expanded};
+const syncSafe=()=>{try{const w=window.Telegram&&window.Telegram.WebApp;if(!w)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{};const n=v=>Math.max(0,Number(v)||0);const set=(k,v)=>document.documentElement.style.setProperty(k,n(v)+'px');set('--nxf-safe-top',Math.max(n(s.top),parseFloat(getComputedStyle(document.documentElement).getPropertyValue('env(safe-area-inset-top)'))||0));set('--nxf-safe-bottom',s.bottom);set('--nxf-content-top',c.top);set('--nxf-content-bottom',c.bottom);const h=n(w.viewportStableHeight)||n(w.viewportHeight);if(h>0)document.documentElement.style.setProperty('--nxf-app-height',h+'px');}catch(_){}};
+const configure=()=>{try{const w=window.Telegram&&window.Telegram.WebApp;if(!w)return;signalReady();expand();try{w.setHeaderColor('#FAF8F4')}catch(_){}try{w.setBackgroundColor('#FAF8F4')}catch(_){}syncSafe();if(typeof w.onEvent==='function'){['safeAreaChanged','contentSafeAreaChanged','viewportChanged','fullscreenChanged','visibilityChanged','activated','deactivated'].forEach(e=>{try{w.onEvent(e,syncSafe)}catch(_){}});try{w.onEvent('themeChanged',syncSafe)}catch(_){}}}catch(_){}};
+window.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(window.Telegram&&window.Telegram.WebApp&&window.Telegram.WebApp.initData)||launchData||''}catch(_){return launchData||''}},postEvent,ready:signalReady,expand,sdk:()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}}};
+const onReady=()=>{signalReady();configure();dispatch('seyed:tma-ready')};
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',onReady,{once:true});else onReady();
+const loadSdk=()=>{if(window.Telegram&&window.Telegram.WebApp){configure();dispatch('seyed:tma-sdk-ready');return}const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js?64';s.async=true;s.onload=()=>{configure();dispatch('seyed:tma-sdk-ready')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS='unavailable';dispatch('seyed:tma-sdk-ready')};document.head.appendChild(s)};
+if(document.readyState==='complete')loadSdk();else window.addEventListener('load',loadSdk,{once:true});
+window.addEventListener('resize',syncSafe,{passive:true});document.addEventListener('visibilitychange',syncSafe,{passive:true});
 })();
 </script>
+<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r51.js?v=20261209-r51.1" defer></script>
 </head>
-<body class="nxf-shell-body">
-<div id="nxf-app">
-  <!-- GLOBAL HEADER: Cart (Left) | NEXFAI Crystal Logo (Center) | Notifications & Support (Right) -->
-  <header class="nxf-header" role="banner">
-    <div class="nxf-header-left">
-      <button type="button" class="nxf-icon-btn" data-nav="cart" aria-label="سبد خرید">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#8A692C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="9" cy="20" r="1.5" fill="#C6A15B" stroke="none"/>
-          <circle cx="17" cy="20" r="1.5" fill="#C6A15B" stroke="none"/>
-          <path d="M3 4h2l2.4 10.6a1.5 1.5 0 0 0 1.46 1.18h8.7a1.5 1.5 0 0 0 1.45-1.12L20.5 8H6.2"/>
-        </svg>
-        <span class="nxf-badge-dot" id="nxf-cart-badge"></span>
-      </button>
-    </div>
-
-    <button type="button" class="nxf-brand" data-nav="home" aria-label="صفحه اصلی NEXFAI">
-      <img class="nxf-brand-logo" src="/miniapp/assets/icons/nexfai-crystal-n.webp?v=20261209-nexfai-r50" alt="نشان کریستالی NEXFAI" width="46" height="46" decoding="async" fetchpriority="high">
-      <span class="nxf-brand-text">
-        <span class="nxf-brand-title">NEXFAI</span>
-        <span class="nxf-brand-sub">PREMIUM BOT</span>
-      </span>
-    </button>
-
-    <div class="nxf-header-right">
-      <button type="button" class="nxf-icon-btn" data-nav="notifications" aria-label="اعلان‌ها">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 3a6 6 0 0 0-6 6v3.6l-1.5 2.6A.8.8 0 0 0 5.2 16.4h13.6a.8.8 0 0 0 .7-1.2L18 12.6V9a6 6 0 0 0-6-6Z" fill="#C6A15B" fill-opacity="0.22" stroke="#8A692C" stroke-width="1.8" stroke-linejoin="round"/>
-          <path d="M9.8 18.2a2.4 2.4 0 0 0 4.4 0" stroke="#8A692C" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-        <span class="nxf-badge-dot" id="nxf-notif-badge"></span>
-      </button>
-      <button type="button" class="nxf-icon-btn" data-nav="support" aria-label="پشتیبانی">
-        <svg viewBox="0 0 24 24" fill="none" stroke="#24212B" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 13v-1a8 8 0 0 1 16 0v1"/>
-          <rect x="3" y="12" width="3.5" height="5.5" rx="1.6" fill="#C6A15B" fill-opacity="0.24"/>
-          <rect x="17.5" y="12" width="3.5" height="5.5" rx="1.6" fill="#C6A15B" fill-opacity="0.24"/>
-          <path d="M19.5 17.5v1a2.5 2.5 0 0 1-2.5 2.5h-4"/>
-        </svg>
-      </button>
-    </div>
-  </header>
-
-  <!-- MAIN ROUTE VIEW -->
-  <main id="nxf-view" aria-live="polite"></main>
-</div>
-
-<!-- GLOBAL BOTTOM NAVIGATION (RTL: حساب کاربری | سفارش‌ها | خانه | کیف پول | کسب درآمد) -->
-<nav class="nxf-bottom-bar" aria-label="منوی اصلی">
-  <div class="nxf-nav-grid">
-    <button type="button" class="nxf-nav-btn" data-page="account" aria-label="حساب کاربری">
-      <span class="nxf-nav-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="8" r="3.8"/>
-          <path d="M5 19.5c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/>
-        </svg>
-      </span>
-      <span class="nxf-nav-label">حساب کاربری</span>
-    </button>
-
-    <button type="button" class="nxf-nav-btn" data-page="orders" aria-label="سفارش‌ها">
-      <span class="nxf-nav-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="5" y="4" width="14" height="17" rx="3" fill="#24212B" fill-opacity="0.08" stroke="currentColor" stroke-width="1.8"/>
-          <path d="M9 4.5h6v2H9z" fill="#C6A15B"/>
-          <path d="M8.5 10.5h7M8.5 14h7M8.5 17.5h4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-        </svg>
-      </span>
-      <span class="nxf-nav-label">سفارش‌ها</span>
-    </button>
-
-    <button type="button" class="nxf-nav-btn is-active" data-page="home" aria-label="خانه" aria-current="page">
-      <span class="nxf-nav-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M11.3 3.3a1.1 1.1 0 0 1 1.4 0l7.5 6.4a.9.9 0 0 1 .3.7v8.4a1.2 1.2 0 0 1-1.2 1.2h-4.1v-5.2a1 1 0 0 0-1-1h-4.4a1 1 0 0 0-1 1V20H4.7a1.2 1.2 0 0 1-1.2-1.2v-8.4a.9.9 0 0 1 .3-.7l7.5-6.4Z"/>
-        </svg>
-      </span>
-      <span class="nxf-nav-label">خانه</span>
-    </button>
-
-    <button type="button" class="nxf-nav-btn" data-page="wallet" aria-label="کیف پول">
-      <span class="nxf-nav-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="3.5" y="6" width="17" height="13" rx="3" fill="#C6A15B" fill-opacity="0.22" stroke="#6E4E1B" stroke-width="1.8"/>
-          <path d="M15 10.5h5.5v4H15a2 2 0 0 1 0-4Z" fill="#C6A15B" stroke="#6E4E1B" stroke-width="1.4"/>
-          <circle cx="15.5" cy="12.5" r="0.9" fill="#24212B"/>
-        </svg>
-      </span>
-      <span class="nxf-nav-label">کیف پول</span>
-    </button>
-
-    <button type="button" class="nxf-nav-btn" data-page="earn" aria-label="کسب درآمد">
-      <span class="nxf-nav-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M7 4h10v5.5a5 5 0 0 1-10 0V4Z" fill="#C6A15B" fill-opacity="0.32" stroke="#9C7328" stroke-width="1.8"/>
-          <path d="M7 5.5H4.5a1.5 1.5 0 0 0-1.5 1.5v1a3 3 0 0 0 3 3H7M17 5.5h2.5A1.5 1.5 0 0 1 21 7v1a3 3 0 0 1-3 3h-1" stroke="#9C7328" stroke-width="1.6" stroke-linecap="round"/>
-          <path d="M12 14.5v3.5M8.5 20h7" stroke="#9C7328" stroke-width="1.8" stroke-linecap="round"/>
-        </svg>
-      </span>
-      <span class="nxf-nav-label">کسب درآمد</span>
-    </button>
-  </div>
-</nav>
-
-<div id="nxf-toast" class="nxf-toast" role="status" aria-live="polite"></div>
-<script src="/miniapp/assets/miniapp/nexfai-r50.js?v=20261209-nexfai-r50"></script>
+<body>
+<div id="app"><main id="view"><section style="padding:28px;text-align:center;color:#77727c">در حال آماده‌سازی NEXFAI…</section></main></div>
+<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>
 </body>
 </html>
