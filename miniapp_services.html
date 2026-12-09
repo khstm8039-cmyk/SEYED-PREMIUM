@@ -3,27 +3,12 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05040A">
-<script id="nexfai-r41-initial-route-guard">
-(()=>{try{const parts=String(location.pathname||'').split('/').filter(Boolean);const path=parts.length?parts[parts.length-1]:'';const query=new URLSearchParams(location.search);const hash=new URLSearchParams(String(location.hash||'').replace(/^#/,''));const route=(path&&path!=='miniapp')?path:(query.get('page')||hash.get('page')||'');if(route&&String(route).toLowerCase()!=='home')document.documentElement.classList.add('nexfai-initial-nonhome')}catch(_){}})();
-</script>
-<style id="nexfai-r41-initial-route-guard-style">html.nexfai-initial-nonhome #view>.nexfai-home-page{display:none!important}</style>
 <link rel="preconnect" href="https://telegram.org" crossorigin>
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/r40/header/logo-lockup.png" fetchpriority="high">
 <title>NEXFAI</title>
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/r40/banner/package-selection.png" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/r40/cards/01_telegram_premium.png" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/r40/cards/02_telegram_stars.png" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/r40/cards/03_telegram_gifts.png" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/r40/cards/04_telegram_boost.png" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/r40/cards/05_telegram_members.png" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/r40/cards/06_telegram_reactions.png" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/r40/cards/07_telegram_views.png" fetchpriority="high">
-<link rel="preload" as="image" href="/miniapp/assets/nexfai_home/r40/cards/08_telegram_ads.png" fetchpriority="high">
 <meta property="og:title" content="NEXFAI">
 <meta property="og:site_name" content="NEXFAI">
 <meta property="og:description" content="Premium digital services in one secure experience.">
-<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.8eec6368fe5a50b4.js?v=20261209-nexfai-r41-instant-home" fetchpriority="high">
-
+<link rel="preload" as="script" href="/miniapp/assets/miniapp/miniapp-services.fb9985d4d2920d66.js?v=20261209-nexfai-r42-clean-slate" fetchpriority="high">
 <script>
 /*
  * NEXFAI | Telegram Mini App bridge.
@@ -127,7 +112,7 @@
     sdk:()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}}
   };
   const onDomReady=()=>{
-    // R41 ships the complete static Home markup in HTML; bootstrap is background-only.
+    // R42 ships a clean empty Home mount; no legacy Home artwork is loaded.
     if(launchData)document.body.classList.add('veltra-in-telegram');
     signalReady();enterPreferredFullscreen();
     if(launchData)postEvent('web_app_setup_swipe_behavior',{allow_vertical_swipe:false});
@@ -192,7 +177,7 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadOfficialSdkAfterFirstLoad,{once:true});else loadOfficialSdkAfterFirstLoad();
 })();
 </script>
-<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.8792b9a4f5bc3f383c20.css?v=20261209-nexfai-r40-home-ui" fetchpriority="high">
+<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.8792b9a4f5bc3f383c20.css?v=20261209-nexfai-r42-clean-slate" fetchpriority="high">
 <link rel="stylesheet" href="/miniapp/assets/miniapp/veltra-global-background.20261205.css?v=20261209-nexfai-r38-home-reference" fetchpriority="high">
 
 
@@ -282,111 +267,18 @@
 
 \n
 
-<style id="nexfai-r40-home-ui">
-/* R40 — all visual rules are scoped to the HOME mount. */
-body.nexfai-home-reset #view.nexfai-home-view{
-  padding:8px 8px max(6px,env(safe-area-inset-bottom,0px),var(--veltra-safe-bottom,0px),var(--veltra-content-bottom,0px))!important;
-  background:#05040a!important;
-}
-#view .nexfai-home-page{
-  position:relative;isolation:isolate;display:flex;flex-direction:column;gap:0;
-  width:min(100%,44dvh);max-width:100%;min-height:100%;margin-inline:auto;
-  padding:0 0 0;box-sizing:border-box;color:#fff;direction:rtl;
-  background:#05040a url('/miniapp/assets/nexfai_home/r40/background/home-background.svg?v=20261209-r40') center top/100% 100% no-repeat;
-  font-family:Vazirmatn,Tahoma,"Segoe UI",sans-serif;
-}
-#view .nexfai-home-header{
-  position:relative;z-index:1;display:grid;grid-template-columns:clamp(39px,13.2vw,56px) minmax(0,1fr) clamp(39px,12.4vw,54px) clamp(39px,12vw,52px);
-  align-items:center;gap:clamp(1px,1vw,7px);width:100%;height:clamp(59px,18.5vw,84px);flex:0 0 auto;
-  direction:ltr;margin:0;padding:0;box-sizing:border-box;background:#05040a;
-}
-#view .nexfai-home-header-action{
-  display:grid;place-items:center;align-self:stretch;width:100%;height:100%;min-width:0;min-height:0;
-  margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
-  appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-}
-#view .nexfai-home-header-action img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;}
-#view .nexfai-home-brand{display:flex;align-items:center;justify-content:center;min-width:0;width:100%;height:100%;overflow:hidden;background:#05040a;}
-#view .nexfai-home-brand img{display:block;width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center;}
-#view .nexfai-home-package{
-  display:block;position:relative;z-index:1;width:100%;height:auto;flex:0 0 auto;margin:5px 0 0;padding:0;
-  border:0;border-radius:0;background:transparent;box-shadow:none;line-height:0;cursor:pointer;
-  appearance:none;-webkit-appearance:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-}
-#view .nexfai-home-package img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;}
-#view .nexfai-home-services{position:relative;z-index:1;display:flex;flex-direction:column;gap:0;width:100%;min-width:0;margin:3px 0 0;padding:0;}
-#view .nexfai-home-section-heading{display:flex;align-items:center;gap:10px;width:100%;min-height:27px;margin:0 0 5px;padding:0;direction:rtl;}
-#view .nexfai-home-section-heading span{display:block;flex:0 0 auto;margin:0;color:#fff;font-size:clamp(16px,5.25vw,25px);font-weight:900;line-height:1.35;white-space:nowrap;text-shadow:0 1px 5px rgba(255,255,255,.14);}
-#view .nexfai-home-section-heading i{display:block;flex:1 1 auto;min-width:12px;height:2px;background:linear-gradient(90deg,rgba(132,29,255,0),rgba(151,38,255,.95),rgba(151,38,255,.24));box-shadow:0 0 6px rgba(151,38,255,.55);}
-#view .nexfai-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(4px,1.05vw,8px);width:100%;min-width:0;margin:0;padding:0;direction:ltr;}
-#view .nexfai-home-card{display:block;position:relative;width:100%;min-width:0;height:auto;margin:0;padding:0;overflow:hidden;border:0;border-radius:0;background:transparent;box-shadow:none;line-height:0;cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
-#view .nexfai-home-card img{display:block;width:100%;height:auto;max-width:100%;margin:0;padding:0;object-fit:contain;object-position:center;aspect-ratio:auto;}
-#view .nexfai-home-navigation{position:relative;z-index:3;display:block;width:100%;height:auto;flex:0 0 auto;margin:auto 0 0;padding:4px 0 0;overflow:visible;line-height:0;background:transparent;direction:ltr;}
-#view .nexfai-home-navigation-art{display:block;width:100%;height:auto;max-width:100%;margin:0;padding:0;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none;}
-#view .nexfai-home-navigation button[data-page]{position:absolute;display:block;z-index:2;top:7%;bottom:27%;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline-offset:2px;cursor:pointer;appearance:none;-webkit-appearance:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
-#view .nexfai-home-navigation button[data-page="missions"]{left:1.5%;width:19%;}
-#view .nexfai-home-navigation button[data-page="wallet"]{left:20.5%;width:16.7%;}
-#view .nexfai-home-navigation button[data-page="home"]{left:37.2%;top:0;bottom:18%;width:25.6%;}
-#view .nexfai-home-navigation button[data-page="orders"]{left:62.8%;width:17%;}
-#view .nexfai-home-navigation button[data-page="account"]{left:79.8%;width:18.7%;}
-#view .nexfai-home-navigation button:focus-visible,#view .nexfai-home-header-action:focus-visible,#view .nexfai-home-package:focus-visible,#view .nexfai-home-card:focus-visible{outline:2px solid #ffd977;outline-offset:2px;}
-#view .nexfai-home-page button:active{filter:brightness(1.08);}
-@media(max-width:370px){
-  body.nexfai-home-reset #view.nexfai-home-view{padding-left:6px!important;padding-right:6px!important;}
-  #view .nexfai-home-header{height:clamp(54px,18.5vw,68px);grid-template-columns:clamp(36px,12.8vw,47px) minmax(0,1fr) clamp(36px,12vw,45px) clamp(36px,11.8vw,44px);gap:1px;}
-  #view .nexfai-home-package{margin-top:3px;}
-  #view .nexfai-home-section-heading{min-height:23px;margin-bottom:3px;}
-  #view .nexfai-home-grid{column-gap:4px;row-gap:4px;}
-  #view .nexfai-home-navigation{padding-top:2px;}
-}
-@media(min-width:520px){
-  #view .nexfai-home-header{height:92px;}
-  #view .nexfai-home-package{margin-top:8px;}
-  #view .nexfai-home-services{margin-top:8px;}
-  #view .nexfai-home-section-heading{min-height:34px;margin-bottom:8px;}
-  #view .nexfai-home-section-heading span{font-size:25px;}
-  #view .nexfai-home-grid{gap:8px;}
-}
-@media(prefers-reduced-motion:reduce){#view .nexfai-home-page *,#view .nexfai-home-page *::before,#view .nexfai-home-page *::after{scroll-behavior:auto!important;transition:none!important;animation:none!important;}}
+<style id="nexfai-r42-clean-home">
+body.veltra-home-mode #view,body.veltra-home-mode #view .nexfai-home-empty{background:#08090d!important;background-image:none!important}
+body.nexfai-home-reset:before,body.nexfai-home-reset:after,body.nexfai-home-reset #app:before,body.nexfai-home-reset #app:after{content:none!important;display:none!important;background:none!important}
+body.nexfai-home-reset #view{min-height:100svh!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}
+body.veltra-home-mode .nexfai-home-empty{display:block!important;width:100%!important;min-height:100svh!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
 </style>
-
-</head><body class="nexfai-home-reset"><div id="app"><main id="view" aria-label="خانه NEXFAI">
-<div class="nexfai-home-page" dir="rtl">
-  <header class="nexfai-home-header" aria-label="هدر NEXFAI">
-    <button type="button" class="nexfai-home-header-action" aria-label="سبد خرید" onclick="go('store')"><img src="/miniapp/assets/nexfai_home/r40/header/cart.png" alt="" width="101" height="106" decoding="async"></button>
-    <div class="nexfai-home-brand"><img src="/miniapp/assets/nexfai_home/r40/header/logo-lockup.png" alt="NEXFAI PREMIUM BOT" width="346" height="143" fetchpriority="high" decoding="async"></div>
-    <button type="button" class="nexfai-home-header-action" aria-label="اعلان‌ها" onclick="go('notifications')"><img src="/miniapp/assets/nexfai_home/r40/header/notifications.png" alt="" width="97" height="105" decoding="async"></button>
-    <button type="button" class="nexfai-home-header-action" aria-label="پشتیبانی" onclick="go('support')"><img src="/miniapp/assets/nexfai_home/r40/header/support.png" alt="" width="91" height="105" decoding="async"></button>
-  </header>
-  <button type="button" class="nexfai-home-package" aria-label="بسته خود را انتخاب کنید" onclick="go('store')">
-    <img src="/miniapp/assets/nexfai_home/r40/banner/package-selection.png" alt="بسته خود را انتخاب کنید" width="686" height="172" fetchpriority="high" decoding="async">
-  </button>
-  <section class="nexfai-home-services" aria-labelledby="nexfai-home-services-title">
-    <div class="nexfai-home-section-heading"><span id="nexfai-home-services-title">خدمات تلگرام</span><i aria-hidden="true"></i></div>
-    <div class="nexfai-home-grid" dir="ltr">
-            <button type="button" class="nexfai-home-card" data-service="premium" aria-label="پرمیوم تلگرام؛ اشتراک ویژه تلگرام" onclick="window.openNexfaiTelegram('premium')"><img src="/miniapp/assets/nexfai_home/r40/cards/01_telegram_premium.png" alt="پرمیوم تلگرام، اشتراک ویژه تلگرام" width="340" height="219" fetchpriority="high" decoding="async"></button>
-            <button type="button" class="nexfai-home-card" data-service="stars" aria-label="استارز تلگرام؛ خرید استارز تلگرام" onclick="window.openNexfaiTelegram('stars')"><img src="/miniapp/assets/nexfai_home/r40/cards/02_telegram_stars.png" alt="استارز تلگرام، خرید استارز تلگرام" width="336" height="219" fetchpriority="high" decoding="async"></button>
-            <button type="button" class="nexfai-home-card" data-service="gifts" aria-label="گیفت تلگرام؛ ارسال هدیه به پروفایل" onclick="window.openNexfaiTelegram('gifts')"><img src="/miniapp/assets/nexfai_home/r40/cards/03_telegram_gifts.png" alt="گیفت تلگرام، ارسال هدیه به پروفایل" width="340" height="203" fetchpriority="high" decoding="async"></button>
-            <button type="button" class="nexfai-home-card" data-service="boost" aria-label="بوست تلگرام؛ ارتقای سطح کانال و استوری" onclick="window.openNexfaiTelegram('boost')"><img src="/miniapp/assets/nexfai_home/r40/cards/04_telegram_boost.png" alt="بوست تلگرام، ارتقای سطح کانال و استوری" width="336" height="203" fetchpriority="high" decoding="async"></button>
-            <button type="button" class="nexfai-home-card" data-service="members" aria-label="ممبر تلگرام؛ افزایش اعضای کانال و گروه" onclick="window.openNexfaiTelegram('members')"><img src="/miniapp/assets/nexfai_home/r40/cards/05_telegram_members.png" alt="ممبر تلگرام، افزایش اعضای کانال و گروه" width="340" height="211" fetchpriority="high" decoding="async"></button>
-            <button type="button" class="nexfai-home-card" data-service="reactions" aria-label="ری‌اکشن تلگرام؛ انتخاب واکنش برای پست‌ها" onclick="window.openNexfaiTelegram('reactions')"><img src="/miniapp/assets/nexfai_home/r40/cards/06_telegram_reactions.png" alt="ری‌اکشن تلگرام، انتخاب واکنش برای پست‌ها" width="336" height="211" fetchpriority="high" decoding="async"></button>
-            <button type="button" class="nexfai-home-card" data-service="views" aria-label="ویو تلگرام؛ افزایش بازدید پست‌های تلگرام" onclick="window.openNexfaiTelegram('views')"><img src="/miniapp/assets/nexfai_home/r40/cards/07_telegram_views.png" alt="ویو تلگرام، افزایش بازدید پست‌های تلگرام" width="340" height="189" fetchpriority="high" decoding="async"></button>
-            <button type="button" class="nexfai-home-card" data-service="ads" aria-label="تبلیغات تلگرام؛ معرفی و تبلیغ کانال و گروه" onclick="window.openNexfaiTelegram('ads')"><img src="/miniapp/assets/nexfai_home/r40/cards/08_telegram_ads.png" alt="تبلیغات تلگرام، معرفی و تبلیغ کانال و گروه" width="336" height="189" fetchpriority="high" decoding="async"></button>
-    </div>
-  </section>
-  <nav class="sp-primary-nav nexfai-home-navigation" aria-label="ناوبری اصلی">
-    <img class="nexfai-home-navigation-art" src="/miniapp/assets/nexfai_home/r40/navigation/bottom-navigation.png" alt="" width="690" height="229" loading="eager" decoding="async">
-    <button type="button" data-page="missions" aria-label="جوایز" onclick="go('missions')"></button>
-    <button type="button" data-page="wallet" aria-label="کیف پول" onclick="go('wallet')"></button>
-    <button type="button" data-page="home" aria-label="خانه" onclick="go('home')"></button>
-    <button type="button" data-page="orders" aria-label="سفارش‌ها" onclick="go('orders')"></button>
-    <button type="button" data-page="account" aria-label="حساب کاربری" onclick="go('account')"></button>
-  </nav>
-</div>
+</head><body class="nexfai-home-reset veltra-home-mode"><div id="app"><main id="view" aria-label="خانه NEXFAI">
+<div class="nexfai-home-empty" aria-label="خانه NEXFAI"></div>
 </main><!-- Legacy referral entry remains available; approved visible navigation tab is جوایز (the previous route label was کسب درآمد). -->
 </div>
 <div id="toast" class="toast"></div><div id="modal" class="modal" onclick="if(event.target===this)closeModal()"><div class="sheet" id="sheet"></div></div>
-<script src="/miniapp/assets/miniapp/miniapp-services.8eec6368fe5a50b4.js?v=20261209-nexfai-r41-instant-home"></script><script id="veltra-english-digit-display-normalizer">
+<script src="/miniapp/assets/miniapp/miniapp-services.fb9985d4d2920d66.js?v=20261209-nexfai-r42-clean-slate"></script><script id="veltra-english-digit-display-normalizer">
 (()=>{'use strict';const from='۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩',to='01234567890123456789';const normalize=v=>String(v??'').replace(/[۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩]/g,ch=>to[from.indexOf(ch)]).replace(/\u066c/g,',').replace(/\u066b/g,'.');const skip=n=>!!(n&&n.parentElement&&n.parentElement.closest('script,style,noscript'));const attrs=['placeholder','title','aria-label','alt','value'];const normEl=e=>{if(!e||e.nodeType!==1)return;for(const a of attrs)if(e.hasAttribute(a)){const v=e.getAttribute(a),x=normalize(v);if(v!==x)e.setAttribute(a,x)}if(/^(INPUT|TEXTAREA)$/.test(e.tagName)&&typeof e.value==='string'){const v=e.value,x=normalize(v);if(v!==x){const s=e.selectionStart,t=e.selectionEnd;e.value=x;try{if(s!=null&&t!=null)e.setSelectionRange(s,t)}catch(_){}}}};const scan=root=>{if(!root)return;if(root.nodeType===3){if(!skip(root)){const v=normalize(root.nodeValue);if(v!==root.nodeValue)root.nodeValue=v}return}if(root.nodeType!==1&&root!==document)return;if(root.nodeType===1){normEl(root);if(root.matches('script,style,noscript'))return}const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(!skip(n)){const v=normalize(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}if(root.querySelectorAll)root.querySelectorAll('[placeholder],[title],[aria-label],[alt],[value]').forEach(normEl)};document.addEventListener('input',e=>normEl(e.target),true);scan(document.body);const mo=new MutationObserver(rs=>{for(const r of rs){if(r.type==='characterData')scan(r.target);else if(r.type==='attributes')normEl(r.target);else for(const n of r.addedNodes)scan(n)}});mo.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:attrs});window.__VELTRA_ENGLISH_DIGITS_READY=true})();
 </script>
 
