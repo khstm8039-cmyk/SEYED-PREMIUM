@@ -1,6 +1,6 @@
 """NEXFAI 💎 | NEXFAI Telegram storefront — single-file application.
 
-Build: 2026.12.10-nexfai-r78-wallet-engine
+Build: 2026.12.10-nexfai-r79-wallet-reference
 All application Python logic is embedded in this file. Runtime assets and the
 SQLite database remain external; secrets are read from environment variables.
 """
@@ -16099,12 +16099,114 @@ _MINIAPP_WALLET_EXTENSION_CSS = r'''.nxfw-root{--nxfw-purple:#7027ce;--nxfw-deep
 .nxfw-loading-compact i:nth-child(2){height:76px}
 @keyframes nxfw-shimmer{to{background-position:-200% 0}}
 @media(max-width:380px){.nxfw-method{min-height:78px;padding:8px 7px;grid-template-columns:32px minmax(0,1fr)}.nxfw-method-icon{width:30px;height:30px}.nxfw-balance{padding:13px}.nxfw-receipt-mini{gap:7px;padding:8px}}
+
+
+/* R79 — reference-led NEXFAI wallet home. Scoped to the wallet dashboard only. */
+.nxfw-wallet-home{padding:7px 0 30px;}
+.nxfw-wallet-home .nxfw-balance{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:center;gap:0;direction:ltr;min-height:188px;padding:13px 12px 12px;border-radius:26px;border:1.6px solid #d5aa5a;background:radial-gradient(ellipse at 87% 20%,rgba(191,103,255,.34),transparent 36%),radial-gradient(ellipse at 8% 95%,rgba(111,38,194,.36),transparent 38%),linear-gradient(112deg,#35075f 0%,#4a0b7a 45%,#791ac3 100%);box-shadow:0 12px 26px rgba(63,17,101,.18),inset 0 1px 0 rgba(255,255,255,.45);isolation:isolate;}
+.nxfw-wallet-home .nxfw-balance:before{inset:7px;border-radius:20px;border:1px solid rgba(244,215,164,.28);}
+.nxfw-wallet-home .nxfw-balance:after{content:"";position:absolute;z-index:-1;left:-9%;right:-8%;bottom:-35px;height:76px;border-top:1px solid rgba(232,190,255,.28);border-radius:50%;transform:rotate(-5deg);box-shadow:0 -8px 0 -7px rgba(240,205,255,.16),0 -17px 0 -16px rgba(240,205,255,.12);pointer-events:none;}
+.nxfw-wallet-home .nxfw-orbit{width:160px;height:160px;left:-66px;bottom:-126px;border-color:rgba(255,221,151,.14);}
+.nxfw-hero-copy{grid-column:1;grid-row:1;z-index:2;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;direction:rtl;text-align:left;padding:6px 3px 6px 0;color:#fff;}
+.nxfw-hero-label{display:flex;align-items:center;gap:9px;color:#fff7ff;font-size:clamp(10px,2.9vw,13px);font-weight:700;line-height:1.5;white-space:nowrap;}
+.nxfw-hero-wallet-icon{width:39px;height:39px;flex:0 0 39px;border:1.5px solid #e6bf6e;border-radius:50%;display:grid;place-items:center;color:#f8d888;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 4px rgba(255,255,255,.04);}
+.nxfw-hero-wallet-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;}
+.nxfw-hero-value{display:block;max-width:100%;margin:0;color:#fff;font-size:clamp(24px,6.7vw,37px);line-height:1.16;font-weight:950;letter-spacing:-.4px;direction:ltr;text-align:left;white-space:nowrap;text-shadow:0 2px 12px rgba(25,2,47,.18);font-variant-numeric:tabular-nums;}
+.nxfw-hero-unit{display:flex;align-items:center;gap:9px;color:#fff;font-size:clamp(16px,4.2vw,21px);font-weight:900;line-height:1.15;}
+.nxfw-iran-flag{width:25px;height:25px;flex:0 0 25px;overflow:hidden;border-radius:50%;display:grid;grid-template-rows:repeat(3,1fr);border:1px solid rgba(255,255,255,.65);box-shadow:0 1px 5px #21053655;}
+.nxfw-iran-flag i:nth-child(1){background:#239b56}.nxfw-iran-flag i:nth-child(2){background:#fff;position:relative}.nxfw-iran-flag i:nth-child(3){background:#da3542}
+.nxfw-hero-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:3px;}
+.nxfw-account-status{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(231,180,255,.52);border-radius:30px;background:rgba(255,255,255,.075);color:#fff;font-size:10px;font-weight:800;white-space:nowrap;}
+.nxfw-account-status i{width:9px;height:9px;border-radius:50%;background:#20d35a;box-shadow:0 0 0 3px rgba(32,211,90,.16);}
+.nxfw-hero-actions button{display:inline-flex;align-items:center;gap:4px;padding:6px 8px;border:1px solid rgba(255,255,255,.23);border-radius:10px;background:rgba(255,255,255,.07);color:#fff;font-size:9px;white-space:nowrap;}
+.nxfw-hero-actions button svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;}
+.nxfw-hero-art{grid-column:2;grid-row:1;z-index:1;align-self:stretch;min-width:0;min-height:150px;display:grid;place-items:center;margin-left:-7px;pointer-events:none;}
+.nxfw-hero-art img{display:block;width:100%;height:auto;max-height:194px;object-fit:contain;filter:drop-shadow(0 9px 16px rgba(24,2,48,.26));}
+.nxfw-payment-heading{position:relative;display:flex;justify-content:center;align-items:center;text-align:center;margin:21px 0 12px;padding:0 5px;}
+.nxfw-payment-heading:before,.nxfw-payment-heading:after{content:"";height:1.5px;flex:1;max-width:28%;background:linear-gradient(90deg,transparent,#d5a84e);}
+.nxfw-payment-heading:after{background:linear-gradient(90deg,#d5a84e,transparent);}
+.nxfw-payment-heading>div{flex:0 0 auto;min-width:0;padding:0 10px;}
+.nxfw-payment-heading h2{margin:0;color:#46116f;font-size:clamp(15px,4.3vw,19px);font-weight:950;line-height:1.45;}
+.nxfw-payment-heading p{margin:3px 0 0;color:#6f5f76;font-size:clamp(10px,2.9vw,12px);line-height:1.65;}
+.nxfw-wallet-home .nxfw-section-mark{display:none;}
+.nxfw-wallet-home .nxfw-methods{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 13px;direction:rtl;}
+.nxfw-wallet-home .nxfw-method{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:0;min-height:139px;padding:13px 9px 11px;border:1px solid rgba(192,148,91,.38);border-radius:23px;background:linear-gradient(145deg,#fffdfa 0%,#fff5ec 58%,#fdf1ff 100%);box-shadow:0 4px 11px rgba(73,40,69,.075);text-align:center;color:#45146f;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;}
+.nxfw-wallet-home .nxfw-method:not(:disabled):active{transform:translateY(1px) scale(.99);}
+.nxfw-wallet-home .nxfw-method.is-selected{border:2px solid #c99637;background:linear-gradient(145deg,#fff9ff 0%,#f7e9ff 100%);box-shadow:0 0 0 2px rgba(220,177,93,.13),0 6px 16px rgba(111,40,160,.12),inset 0 0 0 1px rgba(255,255,255,.8);}
+.nxfw-wallet-home .nxfw-method.is-disabled{opacity:1;border-color:#e3dce5;background:linear-gradient(145deg,#fff 0%,#f6f2f7 100%);box-shadow:0 3px 9px rgba(45,29,53,.035);}
+.nxfw-wallet-home .nxfw-method-icon{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border:0;border-radius:18px;background:radial-gradient(circle at 30% 20%,#fff 0%,#f4e3ff 46%,#dfc4f6 100%);color:#7122b1;box-shadow:0 3px 8px rgba(75,26,125,.09),inset 0 1px 0 #fff;}
+.nxfw-wallet-home .nxfw-method-icon svg{width:39px;height:39px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(71,12,105,.12));}
+.nxfw-wallet-home .nxfw-method[data-method="ton"] .nxfw-method-icon{border-radius:50%;background:radial-gradient(circle at 30% 20%,#20c6ff,#0085db 74%);color:#fff;box-shadow:0 4px 9px rgba(0,130,220,.2);}
+.nxfw-wallet-home .nxfw-method[data-method="ton"] .nxfw-method-icon svg{width:34px;height:34px;stroke-width:2.1;}
+.nxfw-wallet-home .nxfw-method-copy{display:grid;justify-items:center;gap:3px;width:100%;min-width:0;margin-top:0;}
+.nxfw-wallet-home .nxfw-method-copy b{font-size:clamp(11px,3.2vw,14px);line-height:1.45;color:#46146f;font-weight:950;white-space:normal;}
+.nxfw-wallet-home .nxfw-method-copy small{display:-webkit-box;max-width:100%;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:clamp(8px,2.5vw,10px);line-height:1.55;color:#796b7f;white-space:normal;text-overflow:ellipsis;}
+.nxfw-wallet-home .nxfw-method-state{position:static;display:block;grid-column:auto;margin-top:1px;font-size:8px;line-height:1.3;color:#31856b;}
+.nxfw-wallet-home .nxfw-method.is-disabled .nxfw-method-state{color:#948a99;}
+.nxfw-method-indicator{position:absolute;top:10px;left:10px;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;border:1px solid #d9bce9;background:#f6eafa;color:#7223ad;font-size:19px;line-height:1;}
+.nxfw-method-indicator b{font-weight:900;transform:translateY(-1px);}
+.nxfw-method.is-selected .nxfw-method-indicator{border-color:transparent;background:linear-gradient(145deg,#8a20d8,#5a0ca2);color:#fff;box-shadow:0 3px 8px rgba(86,12,145,.2);font-size:16px;}
+.nxfw-method.is-disabled .nxfw-method-indicator{border-color:#e4dfe8;background:#f4f1f5;color:#b9adbF;font-size:17px;}
+.nxfw-wallet-home .nxfw-trust{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:17px 0 15px;padding:10px 5px;border:1px solid #dcbbe9;border-radius:22px;background:linear-gradient(105deg,#f8e9ff 0%,#f1defb 48%,#f7e8ff 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.8);}
+.nxfw-wallet-home .nxfw-trust>div{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;padding:0 3px;text-align:center;}
+.nxfw-wallet-home .nxfw-trust>div+div{border-right:1px solid #cdb3df;}
+.nxfw-wallet-home .nxfw-trust svg{width:25px;height:25px;stroke:#7020b1;stroke-width:1.9;}
+.nxfw-wallet-home .nxfw-trust b{font-size:clamp(9px,2.75vw,11px);line-height:1.4;color:#4a1774;font-weight:950;}
+.nxfw-wallet-home .nxfw-trust small{font-size:clamp(7px,2.2vw,9px);line-height:1.45;color:#897a91;}
+.nxfw-wallet-home .nxfw-continue{position:relative;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:60px;margin:0 0 15px;padding:10px 18px;border:2px solid #d4a449;border-radius:999px;background:linear-gradient(105deg,#320653 0%,#5a0b91 53%,#7414b6 100%);box-shadow:0 7px 17px rgba(77,18,124,.2),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(25,3,44,.18);color:#fff;font-size:clamp(15px,4vw,18px);}
+.nxfw-wallet-home .nxfw-continue:before{content:"";position:absolute;inset:4px;border:1px solid rgba(244,213,147,.38);border-radius:999px;pointer-events:none;}
+.nxfw-wallet-home .nxfw-continue:disabled{opacity:.52;filter:saturate(.6);}
+.nxfw-wallet-home .nxfw-continue-icon{display:grid;place-items:center;color:#f5d17c;}
+.nxfw-wallet-home .nxfw-continue-icon svg{width:28px;height:28px;stroke:currentColor;stroke-width:1.8;fill:none;}
+.nxfw-wallet-home .nxfw-continue b{font-size:inherit;font-weight:950;}
+.nxfw-wallet-home .nxfw-continue-arrow{display:grid;place-items:center;line-height:1;color:#fff;}.nxfw-wallet-home .nxfw-continue-arrow svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
+.nxfw-no-method-note{margin:-7px 0 13px;text-align:center;color:#8a707d;font-size:9px;line-height:1.7;}
+.nxfw-track-card{display:flex;align-items:center;gap:11px;width:100%;min-width:0;padding:12px 13px;border:1.5px solid #d7a94c;border-radius:21px;background:linear-gradient(110deg,#fffaf4 0%,#fff4ed 54%,#fff9ff 100%);box-shadow:0 4px 11px rgba(91,53,64,.07),inset 0 1px 0 rgba(255,255,255,.9);color:#45146f;text-align:right;cursor:pointer;}
+.nxfw-track-card:active{transform:translateY(1px);}
+.nxfw-track-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid #c99744;border-radius:50%;background:radial-gradient(circle at 35% 20%,#fff,#f0d8ff 70%);color:#7023ae;box-shadow:0 2px 7px rgba(75,30,103,.12);}
+.nxfw-track-icon svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.nxfw-track-copy{display:grid;gap:3px;flex:1;min-width:0;}
+.nxfw-track-copy b{font-size:clamp(10px,3vw,13px);font-weight:950;line-height:1.55;color:#4a176f;}
+.nxfw-track-copy small{font-size:clamp(8px,2.4vw,10px);line-height:1.55;color:#785b87;}
+.nxfw-track-copy em{font-size:8px;line-height:1.5;color:#8a7b90;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nxfw-track-copy .nxfw-pill{display:inline-flex;margin-right:3px;padding:2px 6px;font-size:8px;vertical-align:middle;}
+.nxfw-track-arrow{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:50%;background:#f1ddff;border:1px solid #d8b8ec;color:#6d20ab;font-size:24px;line-height:1;}
+.nxfw-wallet-home .nxfw-footnote{padding:9px 5px 0;font-size:8px;line-height:1.7;color:#9a8d9f;}
+@media(max-width:380px){
+ .nxfw-wallet-home{padding-top:5px;padding-bottom:26px;}
+ .nxfw-wallet-home .nxfw-balance{min-height:166px;grid-template-columns:minmax(0,1.07fr) minmax(0,.93fr);padding:10px 9px;border-radius:23px;}
+ .nxfw-hero-copy{gap:6px;padding-right:2px;}
+ .nxfw-hero-label{font-size:10px;gap:6px;}
+ .nxfw-hero-wallet-icon{width:34px;height:34px;flex-basis:34px;}
+ .nxfw-hero-value{font-size:clamp(22px,6.3vw,29px);}
+ .nxfw-hero-unit{font-size:16px;}
+ .nxfw-iran-flag{width:22px;height:22px;flex-basis:22px;}
+ .nxfw-hero-actions{gap:5px;}
+ .nxfw-account-status{font-size:8px;padding:5px 7px;}
+ .nxfw-hero-actions button{font-size:8px;padding:5px 6px;}
+ .nxfw-hero-art{min-height:140px;margin-left:-5px;}
+ .nxfw-hero-art img{max-height:164px;}
+ .nxfw-payment-heading{margin:18px 0 10px;}
+ .nxfw-wallet-home .nxfw-methods{gap:10px;}
+ .nxfw-wallet-home .nxfw-method{min-height:128px;padding:10px 7px 9px;border-radius:19px;gap:4px;}
+ .nxfw-wallet-home .nxfw-method-icon{width:51px;height:51px;flex-basis:51px;border-radius:15px;}
+ .nxfw-wallet-home .nxfw-method-icon svg{width:34px;height:34px;}
+ .nxfw-method-indicator{top:8px;left:8px;width:24px;height:24px;font-size:16px;}
+ .nxfw-wallet-home .nxfw-trust{margin:14px 0 12px;padding:8px 3px;border-radius:18px;}
+ .nxfw-wallet-home .nxfw-trust svg{width:22px;height:22px;}
+ .nxfw-wallet-home .nxfw-continue{min-height:55px;margin-bottom:12px;}
+ .nxfw-track-card{gap:8px;padding:10px 9px;border-radius:18px;}
+ .nxfw-track-icon{width:42px;height:42px;flex-basis:42px;}
+ .nxfw-track-icon svg{width:25px;height:25px;}
+ .nxfw-track-arrow{width:25px;height:25px;flex-basis:25px;}
+}
+@media(prefers-reduced-motion:reduce){.nxfw-wallet-home .nxfw-method,.nxfw-track-card{transition:none;}}
 '''
 _MINIAPP_WALLET_EXTENSION_JS = r'''(()=>{'use strict';
-if(window.__NXFAI_WALLET_EXTENSION_R70)return;
-window.__NXFAI_WALLET_EXTENSION_R70=true;
+if(window.__NXFAI_WALLET_EXTENSION_R79)return;
+window.__NXFAI_WALLET_EXTENSION_R79=true;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
-const state={wallet:null,walletPromise:null,walletLoadedAt:0,requestKey:'',selectedFile:null,selectedDataUrl:'',renderToken:0,toastTimer:null,expiryTimer:null,lastRoute:'',historyPage:1,historyType:'transactions',historyFilter:'ALL',historyQuery:'',historyData:null,receiptNotifyQueued:true};
+const state={wallet:null,walletPromise:null,walletLoadedAt:0,requestKey:'',selectedMethod:null,selectedFile:null,selectedDataUrl:'',renderToken:0,toastTimer:null,expiryTimer:null,lastRoute:'',historyPage:1,historyType:'transactions',historyFilter:'ALL',historyQuery:'',historyData:null,receiptNotifyQueued:true};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fa=v=>{const n=Number(v||0);return Number.isFinite(n)?new Intl.NumberFormat('fa-IR').format(n):'—'};
 const money=v=>`${fa(v)} تومان`;
@@ -16123,14 +16225,80 @@ function pathFor(page,params={}){const q=new URLSearchParams();Object.entries(pa
 function go(page,params={},replace=false){const url=pathFor(page,params);try{history[replace?'replaceState':'pushState']({nxfWallet:true,page,params},'',url)}catch(_){}renderRoute()}
 function goHome(){try{history.pushState({page:'home'},'','/miniapp/home');window.dispatchEvent(new PopStateEvent('popstate'))}catch(_){location.href='/miniapp/home'}}
 function header(title,subtitle=''){return `<div class="nxfw-head"><button class="nxfw-back" data-nxfw-action="back" aria-label="بازگشت">‹</button><div><h1>${esc(title)}</h1>${subtitle?`<small>${esc(subtitle)}</small>`:''}</div><span class="nxfw-head-mark">N</span></div>`}
-function svg(name){const paths={wallet:'<rect x="3" y="6" width="18" height="15" rx="3"/><path d="M4 9h16M16 14h.01"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 9h18M7 15h4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',ton:'<path d="m12 2 9 5-9 15L3 7l9-5Z"/><path d="M3 7h18M12 2v20"/>',gift:'<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M2 7h20v4H2zM12 7v14M12 7C7 7 6 2 9 2c2 0 3 2 3 5Zm0 0c5 0 6-5 3-5-2 0-3 2-3 5Z"/>',shield:'<path d="M12 2 20 5v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="m8 12 2.5 2.5L16 9"/>',bolt:'<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',headset:'<path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/>',copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h1"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v4h16v-4"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>'};return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]||paths.wallet}</svg>`}
+function svg(name){
+ if(name==='wallet-card')return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="nxfWalletCardFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9c50e6"/><stop offset=".52" stop-color="#6820a9"/><stop offset="1" stop-color="#3f0b70"/></linearGradient><linearGradient id="nxfWalletCardGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b5"/><stop offset=".48" stop-color="#d7a64d"/><stop offset="1" stop-color="#9f6b22"/></linearGradient><filter id="nxfWalletCardShadow" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation=".7" flood-color="#3a0c62" flood-opacity=".32"/></filter></defs><rect x="2.6" y="5" width="18.8" height="14" rx="2.6" fill="url(#nxfWalletCardFace)" stroke="#4b1679" stroke-width=".75" filter="url(#nxfWalletCardShadow)"/><path d="M3 9.2h18" stroke="url(#nxfWalletCardGold)" stroke-width="1.7"/><rect x="5.1" y="12.2" width="3.6" height="2.7" rx=".6" fill="url(#nxfWalletCardGold)"/><path d="M13.2 14h5.2" stroke="#f8e9c2" stroke-width="1.1" stroke-linecap="round"/><circle cx="18" cy="16.5" r=".65" fill="#e9c16e"/></svg>`;
+ if(name==='wallet-globe')return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="nxfWalletGlobeStroke" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9d5be0"/><stop offset=".56" stop-color="#6720a8"/><stop offset="1" stop-color="#3d0c72"/></linearGradient></defs><circle cx="12" cy="12" r="9.1" fill="#f7edff" fill-opacity=".42" stroke="url(#nxfWalletGlobeStroke)" stroke-width="1.65"/><path d="M2.9 12h18.2M12 2.9c3.1 3.2 3.1 15 0 18.2M12 2.9c-3.1 3.2-3.1 15 0 18.2M5.2 6.1c4.2 1.8 9.4 1.8 13.6 0M5.2 17.9c4.2-1.8 9.4-1.8 13.6 0" fill="none" stroke="url(#nxfWalletGlobeStroke)" stroke-width="1.15" stroke-linecap="round"/></svg>`;
+ if(name==='wallet-gift')return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="nxfWalletGiftBox" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a24de5"/><stop offset=".55" stop-color="#6c20ac"/><stop offset="1" stop-color="#421078"/></linearGradient><linearGradient id="nxfWalletGiftRibbon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b7"/><stop offset=".52" stop-color="#d7a64b"/><stop offset="1" stop-color="#98621e"/></linearGradient></defs><path d="M4 10h16v10.1a1.7 1.7 0 0 1-1.7 1.7H5.7A1.7 1.7 0 0 1 4 20.1Z" fill="url(#nxfWalletGiftBox)" stroke="#4d167c" stroke-width=".8"/><path d="M3 7.3h18v4H3z" fill="url(#nxfWalletGiftRibbon)" stroke="#a4742f" stroke-width=".7"/><path d="M12 7.2v14.4" stroke="#f8dfa0" stroke-width="1.7"/><path d="M12 7.2C6.5 7.2 5.5 2.3 8.7 2.3c2 0 3.1 2.4 3.3 4.9Zm0 0c5.5 0 6.5-4.9 3.3-4.9-2 0-3.1 2.4-3.3 4.9Z" fill="url(#nxfWalletGiftRibbon)" stroke="#a4742f" stroke-width=".65"/></svg>`;
+ if(name==='wallet-ton')return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 8.6 4.8L12 21.5 3.4 7.3 12 2.5Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M3.5 7.3h17M12 2.7v18.5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+ const paths={wallet:'<rect x="3" y="6" width="18" height="15" rx="3"/><path d="M4 9h16M16 14h.01"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 9h18M7 15h4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',ton:'<path d="m12 2 9 5-9 15L3 7l9-5Z"/><path d="M3 7h18M12 2v20"/>',gift:'<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M2 7h20v4H2zM12 7v14M12 7C7 7 6 2 9 2c2 0 3 2 3 5Zm0 0c5 0 6-5 3-5-2 0-3 2-3 5Z"/>',shield:'<path d="M12 2 20 5v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="m8 12 2.5 2.5L16 9"/>',bolt:'<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',headset:'<path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/>',copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h1"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v4h16v-4"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>','search-chart':'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5M7 13v-2m4 2V8m4 5V6"/>'};return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]||paths.wallet}</svg>`}
 function statusInfo(status){const s=String(status||'UNKNOWN').toUpperCase();const map={PAID:['موفق','success'],WAITING_RECEIPT:['در انتظار رسید','waiting'],REVIEW:['در انتظار بررسی','waiting'],PENDING:['در انتظار پرداخت','waiting'],CREATING:['در حال ایجاد','waiting'],VERIFYING:['در حال بررسی','waiting'],DELAYED:['در انتظار بررسی تکمیلی','waiting'],NEEDS_INFORMATION:['نیازمند اطلاعات تکمیلی','warning'],APPEALED:['در حال بررسی اعتراض','waiting'],REJECTED:['رد شده','danger'],FAILED:['ناموفق','danger'],EXPIRED:['منقضی شده','danger'],CANCELED:['لغو شده','muted'],CANCELLED:['لغو شده','muted']};return map[s]||[s==='UNKNOWN'?'نامشخص':s,'muted']}
 function loading(title='کیف پول'){const v=$('#view');if(v)v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header(title)}<div class="nxfw-loading"><i></i><span>در حال دریافت اطلاعات از سرور…</span></div></section>`}
 function errPage(title,error){const v=$('#view');if(v)v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header(title)}<div class="nxfw-error">${esc(error?.message||error||'خطای نامشخص')}<button data-nxfw-action="refresh">تلاش دوباره</button></div></section>`}
-function walletHome(d){state.wallet=d;const v=$('#view');if(!v)return;const methods=d.payment_methods||{};const card=methods.card_to_card||{enabled:!!d.destination?.configured};const online=methods.online||{enabled:false,reason:'درگاه آنلاین کیف پول فعال نیست.'};const ton=methods.ton||{enabled:false,reason:'تأیید پرداخت شبکه TON در Backend فعال نیست.'};const gift=methods.gift||{enabled:false,reason:'شارژ هدیه کیف پول در Backend موجود نیست.'};const latest=(d.topups||[])[0]||null;const tx=(d.transactions||[])[0]||null;
-const method=(id,title,sub,ico,cap)=>`<button class="nxfw-method ${cap.enabled?'':'is-disabled'}" data-nxfw-action="method" data-method="${id}" ${cap.enabled?'':'disabled'}><span class="nxfw-method-icon">${svg(ico)}</span><span class="nxfw-method-copy"><b>${title}</b><small>${esc(cap.enabled?sub:(cap.reason||'در حال حاضر غیرفعال'))}</small></span><span class="nxfw-method-state">${cap.enabled?'فعال':'غیرفعال'}</span><span class="nxfw-chevron">‹</span></button>`;
-const [lastLabel,lastClass]=latest?statusInfo(latest.status):['بدون درخواست','muted'];
-v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header('کیف پول','مدیریت موجودی و پیگیری پرداخت‌ها')}<div class="nxfw-balance"><div class="nxfw-balance-top"><span>${svg('wallet')} موجودی کیف پول شما</span><em>حساب متصل</em></div><strong>${fa(d.balance)} <small>تومان</small></strong><div class="nxfw-balance-bottom"><span>موجودی تأییدشده</span><button data-nxfw-action="copy" data-copy="${Number(d.balance)||0}">${svg('copy')} کپی مبلغ</button></div><div class="nxfw-orbit"></div></div><div class="nxfw-section-head"><div><h2>انتخاب روش پرداخت</h2><p>روش دلخواه خود را انتخاب کنید.</p></div><span class="nxfw-section-mark">01</span></div><div class="nxfw-methods">${method('card_to_card','کارت‌به‌کارت','واریز و ارسال رسید', 'card',card)}${method('online','پرداخت آنلاین','درگاه بانکی', 'globe',online)}${method('ton','پرداخت با TON','شبکه TON', 'ton',ton)}${method('gift','پرداخت هدیه','اعتبار هدیه', 'gift',gift)}</div><div class="nxfw-trust"><div>${svg('shield')}<b>تأیید امن</b><small>ثبت پس از بررسی</small></div><div>${svg('bolt')}<b>پیگیری سریع</b><small>وضعیت شفاف</small></div><div>${svg('headset')}<b>پشتیبانی</b><small>همراه شما</small></div></div><button class="nxfw-compact-primary" data-nxfw-action="new-topup">${svg('wallet')} شارژ کیف پول <span>←</span></button><div class="nxfw-section-head nxfw-list-head"><div><h2>پیگیری و سوابق</h2><p>آخرین وضعیت کیف پول</p></div></div>${latest?`<button class="nxfw-last-case" data-nxfw-action="detail" data-id="${Number(latest.id)}"><span class="nxfw-row-icon">${svg('clock')}</span><span class="nxfw-row-main"><b>${esc(latest.public_code||'درخواست شارژ')}</b><small>${money(latest.amount_toman)} · ${esc(dateText(latest.created_at))}</small></span><span class="nxfw-pill ${lastClass}">${lastLabel}</span></button>`:tx?`<div class="nxfw-last-case"><span class="nxfw-row-icon">${svg('wallet')}</span><span class="nxfw-row-main"><b>${esc(tx.reason||tx.kind||'آخرین تراکنش')}</b><small>${esc(dateText(tx.created_at))} · ${money(Math.abs(Number(tx.amount)||0))}</small></span></div>`:'<div class="nxfw-empty">هنوز تراکنشی ثبت نشده است.</div>'}<div class="nxfw-quick-links"><button data-nxfw-action="history" data-type="requests">پیگیری درخواست‌ها</button><button data-nxfw-action="history" data-type="transactions">مشاهده همه تراکنش‌ها</button></div><div class="nxfw-footnote">موجودی فقط پس از ثبت تراکنش معتبر یا تأیید پرداخت توسط مدیریت تغییر می‌کند.</div></section>`}
+function walletHome(d){
+ state.wallet=d;
+ const v=$('#view');
+ if(!v)return;
+ const methods=d.payment_methods||{};
+ const raw={
+  card_to_card:methods.card_to_card||{enabled:!!d.destination?.configured},
+  online:methods.online||{enabled:false,reason:'درگاه آنلاین کیف پول فعال نیست.'},
+  ton:methods.ton||{enabled:false,reason:'تأیید پرداخت شبکه TON در Backend فعال نیست.'},
+  gift:methods.gift||{enabled:false,reason:'شارژ هدیه کیف پول در Backend موجود نیست.'}
+ };
+ // Only card-to-card currently has a complete, verified Mini App checkout path.
+ // Do not expose a server flag as selectable until its front-end flow exists too.
+ const capabilities={
+  card_to_card:{...raw.card_to_card,enabled:!!raw.card_to_card.enabled},
+  online:{...raw.online,enabled:false,reason:raw.online.reason||'مسیر درگاه آنلاین هنوز به Mini App متصل نشده است.'},
+  ton:{...raw.ton,enabled:false,reason:raw.ton.reason||'تأیید پرداخت TON در Backend فعال نیست.'},
+  gift:{...raw.gift,enabled:false,reason:raw.gift.reason||'مسیر شارژ هدیه در Backend موجود نیست.'}
+ };
+ const enabledIds=Object.keys(capabilities).filter(id=>capabilities[id].enabled);
+ if(!enabledIds.includes(state.selectedMethod))state.selectedMethod=enabledIds.includes('card_to_card')?'card_to_card':(enabledIds[0]||null);
+ const latest=(d.topups||[])[0]||null;
+ const tx=(d.transactions||[])[0]||null;
+ const [lastLabel,lastClass]=latest?statusInfo(latest.status):['بدون درخواست','muted'];
+ const latestSummary=latest?`<em>آخرین درخواست: ${esc(latest.public_code||'درخواست شارژ')} · <i class="nxfw-pill ${lastClass}">${lastLabel}</i></em>`:tx?`<em>آخرین تراکنش: ${esc(tx.reason||tx.kind||'تراکنش')} · ${money(Math.abs(Number(tx.amount)||0))}</em>`:'';
+ const method=(id,title,sub,ico)=>{
+  const cap=capabilities[id],isSelected=state.selectedMethod===id,isEnabled=!!cap.enabled;
+  const detail=isEnabled?sub:(id==='online'?'درگاه آنلاین متصل نیست':id==='ton'?'تأیید پرداخت TON فعال نیست':'زیرساخت هدیه فعال نیست');
+  const accessibleReason=cap.reason||detail;
+  return `<button type="button" class="nxfw-method ${isSelected?'is-selected':''} ${isEnabled?'':'is-disabled'}" data-nxfw-action="select-method" data-method="${id}" ${isEnabled?'':'disabled'} aria-pressed="${isSelected?'true':'false'}" title="${esc(accessibleReason)}"><span class="nxfw-method-indicator" aria-hidden="true">${isSelected?'<b>✓</b>':isEnabled?'<b>›</b>':'<b>×</b>'}</span><span class="nxfw-method-icon">${svg(ico)}</span><span class="nxfw-method-copy"><b>${title}</b><small>${esc(detail)}</small></span><span class="nxfw-method-state">${isEnabled?(isSelected?'انتخاب‌شده':'فعال'):'غیرفعال'}</span></button>`;
+ };
+ const canContinue=state.selectedMethod==='card_to_card'&&!!capabilities.card_to_card.enabled;
+ v.innerHTML=`<section class="nxfw-root nxfw-wallet-home" data-nxfw-root>
+  <div class="nxfw-balance" aria-label="موجودی کیف پول">
+   <div class="nxfw-hero-copy">
+    <div class="nxfw-hero-label"><span>موجودی کیف پول شما</span><span class="nxfw-hero-wallet-icon">${svg('wallet')}</span></div>
+    <strong class="nxfw-hero-value">${fa(d.balance)}</strong>
+    <div class="nxfw-hero-unit"><span>تومان</span><span class="nxfw-iran-flag" aria-label="ایران"><i></i><i></i><i></i></span></div>
+    <div class="nxfw-hero-actions"><button type="button" data-nxfw-action="copy" data-copy="${Number(d.balance)||0}" aria-label="کپی موجودی">${svg('copy')} کپی</button><span class="nxfw-account-status"><i></i> حساب متصل</span></div>
+   </div>
+   <div class="nxfw-hero-art" aria-hidden="true"><img src="/miniapp/assets/icons/special/nexfai-wallet-hero.webp?v=wallet-hero-r1" alt="" decoding="async" fetchpriority="high"></div>
+   <div class="nxfw-orbit" aria-hidden="true"></div>
+  </div>
+  <div class="nxfw-section-head nxfw-payment-heading"><div><h2>انتخاب روش پرداخت</h2><p>لطفاً روش مورد نظر خود را انتخاب کنید</p></div></div>
+  <div class="nxfw-methods nxfw-method-grid">
+   ${method('online','پرداخت آنلاین','پرداخت از درگاه امن','wallet-globe')}
+   ${method('card_to_card','کارت به کارت','پرداخت با کارت بانکی','wallet-card')}
+   ${method('gift','پرداخت هدیه','ارسال هدیه و اعتبار','wallet-gift')}
+   ${method('ton','TON','پرداخت با شبکه TON','wallet-ton')}
+  </div>
+  <div class="nxfw-trust nxfw-trust-reference">
+   <div>${svg('headset')}<b>پشتیبانی</b><small>همراه شما</small></div>
+   <div>${svg('bolt')}<b>پیگیری سریع</b><small>وضعیت شفاف</small></div>
+   <div>${svg('shield')}<b>پرداخت امن</b><small>ثبت پس از بررسی</small></div>
+  </div>
+  <button type="button" class="nxfw-primary nxfw-continue" data-nxfw-action="continue-payment" ${canContinue?'':'disabled'}><span class="nxfw-continue-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span><b>ادامه و پرداخت</b><span class="nxfw-continue-icon">${svg('wallet')}</span></button>
+  ${enabledIds.length?'':'<p class="nxfw-no-method-note">در حال حاضر روش فعالی برای شارژ کیف پول در دسترس نیست.</p>'}
+  <button type="button" class="nxfw-track-card" data-nxfw-action="track-payments">
+   <span class="nxfw-track-icon">${svg('search-chart')}</span>
+   <span class="nxfw-track-copy"><b>پیگیری تراکنش‌ها و وضعیت پرداخت</b><small>مشاهده وضعیت پرداخت‌های اخیر و پیگیری درخواست‌ها</small>${latestSummary}</span>
+   <span class="nxfw-track-arrow">‹</span>
+  </button>
+  <div class="nxfw-footnote">موجودی فقط پس از ثبت تراکنش معتبر یا تأیید پرداخت توسط مدیریت تغییر می‌کند.</div>
+ </section>`;
+}
 async function loadWallet(){const d=await api('/api/miniapp/wallet');walletHome(d)}
 async function renderMethods(){const d=state.wallet||await api('/api/miniapp/wallet');if(location.pathname.split('/').filter(Boolean).pop()!=='wallet-topup')return;state.wallet=d;const v=$('#view');if(!v)return;const m=d.payment_methods||{};v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header('روش پرداخت','یک روش فعال را برای شارژ انتخاب کنید')}<div class="nxfw-panel"><div class="nxfw-methods">${[['card_to_card','کارت‌به‌کارت','واریز بانکی و ارسال رسید','card'],['online','پرداخت آنلاین','درگاه پرداخت','globe'],['ton','پرداخت با TON','شبکه TON','ton'],['gift','پرداخت هدیه','اعتبار هدیه','gift']].map(([id,title,sub,ico])=>{const cap=m[id]||{enabled:id==='card_to_card'&&!!d.destination?.configured};return `<button class="nxfw-method ${cap.enabled?'':'is-disabled'}" data-nxfw-action="method" data-method="${id}" ${cap.enabled?'':'disabled'}><span class="nxfw-method-icon">${svg(ico)}</span><span class="nxfw-method-copy"><b>${title}</b><small>${esc(cap.enabled?sub:(cap.reason||'این روش در Backend فعال نیست'))}</small></span><span class="nxfw-method-state">${cap.enabled?'فعال':'غیرفعال'}</span><span class="nxfw-chevron">‹</span></button>`}).join('')}</div></div></section>`}
 function amountMarkup(d){const min=Number(d.limits?.minimum_topup||10000),max=Number(d.limits?.maximum_topup||0),suggestions=Array.isArray(d.suggested_amounts_toman)?d.suggested_amounts_toman:[];const m=(d.payment_methods||{}).card_to_card||{enabled:!!d.destination?.configured};const v=$('#view');v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header('مبلغ شارژ کیف پول','روش پرداخت: کارت‌به‌کارت')}<div class="nxfw-stepper"><span class="done">۱ · روش پرداخت</span><i></i><span class="current">۲ · مبلغ</span><i></i><span>۳ · پرداخت</span></div><div class="nxfw-panel"><label class="nxfw-label" for="nxfw-amount">مبلغ موردنظر (تومان)</label><div class="nxfw-amount-input"><input id="nxfw-amount" inputmode="numeric" autocomplete="off" placeholder="مبلغ را به تومان وارد کنید"><span>تومان</span></div><div class="nxfw-limits">حداقل ${fa(min)} تومان <span>حداکثر ${fa(max)} تومان</span></div>${suggestions.length?`<div class="nxfw-suggestions"><b>مبلغ‌های پیشنهادی</b><div>${suggestions.map(a=>`<button type="button" data-nxfw-action="suggest" data-amount="${Number(a)}">${fa(a)}</button>`).join('')}</div></div>`:'<div class="nxfw-note">مبلغ‌های پیشنهادی در تنظیمات سرور تعریف نشده‌اند؛ مبلغ دلخواه را وارد کنید.</div>'}<div class="nxfw-amount-summary"><span>مبلغ قابل پرداخت</span><strong id="nxfw-amount-preview">—</strong><small>معادل ریالی: <b id="nxfw-rial-preview">—</b></small></div><button class="nxfw-primary" data-nxfw-action="continue-amount" ${m.enabled?'':'disabled'}>ادامه و نمایش اطلاعات کارت <span>←</span></button>${m.enabled?'':'<p class="nxfw-error-inline">اطلاعات کارت مقصد در تنظیمات سرور کامل نیست؛ این روش تا زمان تکمیل تنظیمات غیرفعال است.</p>'}</div><div class="nxfw-footnote">مبلغ در سرور دوباره اعتبارسنجی می‌شود. هیچ مبلغی از این صفحه مستقیماً به موجودی اضافه نخواهد شد.</div></section>`;const input=$('#nxfw-amount');const update=()=>{const a=parseAmount(input?.value);$('#nxfw-amount-preview').textContent=Number.isFinite(a)&&a>0?money(a):'—';$('#nxfw-rial-preview').textContent=Number.isFinite(a)&&a>0?`${fa(a*10)} ریال`:'—'};input?.addEventListener('input',update);update()}
@@ -16155,7 +16323,7 @@ async function submitReceipt(){const id=new URLSearchParams(location.search).get
 async function renderHistory(type='transactions'){state.historyType=type;const v=$('#view');loading(type==='requests'?'پیگیری درخواست‌ها':'تاریخچه تراکنش‌ها');const token=++state.renderToken;const query=state.historyQuery||'';const filter=state.historyFilter||'ALL';const page=state.historyPage||1;const d=await api(`/api/miniapp/wallet/history?type=${encodeURIComponent(type)}&page=${page}&limit=20&filter=${encodeURIComponent(filter)}&q=${encodeURIComponent(query)}`);if(token!==state.renderToken||!isWalletPath())return;state.historyData=d;const items=d.items||[];const isReq=type==='requests';const filters=isReq?[['ALL','همه'],['IN_PROGRESS','در جریان'],['PAID','موفق'],['REJECTED','ردشده'],['CLOSED','بسته‌شده']]:[['ALL','همه'],['DEPOSIT','واریز'],['PURCHASE','خرید'],['TRANSFER','انتقال'],['OUTGOING','خروجی']];v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header(isReq?'پیگیری درخواست‌ها':'تاریخچه تراکنش‌ها','سوابق از دیتابیس کیف پول دریافت می‌شوند')}<div class="nxfw-tabs"><button data-nxfw-action="history" data-type="transactions" class="${isReq?'':'active'}">تراکنش‌ها</button><button data-nxfw-action="history" data-type="requests" class="${isReq?'active':''}">درخواست‌های شارژ</button></div><div class="nxfw-search"><span>${svg('search')}</span><input id="nxfw-history-search" value="${esc(query)}" placeholder="جست‌وجو با کد، مبلغ یا شناسه"><button data-nxfw-action="search-history">جست‌وجو</button></div><div class="nxfw-filters">${filters.map(([k,l])=>`<button data-nxfw-action="filter" data-filter="${k}" class="${filter===k?'active':''}">${l}</button>`).join('')}</div><div class="nxfw-history-summary"><span>تعداد موارد</span><b>${fa(d.total||0)}</b>${isReq?'':`<span>مجموع شارژ موفق</span><b>${money(d.summary?.total_deposited_toman||0)}</b>`}</div>${items.length?`<div class="nxfw-list">${items.map(x=>{if(isReq){const [label,cls]=statusInfo(x.status);return `<button class="nxfw-row nxfw-row-button" data-nxfw-action="detail" data-id="${Number(x.id)}"><span class="nxfw-row-icon">${svg('clock')}</span><span class="nxfw-row-main"><b>${esc(x.public_code||`#${x.id}`)}</b><small>${money(x.amount_toman)} · ${esc(dateText(x.created_at))}</small></span><span class="nxfw-pill ${cls}">${label}</span></button>`}const amount=Number(x.amount)||0;return `<div class="nxfw-row"><span class="nxfw-row-icon">${svg('wallet')}</span><span class="nxfw-row-main"><b>${esc(x.reason||x.kind||'تراکنش')}</b><small>#${fa(x.id)} · ${esc(dateText(x.created_at))}</small></span><strong class="${amount>=0?'positive':'negative'}">${amount>=0?'+':'−'}${fa(Math.abs(amount))}</strong></div>`}).join('')}</div>`:'<div class="nxfw-empty">موردی با این فیلتر پیدا نشد.</div>'}<div class="nxfw-pagination"><button data-nxfw-action="history-page" data-page="${Math.max(1,page-1)}" ${page<=1?'disabled':''}>قبلی</button><span>صفحه ${fa(page)} از ${fa(d.pages||1)}</span><button data-nxfw-action="history-page" data-page="${Math.min(Number(d.pages||1),page+1)}" ${!d.has_more?'disabled':''}>بعدی</button></div></section>`}
 async function renderRoute(){const pathname=location.pathname;const page=pathname.split('/').filter(Boolean).pop()||'home';if(!['wallet','wallet-topup','wallet-transactions','wallet-requests'].includes(page))return;const token=++state.renderToken;if(state.expiryTimer){clearInterval(state.expiryTimer);state.expiryTimer=null}activeNav(page==='wallet'?'wallet':'');try{if(page==='wallet'){if(state.wallet){walletHome(state.wallet);getWallet(true).then(d=>{if(token===state.renderToken&&location.pathname.endsWith('/wallet'))walletHome(d)}).catch(()=>{});return}const v=$('#view');if(v)v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header('کیف پول','در حال آماده‌سازی امن کیف پول')}<div class="nxfw-loading-compact"><i></i><i></i></div></section>`;const d=await getWallet(false);if(token===state.renderToken&&isWalletPath())walletHome(d);return}if(page==='wallet-transactions'||page==='wallet-requests'){state.historyPage=1;state.historyQuery=new URLSearchParams(location.search).get('q')||'';state.historyFilter=new URLSearchParams(location.search).get('filter')||'ALL';await renderHistory(page==='wallet-requests'?'requests':'transactions');return}const params=new URLSearchParams(location.search);const id=params.get('topup_id');if(id){if(!/^[1-9][0-9]{0,17}$/.test(id))throw new Error('شناسه درخواست معتبر نیست.');await renderDetail(id);return}const step=params.get('step')||'methods';if(step==='amount')await renderAmount();else await renderMethods()}catch(e){if(token===state.renderToken&&isWalletPath())errPage('کیف پول',e)}}
 function goBack(){const page=location.pathname.split('/').pop();if(page==='wallet-topup'){go('wallet')}else if(page==='wallet-requests'||page==='wallet-transactions'){go('wallet')}else goHome()}
-async function action(el){const a=el.dataset.nxfwAction;try{if(a==='back'){goBack();return}if(a==='refresh'){renderRoute();return}if(a==='method'){if(el.dataset.method==='card_to_card'){state.requestKey='';go('wallet-topup',{step:'amount',method:'card_to_card'})}else toast('این روش در Backend فعلی فعال نیست.');return}if(a==='suggest'){const input=$('#nxfw-amount');if(input){input.value=String(el.dataset.amount||'');input.dispatchEvent(new Event('input',{bubbles:true}))}return}if(a==='continue-amount'){await createTopup();return}if(a==='copy'){copyValue(el.dataset.copy||'');return}if(a==='history'){state.historyPage=1;state.historyFilter='ALL';state.historyQuery='';go(el.dataset.type==='requests'?'wallet-requests':'wallet-transactions');return}if(a==='detail'){go('wallet-topup',{topup_id:el.dataset.id});return}if(a==='new-topup'){state.requestKey='';go('wallet-topup',{step:'amount',method:'card_to_card'});return}if(a==='clear-file'){state.selectedFile=null;state.selectedDataUrl='';const input=$('#nxfw-receipt-file');if(input)input.value='';const wrap=$('#nxfw-preview-wrap');if(wrap){wrap.hidden=true;wrap.innerHTML=''}const submit=$('[data-nxfw-action="submit-receipt"]');if(submit)submit.disabled=true;return}if(a==='submit-receipt'){await submitReceipt();return}if(a==='view-receipt'){await openReceipt(el.dataset.id);return}if(a==='close-receipt'){const box=$('#nxfw-receipt-lightbox');if(box)box.hidden=true;return}if(a==='notify-retry'){const id=el.dataset.id||new URLSearchParams(location.search).get('topup_id');const r=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}/notify-retry`,{method:'POST',body:{}});state.receiptNotifyQueued=true;toast(r.message||'اعلان برای مدیریت دوباره ارسال شد.');await renderDetail(id);return}if(a==='search-history'){state.historyQuery=$('#nxfw-history-search')?.value?.trim()||'';state.historyPage=1;await renderHistory(state.historyType);return}if(a==='filter'){state.historyFilter=el.dataset.filter||'ALL';state.historyPage=1;await renderHistory(state.historyType);return}if(a==='history-page'){state.historyPage=Number(el.dataset.page)||1;await renderHistory(state.historyType);return}}catch(e){toast(e?.message||'عملیات انجام نشد.')}}
+async function action(el){const a=el.dataset.nxfwAction;try{if(a==='back'){goBack();return}if(a==='refresh'){renderRoute();return}if(a==='select-method'){const id=el.dataset.method;const cap=state.wallet?.payment_methods?.[id];if(id!=='card_to_card'||!cap?.enabled){toast(cap?.reason||'این روش پرداخت در حال حاضر فعال نیست.');return}state.selectedMethod=id;walletHome(state.wallet);return}if(a==='continue-payment'){if(state.selectedMethod==='card_to_card'&&state.wallet?.payment_methods?.card_to_card?.enabled){state.requestKey='';go('wallet-topup',{step:'amount',method:'card_to_card'});return}toast('روش پرداخت انتخاب‌شده در حال حاضر قابل اجرا نیست.');return}if(a==='track-payments'){state.historyPage=1;state.historyFilter='ALL';state.historyQuery='';go('wallet-requests');return}if(a==='method'){if(el.dataset.method==='card_to_card'){state.requestKey='';go('wallet-topup',{step:'amount',method:'card_to_card'})}else toast('این روش در Backend فعلی فعال نیست.');return}if(a==='suggest'){const input=$('#nxfw-amount');if(input){input.value=String(el.dataset.amount||'');input.dispatchEvent(new Event('input',{bubbles:true}))}return}if(a==='continue-amount'){await createTopup();return}if(a==='copy'){copyValue(el.dataset.copy||'');return}if(a==='history'){state.historyPage=1;state.historyFilter='ALL';state.historyQuery='';go(el.dataset.type==='requests'?'wallet-requests':'wallet-transactions');return}if(a==='detail'){go('wallet-topup',{topup_id:el.dataset.id});return}if(a==='new-topup'){state.requestKey='';go('wallet-topup',{step:'amount',method:'card_to_card'});return}if(a==='clear-file'){state.selectedFile=null;state.selectedDataUrl='';const input=$('#nxfw-receipt-file');if(input)input.value='';const wrap=$('#nxfw-preview-wrap');if(wrap){wrap.hidden=true;wrap.innerHTML=''}const submit=$('[data-nxfw-action="submit-receipt"]');if(submit)submit.disabled=true;return}if(a==='submit-receipt'){await submitReceipt();return}if(a==='view-receipt'){await openReceipt(el.dataset.id);return}if(a==='close-receipt'){const box=$('#nxfw-receipt-lightbox');if(box)box.hidden=true;return}if(a==='notify-retry'){const id=el.dataset.id||new URLSearchParams(location.search).get('topup_id');const r=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}/notify-retry`,{method:'POST',body:{}});state.receiptNotifyQueued=true;toast(r.message||'اعلان برای مدیریت دوباره ارسال شد.');await renderDetail(id);return}if(a==='search-history'){state.historyQuery=$('#nxfw-history-search')?.value?.trim()||'';state.historyPage=1;await renderHistory(state.historyType);return}if(a==='filter'){state.historyFilter=el.dataset.filter||'ALL';state.historyPage=1;await renderHistory(state.historyType);return}if(a==='history-page'){state.historyPage=Number(el.dataset.page)||1;await renderHistory(state.historyType);return}}catch(e){toast(e?.message||'عملیات انجام نشد.')}}
 document.addEventListener('click',event=>{const nav=event.target.closest('[data-page="wallet"]');if(nav){event.preventDefault();event.stopImmediatePropagation();go('wallet');return}const el=event.target.closest('[data-nxfw-action]');if(el){event.preventDefault();event.stopImmediatePropagation();action(el)}},true);
 document.addEventListener('change',async event=>{if(event.target?.id!=='nxfw-receipt-file')return;const file=event.target.files?.[0];if(!file)return;try{const data=await fileToDataUrl(file);state.selectedFile=file;state.selectedDataUrl=data;const wrap=$('#nxfw-preview-wrap');if(wrap){wrap.hidden=false;wrap.innerHTML=`<img id="nxfw-preview" src="${data}" alt="پیش‌نمایش رسید"><button data-nxfw-action="clear-file">حذف تصویر</button>`}const submit=$('[data-nxfw-action="submit-receipt"]');if(submit)submit.disabled=false}catch(e){state.selectedFile=null;state.selectedDataUrl='';event.target.value='';toast(e.message)}},true);
 window.addEventListener('popstate',()=>{if(isWalletPath())setTimeout(renderRoute,0)},true);
@@ -16164,8 +16332,8 @@ window.addEventListener('seyed:tma-ready',warmWallet,{once:true});window.addEven
 if(isWalletPath())renderRoute();
 })();
 '''
-_MINIAPP_WALLET_EXTENSION_TAG = ('<style id="nxfai-wallet-r70-style">' + _MINIAPP_WALLET_EXTENSION_CSS + '</style>'
-    '<script id="nxfai-wallet-r70-extension">' + _MINIAPP_WALLET_EXTENSION_JS + '</script>')
+_MINIAPP_WALLET_EXTENSION_TAG = ('<style id="nxfai-wallet-r79-style">' + _MINIAPP_WALLET_EXTENSION_CSS + '</style>'
+    '<script id="nxfai-wallet-r79-extension">' + _MINIAPP_WALLET_EXTENSION_JS + '</script>')
 _MINIAPP_HTML = _MINIAPP_HTML.replace('</body>', _MINIAPP_WALLET_EXTENSION_TAG + '</body>', 1)
 
 _MINIAPP_HTML_BYTES = _MINIAPP_HTML.encode("utf-8")
@@ -18560,7 +18728,7 @@ def _miniapp_send_html(handler):
         ("Cache-Control", cache_policy),
         ("Vary", "Accept-Encoding"),
         ("ETag", etag),
-        ("X-SEYED-MiniApp-Build", "2026.12.10-nexfai-r78-wallet-engine"),
+        ("X-SEYED-MiniApp-Build", "2026.12.10-nexfai-r79-wallet-reference"),
         ("X-Content-Type-Options", "nosniff"),
         ("Referrer-Policy", "no-referrer"),
         ("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org https://t.me; base-uri 'none'; form-action 'self'"),
@@ -23619,7 +23787,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
                     "schema_ready": database_ready, "missing_tables": missing,
                     "assets_ready": assets_ready, "missing_assets": missing_assets,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
-                    "build": "2026.12.10-nexfai-r78-wallet-engine",
+                    "build": "2026.12.10-nexfai-r79-wallet-reference",
                 })
             except Exception:
                 logger.exception("Mini App readiness probe failed")
