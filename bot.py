@@ -1,6 +1,6 @@
 """NEXFAI 💎 | NEXFAI Telegram storefront — single-file application.
 
-Build: 2026.12.10-nexfai-r79-wallet-reference
+Build: 2026.12.11-nexfai-r85-referral-buyer-tier
 All application Python logic is embedded in this file. Runtime assets and the
 SQLite database remain external; secrets are read from environment variables.
 """
@@ -378,7 +378,7 @@ EDITABLE_TEXTS = {
     "orders_button": ("دکمه سفارش‌ها", "📚 سفارش‌های من"),
     "topup_button": ("دکمه شارژ کیف پول", "💳 شارژ کیف پول"),
     "profile_button": ("دکمه پروفایل", "👤 پروفایل من"),
-    "free_stars_button": ("دکمه زیرمجموعه‌گیری", "👥 زیرمجموعه‌گیری"),
+    "free_stars_button": ("دکمه دعوت", "👥 دعوت"),
     "faq_button": ("دکمه سوالات متداول", "❓ سوالات متداول"),
     "members_button": ("دکمه ممبر تلگرام", "👥 ممبر تلگرام"),
     "reactions_button": ("دکمه ری‌اکشن تلگرام", "💙 ری‌اکشن تلگرام"),
@@ -400,7 +400,7 @@ _PREMIUM_MAIN_MENU_ITEMS = [
     # Screenshot-approved RTL bot menu. Row 1 (green purchase) and row 2 (blue referrals)
     # are deliberately single-button full-width rows; the remaining rows mirror the supplied screenshot.
     {"id": "buy_service", "text": "🛍 خرید سرویس", "callback": "cat_stars", "enabled": True, "row": 1, "button_style": "success"},
-    {"id": "sp_referrals", "text": "👥 زیرمجموعه‌گیری", "callback": "sp_ref_home", "enabled": True, "row": 2, "button_style": "primary"},
+    {"id": "sp_referrals", "text": "👥 دعوت", "callback": "sp_ref_home", "enabled": True, "row": 2, "button_style": "primary"},
     {"id": "wallet", "text": "💰 کیف پول", "callback": "wallet", "enabled": True, "row": 3, "button_style": "danger"},
     {"id": "my_orders", "text": "📋 سفارش‌های من", "callback": "orders", "enabled": True, "row": 3, "button_style": "danger"},
     {"id": "account", "text": "👤 پروفایل من", "callback": "account", "enabled": True, "row": 4, "button_style": "primary"},
@@ -5703,7 +5703,7 @@ def _button_style_for(label, callback=None):
         "☎️ پشتیبانی": "danger",
         "🔴 ارتباط با هوش مصنوعی": "danger",
         "⭐️ اسـتـارز رایـگـان": None,
-        "💰 کسب درآمد": None,
+        "👥 دعوت": None,
         "▯ شـمـاره مـجـازی": "primary",
         "📱 شماره مجازی": "primary",
         "✓ درخـواسـت واسـطـه": "primary",
@@ -10706,7 +10706,7 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
             text_value, markup = _sp_referral_home(user_id, real_link)
         except Exception:
             logger.exception("Could not redirect the retired free-Stars entry to referrals")
-            text_value = "<b>👥 زیرمجموعه‌گیری</b>\n\nلینک دعوت از تلگرام دریافت نشد؛ دوباره تلاش کن."
+            text_value = "<b>👥 دعوت دوستان</b>\n\nلینک دعوت از تلگرام دریافت نشد؛ دوباره تلاش کن."
             markup = InlineKeyboardMarkup([[InlineKeyboardButton("🔄 تلاش دوباره", callback_data="sp_ref_home")], [InlineKeyboardButton("↩️ بازگشت", callback_data="home", style="danger")]])
         await _sp_edit_referral_page(query, user_id, data, text_value, reply_markup=markup)
         return
@@ -16015,7 +16015,7 @@ _MINIAPP_WALLET_NOTIFY_LOCK = threading.Lock()
 _MINIAPP_WALLET_NOTIFY_PENDING = set()  # top-up IDs with a background admin notification in flight
 _MINIAPP_AI_LOCKS = {}
 _MINIAPP_STARS_RECONCILIATION_LOCK = threading.Lock()
-_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r84.css?v=20261211-nexfai-r84-loyalty">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r84.js?v=20261211-nexfai-r84-loyalty" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(1);animation:none;will-change:auto}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n minTimeReady=true;\n finish();\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
+_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-brand-symbol.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r85.css?v=20261211-nexfai-r85-referrals">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r85.js?v=20261211-nexfai-r85-referrals" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(1);animation:none;will-change:auto}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n minTimeReady=true;\n finish();\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
 _MINIAPP_WALLET_EXTENSION_CSS = r'''.nxfw-root{--nxfw-purple:#7027ce;--nxfw-deep:#35105f;--nxfw-gold:#c6a15b;--nxfw-ink:#24212b;--nxfw-muted:#777080;color:var(--nxfw-ink);direction:rtl;text-align:right;padding:8px 0 24px;font-family:Tahoma,"Segoe UI",sans-serif;min-height:100%;}
 .nxfw-root *{box-sizing:border-box}.nxfw-root button,.nxfw-root input{font:inherit}.nxfw-head{display:flex;align-items:center;gap:12px;margin:4px 2px 18px;min-height:56px}.nxfw-head>div{flex:1;min-width:0}.nxfw-head h1{font-size:20px;line-height:1.55;margin:0;color:#39145e;font-weight:900}.nxfw-head small{display:block;color:#867b8d;font-size:11px;line-height:1.7;margin-top:1px}.nxfw-back{width:42px;height:42px;border-radius:15px;border:1px solid rgba(112,39,206,.16);background:linear-gradient(145deg,#fff,#f2e8ff);box-shadow:0 4px 12px rgba(67,22,105,.08);color:#54208c;font-size:27px;line-height:1;cursor:pointer}.nxfw-head-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#8b38df,#421078);border:1px solid #e6c878;color:#f9e6aa;font-weight:900;display:grid;place-items:center;box-shadow:0 4px 14px #6824a52c}.nxfw-balance{position:relative;overflow:hidden;padding:20px;border-radius:24px;color:#fff;background:radial-gradient(circle at 85% 13%,rgba(229,183,255,.32),transparent 30%),linear-gradient(125deg,#2c064c 0%,#4f0e83 52%,#7924c9 100%);border:1.5px solid rgba(225,190,115,.92);box-shadow:0 14px 28px rgba(76,28,119,.18),inset 0 1px 0 rgba(255,255,255,.35);isolation:isolate}.nxfw-balance:before{content:"";position:absolute;inset:7px;border-radius:18px;border:1px solid rgba(240,213,154,.25);pointer-events:none}.nxfw-orbit{position:absolute;width:190px;height:190px;border:1px solid rgba(255,221,151,.17);border-radius:50%;left:-55px;bottom:-135px;box-shadow:0 0 0 14px rgba(255,255,255,.025),0 0 0 29px rgba(255,255,255,.02);z-index:-1}.nxfw-balance-top,.nxfw-balance-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}.nxfw-balance-top{font-size:12px;color:#f7eaff}.nxfw-balance-top span{display:flex;align-items:center;gap:7px}.nxfw-balance-top svg,.nxfw-balance-bottom svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}.nxfw-balance-top em{font-style:normal;font-size:10px;color:#f7dfad;border:1px solid #d5b66e70;padding:5px 8px;border-radius:30px;background:#ffffff0b}.nxfw-balance>strong{display:block;font-size:clamp(29px,8vw,39px);letter-spacing:.2px;margin:20px 0 14px;font-weight:900;direction:rtl}.nxfw-balance>strong small{font-size:13px;font-weight:700;color:#ead6ff}.nxfw-balance-bottom{font-size:10px;color:#e5d3f4}.nxfw-balance-bottom button{display:flex;align-items:center;gap:5px;border:1px solid #ffffff3b;background:#ffffff12;color:white;border-radius:10px;padding:7px 10px;font-size:10px}.nxfw-section-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:23px 2px 12px}.nxfw-section-head h2{margin:0;color:#3e155f;font-size:16px;font-weight:900}.nxfw-section-head p{margin:4px 0 0;color:#887d90;font-size:10px;line-height:1.7}.nxfw-section-mark{color:#d2b778;font-size:15px;font-weight:900;letter-spacing:1px}.nxfw-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.nxfw-method{position:relative;min-width:0;min-height:112px;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;gap:5px 10px;align-items:center;text-align:right;padding:13px 11px;border-radius:17px;border:1px solid rgba(198,161,91,.38);background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(249,242,255,.94));box-shadow:0 5px 14px rgba(59,24,85,.07);color:var(--nxfw-ink);cursor:pointer;transition:transform .15s,box-shadow .15s}.nxfw-method:not(:disabled):active{transform:scale(.985)}.nxfw-method:disabled{cursor:not-allowed;opacity:.72;background:linear-gradient(145deg,#fff,#f7f4f8);border-color:#e8e0ec;box-shadow:none}.nxfw-method-icon{grid-row:1/3;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#6422a7;background:linear-gradient(145deg,#f6eaff,#e4ccff);border:1px solid #d9b8ff}.nxfw-method-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nxfw-method-copy{display:grid;gap:5px;min-width:0}.nxfw-method-copy b{font-size:12px;font-weight:900;color:#42106b}.nxfw-method-copy small{font-size:9px;color:#80758a;line-height:1.7}.nxfw-method-state{font-size:9px;color:#32846c;justify-self:start;grid-column:2}.nxfw-method.is-disabled .nxfw-method-state{color:#9a8d9f}.nxfw-chevron{position:absolute;left:10px;top:10px;color:#b9a2c9;font-size:21px;line-height:1}.nxfw-trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0;padding:13px 7px;border-radius:17px;background:linear-gradient(120deg,#f8ebff,#eee0fa);border:1px solid #dec4f1}.nxfw-trust>div{display:grid;justify-items:center;gap:5px;text-align:center;padding:0 4px}.nxfw-trust>div+div{border-right:1px solid #cdb3df}.nxfw-trust svg{width:20px;height:20px;stroke:#7027ce;fill:none;stroke-width:1.8}.nxfw-trust b{font-size:10px;color:#471875}.nxfw-trust small{font-size:8px;color:#82748f;line-height:1.6}.nxfw-list-head{align-items:center}.nxfw-list-head button{border:0;background:transparent;color:#6b25ad;font-size:10px;font-weight:800;cursor:pointer}.nxfw-list{border:1px solid #eee5f2;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(57,24,78,.04)}.nxfw-row{display:flex;align-items:center;gap:10px;padding:12px 11px;min-width:0}.nxfw-row+.nxfw-row{border-top:1px solid #f0eaf2}.nxfw-row-icon{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:#f1e7fc;color:#6c25ab}.nxfw-row-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nxfw-row-main{flex:1;min-width:0;display:grid;gap:4px}.nxfw-row-main b{font-size:11px;color:#382344;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nxfw-row-main small{font-size:9px;color:#918795;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nxfw-row>strong{font-size:11px;white-space:nowrap}.nxfw-row .positive{color:#27866d}.nxfw-row .negative{color:#c14e58}.nxfw-row-button{width:100%;border:0;background:#fff;text-align:right;cursor:pointer}.nxfw-pill{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:30px;padding:5px 8px;font-size:9px;font-weight:800}.nxfw-pill.success{background:#e8f7ef;color:#287a5c}.nxfw-pill.waiting{background:#fff4db;color:#936315}.nxfw-pill.warning{background:#fff0d6;color:#a45d14}.nxfw-pill.danger{background:#ffeaec;color:#b33d4b}.nxfw-pill.muted{background:#f0edf1;color:#756c79}.nxfw-empty,.nxfw-note,.nxfw-muted{color:#897f8d;background:#faf7fb;border:1px dashed #e2d6e8;border-radius:13px;padding:14px;text-align:center;font-size:10px;line-height:1.9}.nxfw-footnote{font-size:9px;line-height:1.9;color:#85788b;padding:12px 4px 0;text-align:center}.nxfw-stepper{display:flex;align-items:center;justify-content:center;gap:7px;margin:2px 0 16px;color:#a79dab;font-size:9px}.nxfw-stepper i{width:20px;height:1px;background:#d8c8e1}.nxfw-stepper .done,.nxfw-stepper .current{color:#6721a9;font-weight:900}.nxfw-panel{padding:16px;margin:12px 0;border-radius:18px;background:linear-gradient(145deg,#fff,#fcf8ff);border:1px solid rgba(198,161,91,.28);box-shadow:0 6px 16px rgba(56,24,78,.055)}.nxfw-panel>h2{font-size:13px;margin:0 0 13px;color:#45136e}.nxfw-label{display:block;font-size:11px;font-weight:800;margin-bottom:8px;color:#4b2862}.nxfw-amount-input{display:flex;align-items:center;border:1.5px solid #d5b9e8;border-radius:14px;background:#fff;overflow:hidden}.nxfw-amount-input:focus-within{border-color:#8c42c7;box-shadow:0 0 0 3px #8c42c71b}.nxfw-amount-input input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:14px 12px;color:#34134f;font-size:18px;font-weight:900;direction:ltr;text-align:right}.nxfw-amount-input span{padding:0 12px;color:#806a8c;font-size:10px;border-right:1px solid #efe4f3}.nxfw-limits{display:flex;justify-content:space-between;gap:10px;margin:8px 1px 0;font-size:9px;color:#83778b}.nxfw-suggestions{margin:17px 0 5px}.nxfw-suggestions>b{display:block;font-size:10px;color:#51356b;margin-bottom:8px}.nxfw-suggestions>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.nxfw-suggestions button{border:1px solid #ddc9ec;border-radius:11px;background:#f8f0ff;color:#60229a;padding:10px;font-size:11px;font-weight:800}.nxfw-note{margin-top:13px}.nxfw-amount-summary{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;margin:17px 0;padding:13px;border-radius:13px;background:#f6edff;border:1px solid #e4d1f1;color:#5a3b70;font-size:10px}.nxfw-amount-summary strong{font-size:14px;color:#41146b}.nxfw-amount-summary small{grid-column:1/3;color:#85758f;font-size:9px}.nxfw-primary{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;padding:12px;border:1px solid #e3c47c;border-radius:15px;color:#fff;font-size:12px;font-weight:900;background:linear-gradient(110deg,#3b0b64,#6415a5 60%,#7f29ce);box-shadow:0 7px 14px rgba(74,22,119,.16),inset 0 1px 0 #ffffff46;cursor:pointer}.nxfw-primary:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}.nxfw-primary span{font-size:18px;color:#f7df9d}.nxfw-error-inline{font-size:10px;color:#b34a54;line-height:1.8}.nxfw-status-card{display:grid;justify-items:center;gap:10px;text-align:center;padding:20px;border-radius:20px;color:#fff;background:radial-gradient(circle at 80% 10%,#a65adb77,transparent 35%),linear-gradient(120deg,#310653,#6920a9);border:1px solid #d5b36c;box-shadow:0 10px 24px #42136b24}.nxfw-status-card strong{font-size:26px}.nxfw-status-card small{font-size:10px;color:#ead7f3}.nxfw-data-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #f0e9f2}.nxfw-data-row>div{display:grid;gap:6px;min-width:0}.nxfw-data-row small,.nxfw-copy-amount small{font-size:9px;color:#887e8e}.nxfw-data-row b{font-size:13px;color:#33154b;word-break:break-word}.nxfw-data-row button,.nxfw-conversion button,.nxfw-copy-amount button{flex:0 0 auto;width:34px;height:34px;border:1px solid #ddc6ef;border-radius:11px;background:#f4eaff;color:#6521a5;display:grid;place-items:center}.nxfw-data-row button svg,.nxfw-copy-amount button svg,.nxfw-conversion button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}.nxfw-secure-tag{display:flex;align-items:center;gap:4px;color:#38806b;font-size:9px}.nxfw-secure-tag svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}.nxfw-copy-amount{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0 8px}.nxfw-copy-amount>div{display:grid;gap:6px}.nxfw-copy-amount b{font-size:24px;color:#4a1774}.nxfw-conversion{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:12px;background:#f8f0ff;color:#5b3e6e;font-size:10px}.nxfw-conversion b{color:#4a1674;font-size:13px}.nxfw-timer{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;padding:12px;border-radius:30px;background:#f2e6ff;border:1px solid #d9bbed;color:#531a86;font-size:11px}.nxfw-timer svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}.nxfw-timer.expired{background:#fff0e9;color:#a44d35;border-color:#efc5b7}.nxfw-warning{display:flex;align-items:flex-start;gap:11px;padding:13px;border-radius:14px;background:#fff4d9;border:1px solid #ebcf8b;color:#77541e;font-size:10px;line-height:1.9;margin:12px 0}.nxfw-warning b{white-space:nowrap;color:#80540e}.nxfw-upload{display:grid;justify-items:center;gap:8px;border:1.5px dashed #bd8cdc;border-radius:15px;padding:20px 12px;background:#fbf6ff;color:#65229e;cursor:pointer;text-align:center}.nxfw-upload svg{width:34px;height:34px;stroke:currentColor;fill:none;stroke-width:1.7}.nxfw-upload b{font-size:12px}.nxfw-upload small{font-size:9px;color:#897a91}.nxfw-preview-wrap{position:relative;display:grid;gap:8px;margin:12px 0}.nxfw-preview-wrap[hidden]{display:none}.nxfw-preview-wrap img{width:100%;max-height:230px;object-fit:contain;border-radius:12px;background:#f5f0f7;border:1px solid #e3d6e9}.nxfw-preview-wrap button{justify-self:start;border:0;background:#fff0f0;color:#ac3945;border-radius:9px;padding:7px 10px;font-size:10px}.nxfw-panel>.nxfw-primary{margin-top:12px}.nxfw-panel>.nxfw-muted{margin-top:10px;background:transparent;border:0;padding:4px}.nxfw-timeline{display:grid;gap:12px}.nxfw-timeline>div{position:relative;display:grid;grid-template-columns:12px 1fr;gap:4px 8px;align-items:center}.nxfw-timeline>div i{grid-row:1/3;width:9px;height:9px;border-radius:50%;background:#c9b9d1}.nxfw-timeline>div i.success{background:#3a9a75}.nxfw-timeline>div i.waiting{background:#d6a649}.nxfw-timeline>div i.danger{background:#c85661}.nxfw-timeline b{font-size:10px;color:#4b315e}.nxfw-timeline small{font-size:9px;color:#968a9a;line-height:1.7}.nxfw-bottom-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.nxfw-secondary{border:1px solid #ddc9e8;border-radius:14px;background:#f7effc;color:#5c278c;font-size:11px;font-weight:800}.nxfw-bottom-actions .nxfw-primary{min-height:43px}.nxfw-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#f2e8f9;border-radius:13px;margin:4px 0 12px}.nxfw-tabs button{border:0;border-radius:10px;padding:10px;background:transparent;color:#806d89;font-size:10px;font-weight:800}.nxfw-tabs button.active{background:#fff;color:#5c1e93;box-shadow:0 2px 7px #42106415}.nxfw-search{display:flex;align-items:center;gap:7px;padding:6px;border:1px solid #e2d5e8;border-radius:12px;background:#fff}.nxfw-search span svg{width:19px;height:19px;stroke:#887693;fill:none;stroke-width:1.8}.nxfw-search input{flex:1;min-width:0;border:0;outline:0;font-size:10px;color:#3d2c49;padding:7px;background:transparent}.nxfw-search button{border:0;border-radius:9px;background:#6c24aa;color:#fff;padding:8px 11px;font-size:10px}.nxfw-filters{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}.nxfw-filters button{flex:0 0 auto;border:1px solid #e3d8e8;background:#fff;border-radius:30px;padding:7px 11px;color:#796b80;font-size:9px}.nxfw-filters button.active{background:#6a22a7;border-color:#6a22a7;color:#fff}.nxfw-history-summary{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0;padding:10px;border-radius:12px;background:#f7f0fc;color:#84778d;font-size:9px}.nxfw-history-summary b{color:#4b196f;font-size:10px;margin-left:10px}.nxfw-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;color:#83778b;font-size:10px}.nxfw-pagination button{border:1px solid #e1d3e9;background:#fff;border-radius:10px;padding:8px 14px;color:#5f238f;font-size:10px}.nxfw-pagination button:disabled{opacity:.4}.nxfw-loading{display:grid;justify-items:center;gap:12px;padding:45px 10px;color:#897a92;font-size:11px}.nxfw-loading i{width:26px;height:26px;border:3px solid #e5d5ef;border-top-color:#7027ce;border-radius:50%;animation:nxfwspin .8s linear infinite}@keyframes nxfwspin{to{transform:rotate(360deg)}}.nxfw-error{margin:20px 0;padding:15px;border:1px solid #f0c7ca;border-radius:14px;background:#fff1f2;color:#a23643;font-size:11px;line-height:1.9}.nxfw-error button{display:block;margin-top:12px;border:0;border-radius:10px;padding:9px 14px;background:#6d24a9;color:#fff;font-size:10px}
 @media(max-width:360px){.nxfw-method{grid-template-columns:34px minmax(0,1fr);gap:5px 7px;padding:10px 8px;min-height:105px}.nxfw-method-icon{width:33px;height:33px}.nxfw-method-copy b{font-size:11px}.nxfw-method-copy small{font-size:8px}.nxfw-head h1{font-size:18px}.nxfw-balance{padding:16px}.nxfw-balance>strong{font-size:28px}.nxfw-trust b{font-size:9px}}
@@ -21914,27 +21914,29 @@ def _miniapp_http_get(handler, route):
                 coupon_requests = con.execute("SELECT id,points,status,created_at,coupon_code,discount_pct,admin_note FROM loyalty_redemptions WHERE user_id=? AND idempotency_key<>'' AND point_source='REFERRAL_KYC' ORDER BY id DESC LIMIT 20", (uid,)).fetchall()
                 coupons = con.execute("SELECT code,discount_amount,discount_type,expires_at,min_order_amount,max_discount_amount,active,total_uses,created_at FROM discount_codes WHERE created_by=? AND UPPER(code) LIKE 'SP-%' ORDER BY created_at DESC LIMIT 30", (uid,)).fetchall()
             earnings = _earnings_summary(uid)
-            tier = _referral_tier_for_volume(total_volume)
+            dashboard = _referral_dashboard_snapshot(uid)
             username = str(_MINIAPP_BOT_USERNAME or "").strip().lstrip("@")
-            link = f"https://t.me/{username}?start=ref{uid}" if username else ""
+            link = dashboard["link"]
             coupon_pct = _earnings_setting_int("referral_coupon_discount_pct", 10, 0, 100)
             referral_rows = []
             for row in referrals:
                 item = dict(row)
                 item["display_name"] = " ".join(str(item.get(k) or "").strip() for k in ("first_name", "last_name") if str(item.get(k) or "").strip()) or "نام ثبت نشده"
                 referral_rows.append(item)
-            return _miniapp_send_json(handler, 200, {"ok": True, "summary": points, "earnings": earnings,
-                "link": link, "username": username, "kyc_status": str(owner["kyc_status"] or "UNVERIFIED") if owner else "UNVERIFIED",
+            return _miniapp_send_json(handler, 200, {"ok": True, "dashboard": dashboard,
+                "summary": points, "earnings": earnings, "link": link, "username": username,
+                "kyc_status": str(owner["kyc_status"] or "UNVERIFIED") if owner else "UNVERIFIED",
                 "verified_count": verified_count, "unverified_count": unverified_count,
-                "total_volume_toman": total_volume, "level": tier["level"], "commission_rate_pct": tier["rate_pct"],
-                "referrals": referral_rows,
+                "total_volume_toman": total_volume, "referrals": referral_rows,
+                "commission_rates": dashboard["commission_rates"],
+                "commission_history": dashboard["commission_history"],
+                "referral_bonus": dashboard["bonus"],
                 "coupon_discount_pct": coupon_pct, "coupon_requests": [dict(r) for r in coupon_requests],
                 "coupon_codes": [dict(r) for r in coupons]})
         if route == "/api/miniapp/earnings":
-            summary = _earnings_summary(uid)
-            username = _MINIAPP_BOT_USERNAME
-            link = f"https://t.me/{username}?start=ref{uid}" if username else ""
-            return _miniapp_send_json(handler, 200, {"ok": True, "summary": summary, "link": link})
+            dashboard = _referral_dashboard_snapshot(uid)
+            return _miniapp_send_json(handler, 200, {"ok": True, "dashboard": dashboard,
+                "summary": dashboard["summary"], "link": dashboard["link"]})
         if route == "/api/miniapp/rewards/stars-redemptions":
             with db() as con:
                 balance = _reward_stars_balance(con, uid)
@@ -22782,6 +22784,15 @@ def _miniapp_http_post(handler, route, method):
                             (now_text, uid, note, target_id))
                         revoked = cur.rowcount == 1
                 log_admin_action(con, uid, "referral_kyc_review", target_id, f"status={new_status}; previous={old_status}; point_awarded={int(awarded)}; point_restored={int(restored)}; point_revoked={int(revoked)}; note={note}")
+            bonus_result = None
+            if action == "verify" and old_status != "VERIFIED":
+                bonus_result = _referral_bonus_issue_for_user(target_id, "kyc_verified")
+                if bonus_result:
+                    _earnings_notify_telegram(referrer_uid, "🎁 پاداش ۵۰ امتیازی دعوت پس از تأیید احراز هویت ثبت شد.")
+            elif action == "revoke":
+                bonus_result = _referral_bonus_revoke_for_user(target_id, uid, note)
+                if bonus_result:
+                    _earnings_notify_telegram(referrer_uid, "⚠️ پاداش ۵۰ امتیازی این دعوت به دلیل لغو احراز هویت غیرفعال شد.")
             if awarded:
                 _earnings_notify_telegram(referrer_uid, "✅ احراز هویت زیرمجموعه شما تأیید شد\nیک امتیاز رفرال به حساب شما اضافه شد.")
             elif restored:
@@ -22789,8 +22800,9 @@ def _miniapp_http_post(handler, route, method):
             elif revoked:
                 _earnings_notify_telegram(referrer_uid, "⚠️ تأیید احراز هویت یکی از زیرمجموعه‌های شما لغو شد؛ امتیاز فعال مربوط از موجودی محاسباتی حذف شد. سوابق امتیازهای مصرف‌شده برای حسابرسی حفظ شده‌اند.")
             return _miniapp_send_json(handler, 200, {"ok": True, "user_id": target_id, "kyc_status": new_status,
-                "point_awarded": awarded, "point_restored": restored, "point_revoked": revoked, "referrer_id": referrer_uid or None,
-                "message": "وضعیت احراز هویت ذخیره شد؛ امتیاز فقط یک‌بار ثبت می‌شود، لغو آن سابقه‌دار است و تأیید دوباره همان امتیاز را بازفعال می‌کند."})
+                "point_awarded": awarded, "point_restored": restored, "point_revoked": revoked,
+                "referral_bonus_50": bonus_result, "referrer_id": referrer_uid or None,
+                "message": "وضعیت احراز هویت ذخیره شد؛ پاداش ۵۰ امتیازی فقط بر اساس شرط فعال‌شده و یک‌بار برای هر دعوت مدیریت می‌شود."})
         if route.startswith("/api/miniapp/missions/") and route.endswith("/claim") and method == "POST":
             if not _miniapp_rate_limit(uid, "reward_mission_claim"):
                 raise OverflowError("تعداد درخواست مأموریت‌ها زیاد است؛ کمی بعد تلاش کن.")
@@ -23100,7 +23112,7 @@ def _miniapp_http_post(handler, route, method):
         if route == "/api/miniapp/admin/earnings/settings" and method == "PATCH":
             _miniapp_require_admin(uid, "dashboard")
             if "commission_rate_pct" in body:
-                raise ValueError("نرخ‌های پورسانت طبق سه سطح ثابت ۵٪، ۶٪ و ۸٪ محاسبه می‌شوند و از این مسیر قابل تغییر نیستند.")
+                raise ValueError("نرخ پورسانت بر اساس سطح مشتری دعوت‌شده و طبق جدول ثابت برنز ۵٪، نقره‌ای ۶٪، طلایی ۷٪، پلاتینیوم ۸٪ و الماس ۹٪ محاسبه می‌شود؛ سطح دعوت‌کننده اثری ندارد.")
             allowed = {
                 "referral_coupon_discount_pct": ("referral_coupon_discount_pct", 0, 100),
             }
@@ -23116,6 +23128,11 @@ def _miniapp_http_post(handler, route, method):
                     if key not in {"referral_commission_rate_pct", "earnings_withdrawal_fee_percent"} and number != number.to_integral_value():
                         raise ValueError("مبالغ برداشت باید عدد صحیح تومان باشند.")
                     values[key] = (str(number.normalize()) if key in {"referral_commission_rate_pct", "earnings_withdrawal_fee_percent"} else str(int(number)))
+            if "referral_bonus_qualification" in body:
+                event = str(body.get("referral_bonus_qualification") or "").strip().lower()
+                if event not in {"disabled", "signup", "kyc_verified", "first_order_delivered"}:
+                    raise ValueError("شرط پاداش دعوت باید یکی از ثبت‌نام، احراز هویت، اولین سفارش تحویل‌شده یا غیرفعال باشد.")
+                values["referral_bonus_qualification"] = event
             if "allow_withdraw" in body:
                 raw_withdraw = body.get("allow_withdraw")
                 wants_cash = raw_withdraw is True or str(raw_withdraw).strip().lower() in {"1", "true", "yes", "on"}
@@ -27692,6 +27709,7 @@ def _ensure_rewards_security_schema():
             ("reward_direct_cost_snapshot", "INTEGER NOT NULL DEFAULT 0"),
             ("reward_net_profit_snapshot_toman", "INTEGER"),
             ("reward_referrer_snapshot_id", "INTEGER"),
+            ("reward_customer_tier_snapshot", "TEXT NOT NULL DEFAULT ''"),
             ("reward_rate_snapshot_pct", "REAL NOT NULL DEFAULT 0"),
             ("reward_eligible_snapshot", "INTEGER NOT NULL DEFAULT 0"),
             ("reward_cost_entered_by", "INTEGER"),
@@ -27699,7 +27717,8 @@ def _ensure_rewards_security_schema():
             add_column("orders", name, ddl)
 
         defaults = {
-            # The base rate is level 1; levels 2 and 3 are calculated from lifetime referred volume.
+            # Retained only for legacy configuration compatibility; the active rate is
+            # derived from the invited buyer's own lifetime VIP tier at order creation.
             "referral_commission_rate_pct": "5",
             "earnings_min_withdrawal_toman": "200000",
             "earnings_max_withdrawal_toman": str(MAX_WALLET_AMOUNT_TOMAN),
@@ -27721,6 +27740,25 @@ def _ensure_rewards_security_schema():
         con.execute("UPDATE app_settings SET value='0' WHERE key='earnings_allow_wallet_transfer'")
         con.execute("UPDATE app_settings SET value='5' WHERE key='referral_commission_rate_pct'")
         con.execute("INSERT OR IGNORE INTO app_settings(key,value) VALUES('referral_commission_enabled_at',?)", (iran_timestamp_now(),))
+        con.execute("INSERT OR IGNORE INTO app_settings(key,value) VALUES('referral_bonus_points','50')")
+        con.execute("INSERT OR IGNORE INTO app_settings(key,value) VALUES('referral_bonus_qualification','disabled')")
+        con.execute("""CREATE TABLE IF NOT EXISTS referral_bonus_points_ledger (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            referrer_id INTEGER NOT NULL,
+            referred_user_id INTEGER NOT NULL UNIQUE,
+            points INTEGER NOT NULL CHECK(points=50),
+            qualification_event TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'ACTIVE',
+            reason TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            revoked_at TEXT NOT NULL DEFAULT '',
+            revoked_by INTEGER,
+            admin_note TEXT NOT NULL DEFAULT ''
+        )""")
+        add_column("referral_bonus_points_ledger", "revoked_at", "TEXT NOT NULL DEFAULT ''")
+        add_column("referral_bonus_points_ledger", "revoked_by", "INTEGER")
+        add_column("referral_bonus_points_ledger", "admin_note", "TEXT NOT NULL DEFAULT ''")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_referral_bonus_owner ON referral_bonus_points_ledger(referrer_id,status,id DESC)")
 
         con.execute("""CREATE TABLE IF NOT EXISTS referral_commissions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27741,10 +27779,11 @@ def _ensure_rewards_security_schema():
             admin_note TEXT NOT NULL DEFAULT ''
         )""")
         add_column("referral_commissions", "profit_source", "TEXT NOT NULL DEFAULT 'COST_BREAKDOWN'")
+        add_column("referral_commissions", "customer_level_snapshot", "TEXT NOT NULL DEFAULT ''")
         con.execute("CREATE INDEX IF NOT EXISTS idx_referral_commissions_owner ON referral_commissions(referrer_id,status,id DESC)")
         con.execute("CREATE INDEX IF NOT EXISTS idx_referral_commissions_status ON referral_commissions(status,id DESC)")
-        # New orders do not receive referral-commission snapshots. Historical
-        # snapshot columns remain for backward-compatible audit reads only.
+        # New orders snapshot the inviter and buyer VIP tier in the trigger above;
+        # order completion uses those values as the immutable commission basis.
         con.execute("""CREATE TABLE IF NOT EXISTS earnings_operations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             reference TEXT NOT NULL UNIQUE,
@@ -27879,9 +27918,13 @@ def _ensure_rewards_security_schema():
         con.execute("CREATE INDEX IF NOT EXISTS idx_star_redemption_status ON star_redemption_requests(status,id DESC)")
         con.execute("CREATE INDEX IF NOT EXISTS idx_star_redemption_user ON star_redemption_requests(user_id,id DESC)")
 
+        # Referral commissions read the same central VIP ledger used by the customer club.
+        # Ensure it exists before the order trigger snapshots the invited buyer's tier.
+        _customer_loyalty_ensure_schema(con)
+
         # Keep the old commission triggers removed; the Python completion hook is the
-        # single idempotent commission writer. Snapshot the real referrer and product
-        # costs when each new order is created, so later catalog edits cannot reprice it.
+        # single idempotent commission writer. Snapshot referrer, buyer VIP tier and
+        # product costs when each new order is created, so later changes cannot reprice it.
         con.execute("DROP TRIGGER IF EXISTS trg_rewards_order_insert")
         con.execute("DROP TRIGGER IF EXISTS trg_rewards_order_complete")
         con.execute("DROP TRIGGER IF EXISTS trg_orders_referral_snapshot")
@@ -27889,6 +27932,18 @@ def _ensure_rewards_security_schema():
             BEGIN
                 UPDATE orders SET
                     reward_referrer_snapshot_id=(SELECT referred_by FROM users WHERE user_id=NEW.user_id),
+                    reward_customer_tier_snapshot=(SELECT CASE
+                        WHEN COALESCE((SELECT SUM(points) FROM customer_purchase_points_ledger WHERE user_id=NEW.user_id AND status IN ('ACTIVE','EXPIRED')),0)>=10000 THEN 'diamond'
+                        WHEN COALESCE((SELECT SUM(points) FROM customer_purchase_points_ledger WHERE user_id=NEW.user_id AND status IN ('ACTIVE','EXPIRED')),0)>=5000 THEN 'platinum'
+                        WHEN COALESCE((SELECT SUM(points) FROM customer_purchase_points_ledger WHERE user_id=NEW.user_id AND status IN ('ACTIVE','EXPIRED')),0)>=3000 THEN 'gold'
+                        WHEN COALESCE((SELECT SUM(points) FROM customer_purchase_points_ledger WHERE user_id=NEW.user_id AND status IN ('ACTIVE','EXPIRED')),0)>=1000 THEN 'silver'
+                        ELSE 'regular' END),
+                    reward_rate_snapshot_pct=(SELECT CASE
+                        WHEN COALESCE((SELECT SUM(points) FROM customer_purchase_points_ledger WHERE user_id=NEW.user_id AND status IN ('ACTIVE','EXPIRED')),0)>=10000 THEN 9
+                        WHEN COALESCE((SELECT SUM(points) FROM customer_purchase_points_ledger WHERE user_id=NEW.user_id AND status IN ('ACTIVE','EXPIRED')),0)>=5000 THEN 8
+                        WHEN COALESCE((SELECT SUM(points) FROM customer_purchase_points_ledger WHERE user_id=NEW.user_id AND status IN ('ACTIVE','EXPIRED')),0)>=3000 THEN 7
+                        WHEN COALESCE((SELECT SUM(points) FROM customer_purchase_points_ledger WHERE user_id=NEW.user_id AND status IN ('ACTIVE','EXPIRED')),0)>=1000 THEN 6
+                        ELSE 5 END),
                     reward_supplier_cost_snapshot=(SELECT purchase_cost_toman FROM products WHERE id=NEW.product_id),
                     reward_supplier_fee_snapshot=COALESCE((SELECT supplier_fee_toman FROM products WHERE id=NEW.product_id),0),
                     reward_direct_cost_snapshot=COALESCE((SELECT direct_cost_toman FROM products WHERE id=NEW.product_id),0),
@@ -27986,17 +28041,40 @@ def _earnings_available_balance(con, user_id):
 
 
 
+_REFERRAL_CUSTOMER_TIER_RATES = {
+    "regular": {"key": "regular", "label": "برنز", "rate_pct": 5.0, "min_points": 0},
+    "silver": {"key": "silver", "label": "نقره‌ای", "rate_pct": 6.0, "min_points": 1000},
+    "gold": {"key": "gold", "label": "طلایی", "rate_pct": 7.0, "min_points": 3000},
+    "platinum": {"key": "platinum", "label": "پلاتینیوم", "rate_pct": 8.0, "min_points": 5000},
+    "diamond": {"key": "diamond", "label": "الماس", "rate_pct": 9.0, "min_points": 10000},
+}
+
+
+def _referral_customer_tier_from_points(points):
+    """Resolve the invited buyer's central lifetime VIP tier and its referral rate."""
+    lifetime_points = max(0, int(points or 0))
+    selected = _REFERRAL_CUSTOMER_TIER_RATES["regular"]
+    for key in ("silver", "gold", "platinum", "diamond"):
+        candidate = _REFERRAL_CUSTOMER_TIER_RATES[key]
+        if lifetime_points >= int(candidate["min_points"]):
+            selected = candidate
+    return {**selected, "lifetime_points": lifetime_points}
+
+
+def _referral_customer_tier_rate(tier_key):
+    key = str(tier_key or "regular").strip().lower()
+    return dict(_REFERRAL_CUSTOMER_TIER_RATES.get(key, _REFERRAL_CUSTOMER_TIER_RATES["regular"]))
+
+
 def _referral_tier_for_volume(volume_toman):
-    """Return the current direct-referral tier; exact boundaries stay in the lower tier."""
+    """Legacy analytics helper only; referral commission calculation must not use it."""
     volume = max(0, int(volume_toman or 0))
-    if volume > 5_000_000:
-        return {"level": 3, "rate_pct": 8.0, "min_volume_toman": 5_000_001, "max_volume_toman": None}
-    if volume > 1_000_000:
-        return {"level": 2, "rate_pct": 6.0, "min_volume_toman": 1_000_001, "max_volume_toman": 5_000_000}
-    return {"level": 1, "rate_pct": 5.0, "min_volume_toman": 0, "max_volume_toman": 1_000_000}
+    return {"level": 0, "rate_pct": 0.0, "min_volume_toman": 0, "max_volume_toman": None,
+            "label": "سطح پورسانت بر اساس حجم خرید تعیین نمی‌شود"}
 
 
 def _earnings_summary(user_id):
+    """Return referral earnings totals; the inviter's own tier never sets commission rates."""
     uid = int(user_id)
     delivered = "UPPER(TRIM(COALESCE(o.status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')"
     currency = "LOWER(COALESCE(o.currency,'تومان')) IN ('تومان','toman','irt')"
@@ -28010,18 +28088,20 @@ def _earnings_summary(user_id):
             (uid,),
         ).fetchone()[0] or 0)
         available = _earnings_available_balance(con, uid)
-        invited = int(con.execute("SELECT COUNT(*) FROM users WHERE referred_by=?", (uid,)).fetchone()[0])
+        invited = int(con.execute("SELECT COUNT(*) FROM users WHERE referred_by=?", (uid,)).fetchone()[0] or 0)
         tier_volume = int(con.execute(
             f"SELECT COALESCE(SUM(o.price),0) FROM orders o JOIN users u ON u.user_id=o.user_id "
             f"WHERE u.referred_by=? AND COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>'' AND {delivered} AND {currency}", (uid,)
         ).fetchone()[0] or 0)
+        _customer_loyalty_ensure_schema(con)
+        own_vip = _customer_loyalty_vip_snapshot(con, uid, _customer_loyalty_get_config(con))
+        bonus_points = int(con.execute("SELECT COALESCE(SUM(points),0) FROM referral_bonus_points_ledger WHERE referrer_id=? AND status='ACTIVE'", (uid,)).fetchone()[0] or 0)
         star_row = con.execute("SELECT COALESCE(SUM(delta),0) FROM reward_stars_ledger WHERE user_id=?", (uid,)).fetchone()
         star_balance = max(0, int(star_row[0] or 0))
         ops = con.execute(
             "SELECT id,operation_type,amount_toman,requested_amount_toman,fee_toman,payout_toman,stars_quantity,status,created_at,payment_reference,receipt_note "
             "FROM earnings_operations WHERE user_id=? ORDER BY id DESC LIMIT 15", (uid,)
         ).fetchall()
-    tier = _referral_tier_for_volume(tier_volume)
     unit_rate = None
     try:
         quote = stars_unit_quote()
@@ -28031,23 +28111,187 @@ def _earnings_summary(user_id):
         logger.exception("Could not resolve current store Stars conversion rate")
     return {
         "total_earned_toman": total, "pending_toman": pending, "available_toman": available,
-        "invited": invited, "tier_volume_toman": tier_volume, "reward_stars_balance": star_balance,
-        "commission_rate_pct": tier["rate_pct"], "level": tier["level"], "commission_tiers": [
-            {"level": 1, "rate_pct": 5, "min_volume_toman": 0, "max_volume_toman": 1_000_000},
-            {"level": 2, "rate_pct": 6, "min_volume_toman": 1_000_001, "max_volume_toman": 5_000_000},
-            {"level": 3, "rate_pct": 8, "min_volume_toman": 5_000_001, "max_volume_toman": None},
-        ],
-        "tier_volume_basis": "مجموع مادام‌العمر مبلغ سفارش‌های پرداخت‌شده و تحویل‌شده زیرمجموعه‌های مستقیم به تومان",
+        "invited": invited, "tier_volume_toman": tier_volume,
+        "membership_tier_key": own_vip["tier_key"], "membership_tier_name": own_vip["tier_name"],
+        "referral_bonus_points": bonus_points, "reward_stars_balance": star_balance,
+        "commission_rate_pct": None, "level": own_vip["tier_name"],
+        "commission_tiers": [dict(v) for v in _REFERRAL_CUSTOMER_TIER_RATES.values()],
+        "tier_volume_basis": "سطح عضویت خود مشتری دعوت‌شده در زمان سفارش؛ سطح دعوت‌کننده هیچ اثری بر نرخ ندارد",
         "minimum_withdrawal_toman": _earnings_setting_int("earnings_min_withdrawal_toman", 200000, 1, MAX_WALLET_AMOUNT_TOMAN),
         "maximum_withdrawal_toman": _earnings_setting_int("earnings_max_withdrawal_toman", MAX_WALLET_AMOUNT_TOMAN, 1, MAX_WALLET_AMOUNT_TOMAN),
         "withdrawal_fee_fixed_toman": _earnings_setting_int("earnings_withdrawal_fee_fixed_toman", 0, 0, MAX_WALLET_AMOUNT_TOMAN),
         "withdrawal_fee_percent": float(_earnings_setting_decimal("earnings_withdrawal_fee_percent", Decimal("0"), Decimal("0"), Decimal("100"))),
         "daily_withdrawal_limit_toman": _earnings_setting_int("earnings_daily_withdrawal_limit_toman", 0, 0, MAX_WALLET_AMOUNT_TOMAN),
-        "allow_withdraw": False,
-        "allow_wallet_transfer": False,
-        "allow_stars_conversion": False,
-        "stars_unit_toman": unit_rate,
-        "operations": [dict(r) for r in ops],
+        "allow_withdraw": False, "allow_wallet_transfer": False, "allow_stars_conversion": False,
+        "stars_unit_toman": unit_rate, "operations": [dict(r) for r in ops],
+    }
+
+
+def _referral_bonus_qualification_settings(con=None):
+    owned = con is None
+    if owned:
+        with db() as owned_con:
+            return _referral_bonus_qualification_settings(owned_con)
+    row = con.execute("SELECT value FROM app_settings WHERE key='referral_bonus_qualification'").fetchone()
+    event = str(row[0] if row else "disabled").strip().lower()
+    allowed = {"disabled", "signup", "kyc_verified", "first_order_delivered"}
+    if event not in allowed:
+        event = "disabled"
+    return {"points": 50, "qualification_event": event, "enabled": event != "disabled"}
+
+
+def _referral_bonus_issue_for_user(referred_user_id, event_name):
+    """Award the separate 50-point invite bonus once, only after the configured event."""
+    referred_uid = int(referred_user_id or 0)
+    event = str(event_name or "").strip().lower()
+    if referred_uid <= 0 or event not in {"signup", "kyc_verified", "first_order_delivered"}:
+        return None
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        settings = _referral_bonus_qualification_settings(con)
+        if not settings["enabled"] or settings["qualification_event"] != event:
+            return None
+        row = con.execute("SELECT user_id,referred_by FROM users WHERE user_id=?", (referred_uid,)).fetchone()
+        if not row or not row["referred_by"]:
+            return None
+        referrer_uid = int(row["referred_by"] or 0)
+        if referrer_uid <= 0 or referrer_uid == referred_uid:
+            return None
+        cur = con.execute("""INSERT OR IGNORE INTO referral_bonus_points_ledger
+            (referrer_id,referred_user_id,points,qualification_event,status,reason,created_at)
+            VALUES(?,?,50,?,'ACTIVE',?,?)""",
+            (referrer_uid, referred_uid, event, "پاداش ۵۰ امتیازی دعوت واجد شرایط", iran_timestamp_now()))
+        restored = False
+        if cur.rowcount != 1:
+            if event == "kyc_verified":
+                restored_cur = con.execute("""UPDATE referral_bonus_points_ledger
+                    SET status='ACTIVE',qualification_event=?,revoked_at='',revoked_by=NULL,
+                        admin_note=CASE WHEN admin_note='' THEN 'فعال‌سازی دوباره پس از تأیید احراز هویت' ELSE admin_note END
+                    WHERE referred_user_id=? AND referrer_id=? AND status='REVOKED'""",
+                    (event, referred_uid, referrer_uid))
+                restored = restored_cur.rowcount == 1
+            if not restored:
+                return None
+        return {"referrer_id": referrer_uid, "referred_user_id": referred_uid, "points": 50,
+                "event": event, "restored": restored}
+
+
+def _referral_bonus_revoke_for_user(referred_user_id, actor_admin_id, reason):
+    referred_uid = int(referred_user_id or 0)
+    if referred_uid <= 0:
+        return None
+    with db() as con:
+        row = con.execute("SELECT referrer_id FROM referral_bonus_points_ledger WHERE referred_user_id=? AND status='ACTIVE'", (referred_uid,)).fetchone()
+        if not row:
+            return None
+        cur = con.execute("""UPDATE referral_bonus_points_ledger
+            SET status='REVOKED',revoked_at=?,revoked_by=?,admin_note=?
+            WHERE referred_user_id=? AND status='ACTIVE'""",
+            (iran_timestamp_now(), int(actor_admin_id or 0) or None, str(reason or '')[:1000], referred_uid))
+        return {"referrer_id": int(row["referrer_id"]), "referred_user_id": referred_uid,
+                "points": 50, "revoked": cur.rowcount == 1}
+
+
+def _referral_bonus_issue_after_order(order_id):
+    """Process the optional first-delivered-order qualification event."""
+    try:
+        with db() as con:
+            row = con.execute("""SELECT o.user_id,o.delivered_at,o.payment_verified_at,o.status,u.referred_by
+                FROM orders o JOIN users u ON u.user_id=o.user_id WHERE o.id=?""", (int(order_id),)).fetchone()
+            if not row or not row["referred_by"] or not row["delivered_at"] or not row["payment_verified_at"]:
+                return None
+            delivered = str(row["status"] or "").strip().upper()
+            if delivered not in {"DELIVERED", "FULFILLED", "COMPLETE", "COMPLETED", "تحویل‌شده", "تحویل شده", "تکمیل شد", "تکمیل‌شده"}:
+                return None
+            older = con.execute("""SELECT COUNT(*) FROM orders WHERE user_id=? AND id<>?
+                AND COALESCE(delivered_at,'')<>'' AND COALESCE(payment_verified_at,'')<>''
+                AND UPPER(TRIM(COALESCE(status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')""",
+                (int(row["user_id"]), int(order_id))).fetchone()[0]
+            if int(older or 0) > 0:
+                return None
+        return _referral_bonus_issue_for_user(int(row["user_id"]), "first_order_delivered")
+    except Exception:
+        logger.exception("Referral 50-point bonus processing failed for order_id=%s", order_id)
+        return None
+
+
+def _referral_dashboard_snapshot(user_id):
+    """Build the authenticated user's referral dashboard from live account/order/ledger data."""
+    uid = int(user_id)
+    earnings = _earnings_summary(uid)
+    delivered = "UPPER(TRIM(COALESCE(o.status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')"
+    currency = "LOWER(COALESCE(o.currency,'تومان')) IN ('تومان','toman','irt')"
+    with db() as con:
+        _customer_loyalty_ensure_schema(con)
+        my_vip = _customer_loyalty_vip_snapshot(con, uid, _customer_loyalty_get_config(con))
+        owner = con.execute("SELECT balance FROM users WHERE user_id=?", (uid,)).fetchone()
+        total_invited_count = int(con.execute("SELECT COUNT(*) FROM users WHERE referred_by=?", (uid,)).fetchone()[0] or 0)
+        tier_count_rows = con.execute("""SELECT tier_key,COUNT(*) AS total FROM (
+            SELECT u.user_id,CASE
+                WHEN COALESCE((SELECT SUM(p.points) FROM customer_purchase_points_ledger p WHERE p.user_id=u.user_id AND p.status IN ('ACTIVE','EXPIRED')),0)>=10000 THEN 'diamond'
+                WHEN COALESCE((SELECT SUM(p.points) FROM customer_purchase_points_ledger p WHERE p.user_id=u.user_id AND p.status IN ('ACTIVE','EXPIRED')),0)>=5000 THEN 'platinum'
+                WHEN COALESCE((SELECT SUM(p.points) FROM customer_purchase_points_ledger p WHERE p.user_id=u.user_id AND p.status IN ('ACTIVE','EXPIRED')),0)>=3000 THEN 'gold'
+                WHEN COALESCE((SELECT SUM(p.points) FROM customer_purchase_points_ledger p WHERE p.user_id=u.user_id AND p.status IN ('ACTIVE','EXPIRED')),0)>=1000 THEN 'silver'
+                ELSE 'regular' END AS tier_key
+            FROM users u WHERE u.referred_by=?
+        ) grouped GROUP BY tier_key""", (uid,)).fetchall()
+        invited_rows = con.execute(f"""SELECT u.user_id,u.username,u.first_name,u.last_name,u.joined_at,
+            COALESCE((SELECT SUM(p.points) FROM customer_purchase_points_ledger p WHERE p.user_id=u.user_id AND p.status IN ('ACTIVE','EXPIRED')),0) AS lifetime_points,
+            (SELECT COUNT(*) FROM orders o WHERE o.user_id=u.user_id AND COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>'' AND {delivered} AND {currency}) AS successful_orders,
+            (SELECT COALESCE(SUM(o.price),0) FROM orders o WHERE o.user_id=u.user_id AND COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>'' AND {delivered} AND {currency}) AS volume_toman,
+            (SELECT COALESCE(SUM(c.commission_toman),0) FROM referral_commissions c WHERE c.referred_user_id=u.user_id AND c.referrer_id=? AND c.status IN ('AVAILABLE','REVIEW','CREDITED_WALLET')) AS income_toman
+            FROM users u WHERE u.referred_by=? ORDER BY u.user_id DESC LIMIT 100""", (uid, uid)).fetchall()
+        history_rows = con.execute("""SELECT c.order_id,c.referred_user_id,c.net_profit_toman,c.rate_percent,c.commission_toman,
+            c.status,c.created_at,c.customer_level_snapshot,u.username,u.first_name,u.last_name
+            FROM referral_commissions c LEFT JOIN users u ON u.user_id=c.referred_user_id
+            WHERE c.referrer_id=? ORDER BY c.id DESC LIMIT 30""", (uid,)).fetchall()
+        bonus = con.execute("SELECT COALESCE(SUM(points),0),COUNT(*) FROM referral_bonus_points_ledger WHERE referrer_id=? AND status='ACTIVE'", (uid,)).fetchone()
+        qualification = _referral_bonus_qualification_settings(con)
+        total_volume = int(con.execute(f"""SELECT COALESCE(SUM(o.price),0) FROM orders o JOIN users u ON u.user_id=o.user_id
+            WHERE u.referred_by=? AND COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>'' AND {delivered} AND {currency}""", (uid,)).fetchone()[0] or 0)
+    referrals = []
+    tier_counts = {k: 0 for k in _CUSTOMER_VIP_TIER_ORDER}
+    for count_row in tier_count_rows:
+        key = str(count_row["tier_key"] or "regular")
+        if key in tier_counts:
+            tier_counts[key] = int(count_row["total"] or 0)
+    for row in invited_rows:
+        item = dict(row)
+        tier = _referral_customer_tier_from_points(item.get("lifetime_points"))
+        item["tier_key"] = tier["key"]
+        item["tier_name"] = tier["label"]
+        item["commission_rate_pct"] = tier["rate_pct"]
+        item["display_name"] = " ".join(str(item.get(k) or "").strip() for k in ("first_name", "last_name") if str(item.get(k) or "").strip()) or "کاربر NEXFAI"
+        referrals.append(item)
+    history = []
+    for row in history_rows:
+        item = dict(row)
+        tier = _referral_customer_tier_rate(item.get("customer_level_snapshot"))
+        item["customer_tier_name"] = tier["label"] if item.get("customer_level_snapshot") else "ثبت‌نشده در سفارش قدیمی"
+        item["display_name"] = " ".join(str(item.get(k) or "").strip() for k in ("first_name", "last_name") if str(item.get(k) or "").strip()) or ("@" + str(item.get("username") or ""))
+        history.append(item)
+    username = str(_MINIAPP_BOT_USERNAME or "").strip().lstrip("@")
+    link = f"https://t.me/{username}?start=ref{uid}" if re.fullmatch(r"[A-Za-z0-9_]{5,32}", username) else ""
+    return {
+        "summary": {
+            "invited_count": total_invited_count,
+            "qualified_invites": int(bonus[1] or 0),
+            "membership_tier_key": my_vip["tier_key"],
+            "membership_tier_name": my_vip["tier_name"],
+            "lifetime_points": int(my_vip["lifetime_points"]),
+            "total_purchase_volume_toman": total_volume,
+            "total_commission_toman": int(earnings["total_earned_toman"]),
+            "pending_commission_toman": int(earnings["pending_toman"]),
+            "wallet_balance_toman": int(owner["balance"] or 0) if owner else 0,
+            "referral_bonus_points": int(bonus[0] or 0),
+            "referral_bonus_invites": int(bonus[1] or 0),
+        },
+        "commission_rates": [dict(v) for v in _REFERRAL_CUSTOMER_TIER_RATES.values()],
+        "tier_counts": tier_counts,
+        "bonus": {**qualification, "points_per_qualified_invite": 50, "earned_points": int(bonus[0] or 0)},
+        "link": link,
+        "referrals": referrals,
+        "commission_history": history,
     }
 
 
@@ -28064,7 +28308,8 @@ def _earnings_create_commission_for_order(con, order_id, actor_admin_id=None):
         return None
     row = con.execute("""SELECT o.id,o.user_id,o.price,o.currency,o.status,o.delivered_at,o.payment_verified_at,
             o.reward_supplier_cost_snapshot,o.reward_supplier_fee_snapshot,o.reward_direct_cost_snapshot,
-            o.reward_net_profit_snapshot_toman,o.reward_referrer_snapshot_id,o.reward_rate_snapshot_pct,o.reward_eligible_snapshot,
+            o.reward_net_profit_snapshot_toman,o.reward_referrer_snapshot_id,o.reward_customer_tier_snapshot,
+            o.reward_rate_snapshot_pct,o.reward_eligible_snapshot,o.created_at,
             o.reward_cost_entered_by,u.referred_by,p.purchase_cost_toman,p.supplier_fee_toman,p.direct_cost_toman
         FROM orders o JOIN users u ON u.user_id=o.user_id
         LEFT JOIN products p ON p.id=o.product_id WHERE o.id=?""", (oid,)).fetchone()
@@ -28112,32 +28357,38 @@ def _earnings_create_commission_for_order(con, order_id, actor_admin_id=None):
     if net_profit <= 0:
         return None
 
-    # Determine the tier at the exact delivery event, including this order and
-    # excluding later-delivered orders. The order id is a stable tie-breaker.
-    volume_row = con.execute("""SELECT COALESCE(SUM(o.price),0) FROM orders o
-        JOIN users u ON u.user_id=o.user_id
-        WHERE u.referred_by=? AND COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>''
-          AND (o.delivered_at < ? OR (o.delivered_at = ? AND o.id <= ?))
-          AND UPPER(TRIM(COALESCE(o.status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')
-          AND LOWER(COALESCE(o.currency,'تومان')) IN ('تومان','toman','irt')""",
-        (referrer_id, str(row["delivered_at"]), str(row["delivered_at"]), oid)).fetchone()
-    volume = int(volume_row[0] or 0)
-    tier = _referral_tier_for_volume(volume)
-    rate = Decimal(str(tier["rate_pct"]))
+    # The commission rate belongs to the invited buyer, not the inviter.
+    # New orders carry this tier snapshot from order creation. For legacy rows only,
+    # reconstruct the buyer's lifetime-point tier as of the order creation timestamp.
+    customer_tier_key = str(row["reward_customer_tier_snapshot"] or "").strip().lower()
+    had_order_tier_snapshot = customer_tier_key in _CUSTOMER_VIP_TIER_ORDER
+    if not had_order_tier_snapshot:
+        created_at = str(row["created_at"] or "")
+        lifetime_row = con.execute("""SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger
+            WHERE user_id=? AND status IN ('ACTIVE','EXPIRED') AND julianday(created_at)<=julianday(?)""",
+            (referred_user_id, created_at)).fetchone()
+        customer_tier_key = _referral_customer_tier_from_points(lifetime_row[0] if lifetime_row else 0)["key"]
+    customer_tier = _referral_customer_tier_rate(customer_tier_key)
+    snapshotted_rate = Decimal(str(row["reward_rate_snapshot_pct"] or 0)) if had_order_tier_snapshot else Decimal("0")
+    # A valid rate snapshot preserves the commercial terms for this order even if
+    # the policy table is revised in a future release. Legacy rows have no buyer-tier
+    # snapshot and therefore always use the reconstructed buyer-tier mapping.
+    valid_snapshot_rates = {Decimal("5"), Decimal("6"), Decimal("7"), Decimal("8"), Decimal("9")}
+    rate = snapshotted_rate if snapshotted_rate in valid_snapshot_rates else Decimal(str(customer_tier["rate_pct"]))
     commission = int((Decimal(net_profit) * rate / Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-    con.execute("UPDATE orders SET reward_rate_snapshot_pct=?,reward_referrer_snapshot_id=?,reward_eligible_snapshot=1 WHERE id=?",
-                (float(rate), referrer_id, oid))
+    con.execute("UPDATE orders SET reward_rate_snapshot_pct=?,reward_referrer_snapshot_id=?,reward_customer_tier_snapshot=?,reward_eligible_snapshot=1 WHERE id=?",
+                (float(rate), referrer_id, customer_tier_key, oid))
     if commission <= 0:
         return None
     now = iran_timestamp_now()
     cur = con.execute("""INSERT OR IGNORE INTO referral_commissions
         (order_id,referrer_id,referred_user_id,revenue_toman,supplier_cost_toman,supplier_fee_toman,direct_cost_toman,
-         net_profit_toman,rate_percent,commission_toman,status,created_at,reviewed_at,reviewed_by,admin_note,profit_source)
-        VALUES(?,?,?,?,?,?,?,?,?,?,'AVAILABLE',?,'',NULL,?,?)""",
+         net_profit_toman,rate_percent,commission_toman,status,created_at,reviewed_at,reviewed_by,admin_note,profit_source,customer_level_snapshot)
+        VALUES(?,?,?,?,?,?,?,?,?,?,'AVAILABLE',?,'',NULL,?,?,?)""",
         (oid, referrer_id, referred_user_id, revenue, supplier_cost, supplier_fee, direct_cost,
          net_profit, float(rate), commission, now,
-         (f"سود خالص مستقیم تعیین‌شده برای خدمت؛ سطح {tier['level']}؛ مدیر {actor_admin_id}" if actor_admin_id else f"سود خالص مستقیم تنظیم‌شده برای خدمت؛ سطح {tier['level']}") if profit_source == "MANUAL_PRODUCT" else (f"محاسبه خودکار سطح {tier['level']} بر اساس هزینه ثبت‌شده توسط مدیر {actor_admin_id}" if actor_admin_id else f"محاسبه خودکار سطح {tier['level']} بر اساس هزینه ثبت‌شده هنگام خرید"),
-         profit_source))
+         (f"سود خالص مستقیم؛ سطح مشتری دعوت‌شده {customer_tier['label']}؛ مدیر {actor_admin_id}" if actor_admin_id else f"سود خالص مستقیم؛ سطح مشتری دعوت‌شده {customer_tier['label']}") if profit_source == "MANUAL_PRODUCT" else (f"محاسبه خودکار بر اساس سطح مشتری دعوت‌شده {customer_tier['label']}؛ مدیر {actor_admin_id}" if actor_admin_id else f"محاسبه خودکار بر اساس سطح مشتری دعوت‌شده {customer_tier['label']}"),
+         profit_source, customer_tier_key))
     if cur.rowcount != 1:
         return None
     return {
@@ -28145,7 +28396,8 @@ def _earnings_create_commission_for_order(con, order_id, actor_admin_id=None):
         "revenue_toman": revenue, "supplier_cost_toman": supplier_cost,
         "supplier_fee_toman": supplier_fee, "direct_cost_toman": direct_cost,
         "net_profit_toman": net_profit, "commission_toman": commission,
-        "rate_percent": float(rate), "level": int(tier["level"]), "profit_source": profit_source,
+        "rate_percent": float(rate), "customer_level": customer_tier["label"],
+        "customer_level_key": customer_tier_key, "profit_source": profit_source,
     }
 
 
@@ -28153,6 +28405,7 @@ def _record_referral_commission_after_delivery(order_id, actor_admin_id=None):
     """Atomically create and deposit a new eligible referral commission into the internal wallet."""
     # Purchase loyalty points are independent from referral commissions and use a separate ledger.
     _customer_loyalty_award_order_points_after_delivery(order_id, actor_admin_id)
+    _referral_bonus_issue_after_order(order_id)
     try:
         with db() as con:
             con.execute("BEGIN IMMEDIATE")
@@ -28177,6 +28430,7 @@ def _record_referral_commission_after_delivery(order_id, actor_admin_id=None):
             now_text = iran_timestamp_now()
             metadata = json.dumps({"order_id": int(created["order_id"]), "referred_user_id": int(created["referred_user_id"]),
                 "net_profit_toman": int(created["net_profit_toman"]), "rate_percent": float(created["rate_percent"]),
+                "customer_level_key": str(created.get("customer_level_key") or ""),
                 "profit_source": str(created["profit_source"])}, ensure_ascii=False, separators=(",", ":"))
             con.execute("""INSERT INTO wallet_transactions
                 (user_id,amount,balance_after,kind,reference,reason,actor_admin_id,created_at,metadata)
@@ -28192,7 +28446,7 @@ def _record_referral_commission_after_delivery(order_id, actor_admin_id=None):
         _earnings_notify_telegram(
             created["referrer_id"],
             f"💰 پورسانت زیرمجموعه به کیف پول شما واریز شد | سفارش #{created['order_id']}\n"
-            f"سطح: {created['level']} | نرخ: {created['rate_percent']:g}%\n"
+            f"سطح مشتری دعوت‌شده: {created['customer_level']} | نرخ پورسانت شما: {created['rate_percent']:g}%\n"
             f"سود خالص سفارش: {created['net_profit_toman']:,} تومان\n"
             f"واریزی به کیف پول: {created['commission_toman']:,} تومان\n"
             f"موجودی جدید: {created['wallet_balance_after']:,} تومان\n"
@@ -28262,14 +28516,18 @@ def _security_create_case(con, user_id, category, reason, risk_level="MEDIUM", s
 
 
 def _earnings_admin_settings():
+    # Admin reporting must use the same buyer-tier policy as the order settlement path.
+    bonus_qualification = _referral_bonus_qualification_settings()
     return {
-        "commission_rate_pct": 5.0,
+        "commission_rate_pct": None,
         "commission_tiers": [
-            {"level": 1, "rate_pct": 5, "min_volume_toman": 0, "max_volume_toman": 1_000_000},
-            {"level": 2, "rate_pct": 6, "min_volume_toman": 1_000_001, "max_volume_toman": 5_000_000},
-            {"level": 3, "rate_pct": 8, "min_volume_toman": 5_000_001, "max_volume_toman": None},
+            {"level": idx + 1, **dict(tier)}
+            for idx, tier in enumerate(_REFERRAL_CUSTOMER_TIER_RATES.values())
         ],
-        "tier_volume_basis": "مجموع مادام‌العمر مبلغ سفارش‌های پرداخت‌شده و تحویل‌شده زیرمجموعه‌های مستقیم",
+        "tier_volume_basis": "سطح عضویت همان مشتری دعوت‌شده در زمان ثبت سفارش؛ سطح دعوت‌کننده هیچ اثری بر نرخ ندارد",
+        "referral_bonus_points": 50,
+        "referral_bonus_qualification": bonus_qualification["qualification_event"],
+        "referral_bonus_enabled": bool(bonus_qualification["enabled"]),
         "referral_coupon_discount_pct": _earnings_setting_int("referral_coupon_discount_pct", 0, 0, 100),
         "minimum_withdrawal_toman": _earnings_setting_int("earnings_min_withdrawal_toman", 200000, 1, MAX_WALLET_AMOUNT_TOMAN),
         "maximum_withdrawal_toman": _earnings_setting_int("earnings_max_withdrawal_toman", MAX_WALLET_AMOUNT_TOMAN, 1, MAX_WALLET_AMOUNT_TOMAN),
@@ -28633,50 +28891,39 @@ def _sp_referral_summary(user_id):
         points = _enh_points_summary(uid)
         codes = int(con.execute("SELECT COUNT(*) FROM discount_codes WHERE created_by=? AND UPPER(COALESCE(code,'')) LIKE 'SP-%'", (uid,)).fetchone()[0] or 0)
     earnings = _earnings_summary(uid)
-    tier = _referral_tier_for_volume(earnings["tier_volume_toman"])
     return {"total": total, "points": points, "coupons": codes, "earnings": earnings,
-            "level": tier["level"], "rate_pct": tier["rate_pct"]}
+            "membership_tier_name": earnings.get("membership_tier_name", "برنز")}
 
 
 
 def _sp_referral_home(user_id, referral_link_value=None):
     summary = _sp_referral_summary(user_id)
     link = str(referral_link_value or _sp_referral_link(user_id))
-    points = summary["points"]
     earnings = summary["earnings"]
-    coupon_pct = _earnings_setting_int("referral_coupon_discount_pct", 10, 0, 100)
+    dashboard = _referral_dashboard_snapshot(user_id)
+    bonus = dashboard["bonus"]
     referral_link = html.escape(link.replace("https://", ""))
+    bonus_text = ("پاداش ۵۰ امتیازی برای هر دعوت واجد شرایط فعال است." if bonus["enabled"] else
+                  "پاداش ۵۰ امتیازی پس از تعیین شرط واجد شرایط شدن توسط مدیریت فعال می‌شود.")
     text_value = (
-        "<b>👥 زیرمجموعه‌گیری ( Referral System )</b>\n\n"
-        + "<b>🔗 لینک اختصاصی شما :</b>\n"
+        "<b>👥 دعوت دوستان | NEXFAI</b>\n\n"
+        + "<b>🔗 لینک اختصاصی شما:</b>\n"
         + f"<code>{referral_link}</code>\n\n"
-        + f"<b>👥 زیرمجموعه‌ها : {summary['total']:,} نفر</b>\n"
-        + f"<b>💰 درآمد شما : {earnings['total_earned_toman']:,} تومان</b>\n"
-        + f"<b>🏅 امتیاز رفرال : {points['available']:,}</b>\n"
-        + f"<b>🏆 سطح فعلی شما : {summary['level']}</b>\n"
-        + f"<b>📊 درصد کمیسیون : {summary['rate_pct']:g}%</b>\n\n"
-        + "<b>‼️ توضیحات سیستم رفرال :</b>\n\n"
-        + "• با ارسال لینک اختصاصی خود، دوستانتان را به ربات دعوت کنید.\n\n"
-        + "• پس از پرداخت و تحویل سفارش زیرمجموعه، درصد مربوط به سطح شما از سود خالص واقعی و ثبت‌شده محاسبه و مستقیم به کیف پول داخلی واریز می‌شود.\n\n"
-        + "• هرچه حجم خرید زیرمجموعه‌های مستقیم بیشتر شود، سطح و درصد کمیسیون شما افزایش پیدا می‌کند.\n\n"
-        + "• پس از تکمیل و تأیید احراز هویت هر زیرمجموعه، معرف یک امتیاز دریافت می‌کند.\n\n"
-        + (f"• با ۳۰ امتیاز می‌توانید یک کد تخفیف {coupon_pct}٪ با سقف ۲۰۰٬۰۰۰ تومان بسازید.\n\n"
-           if coupon_pct else "• ساخت کد تخفیف فعلاً توسط مدیریت غیرفعال شده است.\n\n")
-        + "<b>📈 سطوح کمیسیون :</b>\n\n"
-        + "<blockquote>"
-        + "<b>سطح 1 ➜ 5%</b> از سود (حجم 0 تا 1 میلیون تومان)\n"
-        + "<b>سطح 2 ➜ 6%</b> از سود (حجم بیش از 1 تا 5 میلیون تومان)\n"
-        + "<b>سطح 3 ➜ 8%</b> از سود (حجم بیش از 5 میلیون تومان)"
-        + "</blockquote>"
+        + f"<b>👥 زیرمجموعه‌های مستقیم: {summary['total']:,} نفر</b>\n"
+        + f"<b>💰 پورسانت ثبت‌شده: {earnings['total_earned_toman']:,} تومان</b>\n"
+        + f"<b>💎 سطح باشگاه شما: {dashboard['summary']['membership_tier_name']}</b>\n"
+        + f"<b>🎁 امتیاز دعوت: {dashboard['summary']['referral_bonus_points']:,}</b>\n\n"
+        + "<b>نحوه محاسبه پورسانت:</b>\n"
+        + "پس از تکمیل سفارش و نهایی شدن سود خالص، درصد پورسانت بر اساس سطح عضویت همان مشتری دعوت‌شده به دعوت‌کننده پرداخت می‌شود. سطح خود دعوت‌کننده هیچ تأثیری بر درصد ندارد.\n\n"
+        + "<b>نرخ‌ها بر اساس سطح مشتری دعوت‌شده:</b>\n"
+        + "برنز ۵٪ | نقره‌ای ۶٪ | طلایی ۷٪ | پلاتینیوم ۸٪ | الماس ۹٪\n\n"
+        + f"<b>{html.escape(bonus_text)}</b>"
     )
     markup = InlineKeyboardMarkup([
-        [_miniapp_webapp_button("📱 داشبورد کامل زیرمجموعه‌گیری", "referrals", style="success")],
+        [_miniapp_webapp_button("📱 داشبورد دعوت دوستان", "referrals", style="success")],
         [InlineKeyboardButton("📊 آمار تفصیلی", callback_data="sp_ref_stats")],
         [InlineKeyboardButton("👛 مشاهده کیف پول", callback_data="wallet")],
-        [InlineKeyboardButton("🎟️ ساخت کد تخفیف", callback_data="sp_ref_coupon")],
-        [InlineKeyboardButton("📋 لیست کد تخفیف‌های من", callback_data="sp_ref_coupons")],
-        [InlineKeyboardButton("📜 تاریخچه امتیازها و درآمد", callback_data="sp_ref_history")],
-        [InlineKeyboardButton("بنر دعوت رفرال", callback_data="sp_ref_banner")],
+        [InlineKeyboardButton("📜 تاریخچه پورسانت", callback_data="sp_ref_history")],
         [InlineKeyboardButton("↩️ بازگشت", callback_data="home", style="danger")],
     ])
     return text_value, markup
@@ -28704,7 +28951,6 @@ def _sp_referral_stats(user_id, page=1):
             (uid, per_page, (page-1)*per_page)).fetchall()
     points = _enh_points_summary(uid)
     earnings = _earnings_summary(uid)
-    tier = _referral_tier_for_volume(volume)
     lines = [
         "<b>📊 آمار تفصیلی زیرمجموعه‌ها</b>",
         f"👥 تعداد کل : {total:,} نفر",
@@ -28712,8 +28958,8 @@ def _sp_referral_stats(user_id, page=1):
         f"💰 حجم کل خرید موفق : {volume:,} تومان",
         f"💎 درآمد کل رفرال : {int(earnings['total_earned_toman']):,} تومان",
         f"💳 اعتبار قابل انتقال : {int(earnings['available_toman']):,} تومان",
-        f"🏆 سطح فعلی شما : {tier['level']}",
-        f"📊 درصد کمیسیون فعلی : {tier['rate_pct']:g}%",
+        "💎 درصد پورسانت هر سفارش بر اساس سطح VIP همان مشتری محاسبه می‌شود.",
+        "نرخ‌ها: برنز ۵٪، نقره‌ای ۶٪، طلایی ۷٪، پلاتینیوم ۸٪، الماس ۹٪.",
         "",
         "<b>📈 عملکرد هر زیرمجموعه :</b>",
     ]
@@ -29129,8 +29375,7 @@ def _sp_admin_referrers(page=1):
             ORDER BY invite_count DESC,points DESC LIMIT ? OFFSET ?""",(per_page,(page-1)*per_page)).fetchall()
     lines=[f"<b>👑 معرف‌های فعال | {total} نفر | صفحه {page}/{pages}</b>"]; buttons=[]
     for r in rows:
-        tier=_referral_tier_for_volume(int(r['volume'] or 0))
-        lines.append(f"\nمعرف: <code>{int(r['referrer_id'])}</code>\nدعوت‌شده: {int(r['invite_count'])} | امتیاز: {int(r['points'] or 0)}\nحجم خرید موفق: {int(r['volume'] or 0):,} تومان | سطح {tier['level']} ({tier['rate_pct']:g}%)\nپورسانت ثبت‌شده: {int(r['income'] or 0):,} تومان | کد تخفیف: {int(r['coupon_count'] or 0)}")
+        lines.append(f"\nمعرف: <code>{int(r['referrer_id'])}</code>\nدعوت‌شده: {int(r['invite_count'])} | امتیاز: {int(r['points'] or 0)}\nحجم خرید موفق: {int(r['volume'] or 0):,} تومان\nمبنای نرخ: سطح VIP مشتری دعوت‌شده (۵٪ تا ۹٪)\nپورسانت ثبت‌شده: {int(r['income'] or 0):,} تومان | کد تخفیف: {int(r['coupon_count'] or 0)}")
         buttons.append([InlineKeyboardButton(f"🔎 دعوت‌های معرف {int(r['referrer_id'])}",callback_data=f"sp_ref_admin_invites_{int(r['referrer_id'])}_1")])
     if not rows: lines.append("\nهنوز معرف فعالی ثبت نشده است.")
     nav=[]
@@ -29209,11 +29454,10 @@ def _sp_admin_ref_user_detail(target_id):
             AND UPPER(TRIM(COALESCE(o.status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')
             AND LOWER(COALESCE(o.currency,'تومان')) IN ('تومان','toman','irt')""",(uid,)).fetchone()[0] or 0)
     name=" ".join(str(row[k] or "").strip() for k in ("first_name","last_name") if str(row[k] or "").strip()) or "نام ثبت نشده"
-    tier=_referral_tier_for_volume(volume)
     text_value=(f"<b>👤 معرف {uid}</b>\n\nنام: {html.escape(name)}\nنام کاربری: @{html.escape(str(row['username'] or 'ندارد'))}\n"
         f"معرف بالادستی: <code>{int(row['referred_by'] or 0)}</code>\nتاریخ عضویت: {html.escape(str(row['joined_at'] or '—'))}\n\n"
-        f"👥 زیرمجموعه مستقیم: {invites}\n🏅 امتیاز: {points}\n💰 حجم خرید موفق: {volume:,} تومان\n"
-        f"🏆 سطح: {tier['level']} | کمیسیون: {tier['rate_pct']:g}%\n💎 پورسانت ثبت‌شده: {earned:,} تومان")
+        f"👥 زیرمجموعه مستقیم: {invites}\n🏅 امتیاز دعوت: {points}\n💰 حجم خرید موفق: {volume:,} تومان\n"
+        f"نرخ هر سفارش بر اساس سطح خود مشتری دعوت‌شده: ۵٪ تا ۹٪\n💎 پورسانت ثبت‌شده: {earned:,} تومان")
     return text_value[:3900],InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ فهرست دعوت‌شدگان",callback_data="sp_ref_admin_users_1")]])
 
 
@@ -29385,7 +29629,7 @@ def _enh_account_text(user_id):
                 f"👛 موجودی کیف پول: {toman(user['balance'])} تومان\n📦 کل سفارش‌ها: {orders}\n⏳ سفارش‌های در جریان: {pending}\n✅ سفارش‌های تحویل‌شده: {delivered}\n"
                 f"🔄 تراکنش‌های کیف پول: {tx}\n💬 تیکت‌های پشتیبانی: {tickets}\n⭐️ امتیاز وفاداری قابل استفاده: {points['available']:,}")
     markup=InlineKeyboardMarkup([[InlineKeyboardButton("📦 سفارش‌های من",callback_data="orders"),InlineKeyboardButton("👛 کیف پول",callback_data="wallet")],
-                                 [InlineKeyboardButton("📜 تاریخچه تراکنش‌ها",callback_data="wallet_history"),InlineKeyboardButton("👥 زیرمجموعه‌گیری",callback_data="sp_ref_home")],
+                                 [InlineKeyboardButton("📜 تاریخچه تراکنش‌ها",callback_data="wallet_history"),InlineKeyboardButton("👥 دعوت دوستان",callback_data="sp_ref_home")],
                                  [InlineKeyboardButton("🏠 منوی اصلی",callback_data="home")]])
     return text_value,markup
 
@@ -29844,7 +30088,7 @@ async def _enh_callbacks(update,context):
                 text_value, markup = _sp_referral_home(uid, real_link)
             except Exception:
                 logger.exception("Could not resolve Telegram bot username for referral home; user_id=%s", uid)
-                text_value = "<b>👥 زیرمجموعه‌گیری | NEXFAI</b>\n\nنام کاربری واقعی ربات از تلگرام دریافت نشد؛ برای جلوگیری از نمایش لینک اشتباه، لینک اختصاصی فعلاً نمایش داده نمی‌شود. دوباره تلاش کن."
+                text_value = "<b>👥 دعوت دوستان | NEXFAI</b>\n\nنام کاربری واقعی ربات از تلگرام دریافت نشد؛ برای جلوگیری از نمایش لینک اشتباه، لینک اختصاصی فعلاً نمایش داده نمی‌شود. دوباره تلاش کن."
                 markup = InlineKeyboardMarkup([[InlineKeyboardButton("🔄 تلاش دوباره", callback_data="sp_ref_home")], [InlineKeyboardButton("↩️ بازگشت", callback_data="home", style="danger")]])
             await _sp_edit_referral_page(query,uid,data,text_value,reply_markup=markup); return True
         if data == "sp_ref_stats" or data.startswith("sp_ref_stats_"):
@@ -30485,8 +30729,23 @@ async def start(update,context):
                 reply_markup=_seyed_maintenance_keyboard(),
             )
         return
+    user = update.effective_user
+    account_preexisted = True
+    if user and user.id != ADMIN_ID:
+        try:
+            with db() as con:
+                account_preexisted = bool(con.execute("SELECT 1 FROM users WHERE user_id=?", (int(user.id),)).fetchone())
+        except Exception:
+            logger.exception("Could not determine whether user_id=%s is a new signup; signup bonus remains unissued", user.id)
     await _seyed_original_start(update,context)
     user=update.effective_user
+    if user and user.id != ADMIN_ID and not account_preexisted:
+        try:
+            bonus = _referral_bonus_issue_for_user(user.id, "signup")
+            if bonus:
+                _earnings_notify_telegram(bonus["referrer_id"], "🎁 پاداش ۵۰ امتیازی دعوت شما ثبت شد.")
+        except Exception:
+            logger.exception("Could not process configured referral signup bonus for user_id=%s", user.id)
     # Self-referral is already rejected by the original registration handler.
     # Merely opening one's own referral link is not a security incident and
     # must not create a case or notify the user/admin.
