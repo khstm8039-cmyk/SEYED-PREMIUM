@@ -16729,15 +16729,30 @@ document.addEventListener('change',async event=>{
  try{
   if(file.size>10*1024*1024)throw new Error('حجم رسید باید حداکثر ۱۰ مگابایت باشد.');
   const mime=await detectReceiptMime(file);
-  if(state.selectedPreviewUrl)URL.revokeObjectURL(state.selectedPreviewUrl);
-  state.selectedFile=file;state.selectedDataUrl='';state.selectedMime=mime;
-  state.selectedPreviewUrl=URL.createObjectURL(file);
+  const dataUrl=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>{const value=String(reader.result||'');if(!value.startsWith('data:image/'))return reject(new Error('خواندن تصویر رسید انجام نشد.'));resolve(value)};
+   reader.onerror=()=>reject(new Error('خواندن فایل رسید ناموفق بود؛ دوباره انتخاب کنید.'));
+   reader.onabort=()=>reject(new Error('خواندن فایل رسید لغو شد.'));
+   reader.readAsDataURL(file);
+  });
   const frame=$('#nxfw-upload-frame'),preview=$('#nxfw-preview'),guide=$('[data-upload-guide]'),remove=$('.nxfw-upload-remove');
-  if(frame)frame.classList.add('has-image');
-  if(preview){preview.hidden=false;preview.alt='';preview.onerror=()=>{if(state.selectedPreviewUrl)URL.revokeObjectURL(state.selectedPreviewUrl);state.selectedPreviewUrl='';state.selectedFile=null;state.selectedMime='';state.selectedDataUrl='';preview.removeAttribute('src');preview.hidden=true;if(frame)frame.classList.remove('has-image');if(guide)guide.hidden=false;if(remove)remove.hidden=true;const send=$('[data-nxfw-action="submit-receipt"]');if(send)send.disabled=true;toast('پیش‌نمایش تصویر باز نشد؛ لطفاً تصویر دیگری انتخاب کنید.');};preview.src=state.selectedPreviewUrl;}
+  if(!preview||!frame)throw new Error('بخش نمایش رسید در دسترس نیست؛ صفحه را تازه‌سازی کنید.');
+  // Decode the actual local file before accepting it. Data URLs are more reliable
+  // than temporary blob URLs inside Telegram Android WebView.
+  await new Promise((resolve,reject)=>{
+   const probe=new Image();
+   probe.onload=()=>probe.naturalWidth>0&&probe.naturalHeight>0?resolve():reject(new Error('تصویر انتخاب‌شده قابل خواندن نیست؛ فایل JPG، PNG یا WebP دیگری انتخاب کنید.'));
+   probe.onerror=()=>reject(new Error('تصویر انتخاب‌شده قابل نمایش نیست؛ فایل تصویر سالم دیگری انتخاب کنید.'));
+   probe.src=dataUrl;
+  });
+  if(state.selectedPreviewUrl&&state.selectedPreviewUrl.startsWith('blob:'))URL.revokeObjectURL(state.selectedPreviewUrl);
+  state.selectedFile=file;state.selectedDataUrl=dataUrl;state.selectedMime=mime;state.selectedPreviewUrl=dataUrl;
+  preview.onerror=null;preview.alt='پیش‌نمایش رسید پرداخت';preview.src=dataUrl;preview.hidden=false;
+  frame.classList.add('has-image');
   if(guide)guide.hidden=true;if(remove)remove.hidden=false;
   const submit=$('[data-nxfw-action="submit-receipt"]');if(submit)submit.disabled=!!state.receiptExpired||state.receiptSubmitting;
- }catch(e){input.value='';toast(e.message)}
+ }catch(e){input.value='';toast(e?.message||'انتخاب تصویر رسید ناموفق بود.')}
 },true);
 window.addEventListener('popstate',()=>{if(isWalletPath())setTimeout(renderRoute,0)},true);
 const app=$('#app');if(app){const observer=new MutationObserver(()=>{if(!isWalletPath())return;const view=$('#view');if(!view)return;const root=$('[data-nxfw-root]',view);if(!root)setTimeout(renderRoute,0)});observer.observe(app,{childList:true,subtree:true})}
