@@ -16305,10 +16305,272 @@ _MINIAPP_WALLET_EXTENSION_CSS = r'''.nxfw-root{--nxfw-purple:#7027ce;--nxfw-deep
 }
 @media(min-width:600px){.nxfw-payment-detail{max-width:680px;margin-inline:auto;padding-inline:0;}.nxfw-bank-card{height:175px;}.nxfw-upload-frame{height:150px;}}
 @media(prefers-reduced-motion:reduce){.nxfw-payment-spinner{animation:none}.nxfw-payment-detail:after{box-shadow:none}}
+
+/* R81 — exact comparison pass: inherit the shared NEXFAI home canvas. */
+.nxfw-payment-detail{
+  position:relative;
+  isolation:isolate;
+  min-height:100%;
+  padding:3px 0 24px;
+  color:#45146f;
+  background:transparent!important;
+}
+.nxfw-payment-detail::before,
+.nxfw-payment-detail::after{content:none!important;display:none!important;}
+
+/* Heading: balanced three-column title row, metadata on its own clean line. */
+.nxfw-payment-detail .nxfw-payment-heading{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) 42px;
+  grid-template-rows:40px 22px;
+  align-items:center;
+  gap:5px 8px;
+  margin:2px 0 10px;
+  direction:ltr;
+}
+.nxfw-payment-detail .nxfw-payment-heading .nxfw-back{
+  grid-column:1;grid-row:1;
+  width:40px;height:40px;flex:0 0 40px;
+  border-radius:50%;font-size:25px;
+  border:1px solid #e0c3ef;
+  background:linear-gradient(145deg,#fff,#f3e7fb);
+  box-shadow:0 3px 10px rgba(83,28,131,.10);
+}
+.nxfw-payment-detail .nxfw-payment-heading::after{
+  content:""!important;display:block!important;
+  grid-column:3;grid-row:1;width:40px;height:40px;
+}
+.nxfw-payment-detail .nxfw-payment-title{
+  grid-column:2;grid-row:1;justify-self:center;
+  display:flex;align-items:center;justify-content:center;
+  gap:8px;max-width:100%;min-height:38px;
+  padding:5px 14px;border:1px solid #d7b1e9;border-radius:999px;
+  background:linear-gradient(110deg,#f6e8fc,#fff 52%,#f0e0fa);
+  box-shadow:0 3px 9px rgba(100,30,151,.08),inset 0 1px 0 #fff;
+  direction:rtl;text-align:center;
+}
+.nxfw-payment-title-icon{width:31px;height:29px;flex:0 0 31px;border-radius:9px;}
+.nxfw-payment-title-icon svg{width:21px;height:21px;}
+.nxfw-payment-title b{font-size:clamp(14px,3.7vw,17px);line-height:1.45;white-space:nowrap;}
+.nxfw-payment-detail .nxfw-payment-meta{
+  grid-column:1/4;grid-row:2;justify-self:center;
+  width:100%;min-width:0;display:flex;flex-direction:row;
+  align-items:center;justify-content:center;flex-wrap:nowrap;
+  gap:8px;direction:rtl;
+}
+.nxfw-payment-meta .nxfw-pill{flex:0 0 auto;font-size:9px;padding:4px 8px;}
+.nxfw-payment-meta small{
+  display:block;min-width:0;max-width:min(62vw,245px);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#81748a;font-size:9px;line-height:1.5;
+}
+
+/* Bank card: no clipped owner row; card number and copy button share one LTR line. */
+.nxfw-payment-detail .nxfw-bank-card{
+  display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);
+  align-items:center;direction:ltr;isolation:isolate;
+  width:100%;height:clamp(146px,39vw,160px);
+  margin:0 0 9px;padding:11px 13px;
+  overflow:hidden;border:1.6px solid #dcb15b;border-radius:23px;
+  background:radial-gradient(ellipse at 87% 18%,rgba(211,132,255,.38),transparent 35%),
+    radial-gradient(ellipse at 4% 100%,rgba(99,28,157,.35),transparent 42%),
+    linear-gradient(112deg,#31054f 0%,#4a0878 48%,#7114ad 100%);
+  box-shadow:0 7px 17px rgba(72,20,108,.16),inset 0 1px 0 rgba(255,255,255,.42);
+}
+.nxfw-bank-card:before{inset:5px;border-radius:18px;border-color:rgba(248,218,156,.30);}
+.nxfw-bank-card:after{left:-8%;right:-9%;bottom:-60px;opacity:.65;}
+.nxfw-payment-detail .nxfw-bank-copy{
+  grid-column:1;position:relative;z-index:2;
+  display:flex;flex-direction:column;align-items:stretch;justify-content:center;
+  gap:3px;width:100%;min-width:0;padding:0 2px;
+  direction:rtl;text-align:right;color:#fff;
+}
+.nxfw-payment-detail .nxfw-bank-title{
+  display:flex;align-items:center;justify-content:flex-start;
+  gap:7px;min-width:0;min-height:30px;margin:0 0 1px;direction:rtl;
+}
+.nxfw-bank-title-icon{width:30px;height:30px;flex:0 0 30px;border-radius:10px;}
+.nxfw-bank-title-icon svg{width:20px;height:20px;}
+.nxfw-bank-title-copy{display:grid;gap:0;min-width:0;}
+.nxfw-bank-title-copy b{font-size:14px;line-height:1.4;white-space:nowrap;}
+.nxfw-bank-title-copy small{font-size:9px;line-height:1.3;}
+.nxfw-card-caption{margin:0;color:#ead8f7;font-size:9px;line-height:1.35;}
+.nxfw-payment-detail .nxfw-card-number-row{
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
+  gap:5px;width:100%;min-width:0;direction:ltr;
+}
+.nxfw-payment-detail .nxfw-card-number{
+  flex:1 1 0;width:0;min-width:0;display:block;overflow:hidden;
+  color:#fff;font-size:clamp(11px,3.2vw,14px);font-weight:950;
+  line-height:1.4;letter-spacing:0;white-space:nowrap;
+  text-align:left;text-overflow:clip;direction:ltr;
+  font-variant-numeric:tabular-nums;
+}
+.nxfw-payment-detail .nxfw-bank-copy .nxfw-copy-button{
+  width:31px;height:31px;flex:0 0 31px;
+  border-radius:10px;display:grid;place-items:center;
+}
+.nxfw-bank-copy .nxfw-copy-button svg{width:20px;height:20px;}
+.nxfw-payment-detail .nxfw-bank-owner{
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
+  gap:5px;width:100%;min-width:0;margin:1px 0 0;
+  color:#fff0c1;font-size:clamp(9px,2.7vw,10.5px);
+  line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  direction:rtl;text-align:right;
+}
+.nxfw-bank-owner svg{width:15px;height:15px;flex:0 0 15px;}
+.nxfw-payment-detail .nxfw-bank-art{
+  position:absolute;z-index:1;right:-1%;top:0;
+  width:44%;height:100%;display:grid;place-items:center;
+  pointer-events:none;
+}
+.nxfw-bank-art img{width:100%;height:100%;object-fit:contain;transform:scale(1.04);}
+
+/* Amounts: equal columns, controlled numerals, no collisions at narrow widths. */
+.nxfw-payment-detail .nxfw-amount-panel{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:stretch;gap:0;direction:ltr;
+  min-height:75px;margin:0 0 8px;padding:8px 6px;
+  border:1px solid #d8b7e9;border-radius:20px;
+  background:linear-gradient(110deg,#f7e9fc 0%,#fffaff 49%,#f2e2f9 100%);
+  box-shadow:0 4px 11px rgba(88,31,132,.08),inset 0 1px 0 #fff;
+}
+.nxfw-payment-detail .nxfw-amount-cell{
+  display:grid;align-content:center;justify-items:center;gap:4px;
+  min-width:0;padding:1px 5px;direction:rtl;text-align:center;
+}
+.nxfw-payment-detail .nxfw-amount-cell+.nxfw-amount-cell{border-left:1px solid #c5a2d8;}
+.nxfw-payment-detail .nxfw-amount-cell small{
+  font-size:clamp(9px,2.6vw,11px);font-weight:800;line-height:1.4;
+  color:#512078;white-space:nowrap;
+}
+.nxfw-payment-detail .nxfw-amount-value{
+  display:flex;align-items:center;justify-content:center;
+  gap:5px;width:100%;min-width:0;white-space:nowrap;direction:rtl;
+}
+.nxfw-payment-detail .nxfw-amount-value b{
+  min-width:0;font-size:clamp(15px,4.7vw,21px);font-weight:950;
+  line-height:1.25;color:#3e0c68;font-variant-numeric:tabular-nums;
+}
+.nxfw-payment-detail .nxfw-amount-value em{font-size:10px;flex:0 0 auto;}
+.nxfw-payment-detail .nxfw-amount-copy{width:29px;height:29px;flex:0 0 29px;border-radius:10px;}
+.nxfw-payment-detail .nxfw-amount-copy svg{width:19px;height:19px;}
+
+/* Timer and warning follow one shared alignment grid. */
+.nxfw-payment-detail .nxfw-payment-timer{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:min(82%,420px);min-height:40px;margin:8px auto 9px;padding:6px 12px;
+  border:1px solid #d4b0e7;border-radius:999px;
+  background:linear-gradient(105deg,#f2e1fa,#fffaff 52%,#f0def9);
+  box-shadow:0 3px 9px rgba(95,29,149,.08),inset 0 1px 0 #fff;
+  color:#47116f;font-size:clamp(11px,3.1vw,13px);font-weight:850;
+  direction:rtl;white-space:nowrap;
+}
+.nxfw-payment-timer svg{width:21px;height:21px;flex:0 0 21px;}
+.nxfw-payment-timer strong{direction:ltr;font-size:inherit;}
+.nxfw-payment-detail .nxfw-payment-warning{
+  display:flex;align-items:center;gap:10px;
+  min-height:57px;margin:7px 0 9px;padding:8px 10px;
+  border:1px solid #e4c36e;border-radius:17px;
+  background:linear-gradient(105deg,#fff2ce 0%,#fff9e8 54%,#fff2ce 100%);
+  box-shadow:0 3px 8px rgba(167,117,28,.07),inset 0 1px 0 #fff;
+  direction:rtl;
+}
+.nxfw-payment-warning-icon{width:36px;height:36px;flex:0 0 36px;border-radius:11px;}
+.nxfw-payment-warning-icon svg{width:23px;height:23px;}
+.nxfw-payment-warning-copy{display:grid;gap:1px;min-width:0;text-align:right;}
+.nxfw-payment-warning-copy b{font-size:13px;line-height:1.4;}
+.nxfw-payment-warning-copy span{font-size:10px;line-height:1.55;}
+
+/* Upload: fixed-height frame; only its inner content changes after selection. */
+.nxfw-payment-detail .nxfw-receipt-zone{display:grid;gap:0;margin:0;}
+.nxfw-payment-detail .nxfw-upload-frame{
+  position:relative;display:grid;place-items:center;
+  width:100%;height:clamp(96px,25vw,112px);min-height:96px;
+  margin:0;overflow:hidden;border:1.6px dashed #b76bdd;border-radius:21px;
+  background:linear-gradient(125deg,rgba(248,237,253,.92),rgba(255,252,255,.94) 55%,rgba(247,235,252,.92));
+  box-shadow:inset 0 1px 0 #fff,0 2px 7px rgba(112,38,163,.04);
+}
+.nxfw-payment-detail .nxfw-upload-guide{padding:6px 10px;gap:2px;}
+.nxfw-upload-icon{width:43px;height:34px;border-radius:14px;}
+.nxfw-upload-icon svg{width:28px;height:28px;}
+.nxfw-payment-detail .nxfw-upload-guide b{font-size:14px;line-height:1.4;}
+.nxfw-payment-detail .nxfw-upload-guide small{
+  display:block;max-width:100%;font-size:8.5px;line-height:1.45;
+  white-space:normal;text-align:center;
+}
+.nxfw-payment-detail .nxfw-upload-preview{
+  position:absolute;inset:0;width:100%;height:100%;padding:6px;
+  object-fit:contain;border-radius:16px;background:transparent;
+}
+.nxfw-payment-detail .nxfw-upload-remove{top:6px;left:6px;width:27px;height:27px;}
+.nxfw-payment-detail .nxfw-payment-submit{
+  width:100%;min-height:54px;margin:9px 0 0;padding:10px 16px;
+  border:2px solid #d4a449;border-radius:999px;
+  background:linear-gradient(105deg,#310552 0%,#5b0b91 52%,#7615b9 100%);
+  box-shadow:0 5px 12px rgba(75,16,119,.16),inset 0 1px 0 rgba(255,255,255,.48);
+  font-size:clamp(14px,4vw,17px);line-height:1.45;
+}
+.nxfw-payment-submit-icon svg{width:24px;height:24px;}
+.nxfw-payment-detail .nxfw-payment-note{
+  margin:7px 4px 0;padding:0 2px;
+  color:#817287;font-size:8.5px;line-height:1.7;text-align:center;
+}
+.nxfw-payment-detail .nxfw-receipt-success{margin:10px 0;padding:11px 13px;font-size:10px;line-height:1.8;}
+.nxfw-payment-detail .nxfw-bottom-actions{margin:10px 0 0;}
+
+@media(max-width:370px){
+  .nxfw-payment-detail .nxfw-payment-heading{grid-template-columns:36px minmax(0,1fr) 36px;gap:4px 6px;}
+  .nxfw-payment-detail .nxfw-payment-heading .nxfw-back{width:36px;height:36px;}
+  .nxfw-payment-detail .nxfw-payment-heading::after{width:36px;height:36px;}
+  .nxfw-payment-title{gap:5px;padding:5px 10px;}
+  .nxfw-payment-title b{font-size:13px;}
+  .nxfw-payment-meta{gap:6px;}
+  .nxfw-payment-meta small{max-width:58vw;font-size:8px;}
+  .nxfw-bank-card{height:146px;padding:9px 10px;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);}
+  .nxfw-bank-art{width:42%;right:-1%;}
+  .nxfw-card-number{font-size:10.5px;}
+  .nxfw-payment-detail .nxfw-bank-copy .nxfw-copy-button{width:28px;height:28px;flex-basis:28px;}
+  .nxfw-payment-detail .nxfw-bank-owner{font-size:8.5px;}
+  .nxfw-payment-detail .nxfw-amount-value b{font-size:15px;}
+  .nxfw-payment-detail .nxfw-amount-value em{font-size:9px;}
+  .nxfw-payment-detail .nxfw-amount-copy{width:26px;height:26px;flex-basis:26px;}
+  .nxfw-payment-detail .nxfw-payment-timer{width:86%;}
+  .nxfw-payment-detail .nxfw-upload-frame{height:96px;}
+}
+@media(min-width:600px){
+  .nxfw-payment-detail{max-width:680px;margin-inline:auto;padding-inline:0;}
+  .nxfw-bank-card{height:174px;}
+  .nxfw-payment-detail .nxfw-upload-frame{height:134px;}
+}
+
+/* R81 final micro-adjustments: invisible balancing cell and legible disabled CTA. */
+.nxfw-payment-detail .nxfw-payment-heading::after{
+  visibility:hidden!important;border:0!important;background:none!important;
+  box-shadow:none!important;opacity:0!important;
+}
+.nxfw-payment-detail .nxfw-bank-card{height:clamp(138px,36vw,150px);}
+.nxfw-payment-detail .nxfw-card-number{font-size:clamp(11.5px,3.7vw,15px);}
+.nxfw-payment-detail .nxfw-payment-timer{width:min(72%,420px);}
+.nxfw-payment-detail .nxfw-payment-submit:disabled{
+  opacity:.82;filter:none;
+  background:linear-gradient(105deg,#310552 0%,#5b0b91 52%,#7615b9 100%);
+  color:#fff;
+}
+@media(max-width:370px){
+  .nxfw-payment-detail .nxfw-bank-card{height:138px;}
+  .nxfw-payment-detail .nxfw-card-number{font-size:11px;}
+  .nxfw-payment-detail .nxfw-payment-timer{width:78%;}
+}
+
+/* The shared header still has its support control; prevent the duplicate floating
+   support bubble from covering the receipt frame or submit CTA on this screen only. */
+body:has(.nxfw-payment-detail) .nxf-global-support{display:none!important;}
+.nxfw-payment-detail .nxfw-bank-art{width:42%;right:-1%;}
 '''
 _MINIAPP_WALLET_EXTENSION_JS = r'''(()=>{'use strict';
-if(window.__NXFAI_WALLET_EXTENSION_R79)return;
-window.__NXFAI_WALLET_EXTENSION_R79=true;
+if(window.__NXFAI_WALLET_EXTENSION_R81)return;
+window.__NXFAI_WALLET_EXTENSION_R81=true;
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const state={wallet:null,walletPromise:null,walletLoadedAt:0,requestKey:'',selectedMethod:null,selectedFile:null,selectedDataUrl:'',renderToken:0,toastTimer:null,expiryTimer:null,lastRoute:'',historyPage:1,historyType:'transactions',historyFilter:'ALL',historyQuery:'',historyData:null,receiptNotifyQueued:true,receiptSubmitting:false,receiptExpired:false};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16415,7 +16677,7 @@ function fallbackCopy(s){const el=document.createElement('textarea');el.value=s;
 function randomRequestId(){try{return crypto.randomUUID().replace(/-/g,'')}catch(_){return `${Date.now().toString(36)}${Math.random().toString(36).slice(2,18)}`}}
 async function createTopup(){const input=$('#nxfw-amount'),amount=parseAmount(input?.value);const d=state.wallet||await api('/api/miniapp/wallet');if(!Number.isFinite(amount)||amount<=0)throw new Error('مبلغ معتبر وارد کنید.');const min=Number(d.limits?.minimum_topup||10000),max=Number(d.limits?.maximum_topup||0);if(amount<min||amount>max)throw new Error(`مبلغ باید بین ${fa(min)} تا ${fa(max)} تومان باشد.`);if(!d.destination?.configured)throw new Error('اطلاعات کارت مقصد در تنظیمات سرور کامل نیست.');if(!state.requestKey)state.requestKey=randomRequestId();const result=await api('/api/miniapp/wallet/manual-topups',{method:'POST',body:{amount_toman:amount,client_request_id:state.requestKey,expected_card_number:d.destination.card_number,expected_card_owner:d.destination.card_owner}});if(!result.topup?.id)throw new Error('پاسخ ساخت درخواست شارژ معتبر نیست.');state.requestKey='';state.selectedDataUrl='';state.selectedFile=null;go('wallet-topup',{topup_id:result.topup.id})}
 function countdown(expires){const node=$('#nxfw-countdown');if(!node)return;const left=Date.parse(expires)-Date.now();if(!Number.isFinite(left)){node.textContent='مهلت طبق تنظیمات سرور';return}if(left<=0){state.receiptExpired=true;node.textContent='مهلت پرداخت به پایان رسیده؛ وضعیت را به‌روزرسانی کنید.';node.closest('.nxfw-payment-timer')?.classList.add('expired');const submit=$('[data-nxfw-action="submit-receipt"]');if(submit){submit.disabled=true;submit.textContent='مهلت پرداخت پایان یافته'}return}state.receiptExpired=false;const sec=Math.ceil(left/1000),m=Math.floor(sec/60),s=sec%60;node.textContent=`${latinNumber(m)}:${latinNumber(s).padStart(2,'0')}`}
-async function renderDetail(id){const token=++state.renderToken;const cached=state.detailCache?.[String(id)];if(!cached){const v=$('#view');if(v)v.innerHTML=`<section class="nxfw-root nxfw-payment-detail" data-nxfw-root><div class="nxfw-loading-compact"><i></i><i></i></div></section>`}const d=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}?include_receipt=0&include_receipt_thumb=1`);if(token!==state.renderToken||!isWalletPath())return;state.detailCache=state.detailCache||{};state.detailCache[String(id)]=d;const t=d.topup||{},[label,cls]=statusInfo(t.status);const status=String(t.status||'').toUpperCase();const canUpload=['WAITING_RECEIPT','NEEDS_INFORMATION','APPEALED','DELAYED'].includes(status);const v=$('#view');const timeline=(t.history||[]).slice(-4);const hasReceipt=!!(t.receipt_thumb_base64||t.receipt_file_id||t.receipt_submitted_at);const timeLabel=t.receipt_submitted_at?dateText(t.receipt_submitted_at):'رسید ثبت شده';const cardRaw=cardDigits(t.card_number);const cardDisplay=formatCardNumber(t.card_number);const receiptBlock=hasReceipt?`<button class="nxfw-receipt-mini" data-nxfw-action="view-receipt" data-id="${Number(id)}">${t.receipt_thumb_base64?`<img src="data:image/jpeg;base64,${t.receipt_thumb_base64}" alt="پیش‌نمایش رسید">`:`<span class="receipt-placeholder">▧</span>`}<span class="receipt-copy"><b>رسید پرداخت شما ثبت شده است</b><small>${esc(timeLabel)} · برای مشاهده تصویر لمس کنید</small></span><em>مشاهده ‹</em></button>`:'';const receiptPanel=canUpload?`<div class="nxfw-receipt-zone"><div class="nxfw-upload-frame" id="nxfw-upload-frame"><input id="nxfw-receipt-file" class="nxfw-upload-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="انتخاب یا جایگزینی تصویر رسید"><div class="nxfw-upload-guide" data-upload-guide ${state.selectedDataUrl?'hidden':''}><span class="nxfw-upload-icon">${svg('upload')}</span><b>بارگذاری رسید پرداخت</b><small>تصویر رسید را انتخاب کنید · JPG، PNG یا WebP · حداکثر ۱٫۵ مگابایت پس از فشرده‌سازی</small></div><img id="nxfw-preview" class="nxfw-upload-preview" src="${state.selectedDataUrl||''}" alt="پیش‌نمایش رسید" ${state.selectedDataUrl?'':'hidden'}><button type="button" class="nxfw-upload-remove" data-nxfw-action="clear-file" aria-label="حذف تصویر رسید" ${state.selectedDataUrl?'':'hidden'}>×</button></div><button class="nxfw-payment-submit" data-nxfw-action="submit-receipt" ${state.selectedDataUrl?'':'disabled'}><span>ارسال رسید برای بررسی</span><i class="nxfw-payment-submit-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z"/></svg></i></button><p class="nxfw-payment-note">ارسال رسید به‌معنی تأیید پرداخت نیست؛ موجودی فقط پس از بررسی و تأیید مدیریت افزایش می‌یابد.</p></div>`:(status==='REVIEW'?`<div class="nxfw-receipt-success"><b>رسید شما با موفقیت دریافت شد</b>درخواست شارژ ثبت شده و برای مدیریت در صف بررسی قرار دارد. موجودی تا زمان تأیید پرداخت تغییری نمی‌کند.${state.receiptNotifyQueued===false?`<br><button class="nxfw-quick-links" data-nxfw-action="notify-retry" data-id="${Number(id)}">ارسال مجدد اعلان به مدیریت</button>`:''}</div>`:status==='PAID'?`<div class="nxfw-receipt-success"><b>پرداخت تأیید شده است</b>پرداخت توسط مدیریت تأیید شده و موجودی کیف پول به‌روزرسانی شده است.</div>`:status==='REJECTED'?`<div class="nxfw-payment-warning"><span class="nxfw-payment-warning-copy"><b>درخواست تأیید نشد</b><span>${esc(t.reject_reason||'برای راهنمایی بیشتر با پشتیبانی تماس بگیرید.')}</span></span></div>`:`<div class="nxfw-panel"><p class="nxfw-muted">${status==='EXPIRED'?'مهلت درخواست به پایان رسیده است. برای پرداخت، درخواست جدید بسازید.':esc(t.reject_reason||'برای این درخواست امکان ارسال رسید جدید وجود ندارد.')}</p></div>`);v.innerHTML=`<section class="nxfw-root nxfw-payment-detail" data-nxfw-root><div class="nxfw-payment-heading"><button class="nxfw-back" data-nxfw-action="back" aria-label="بازگشت">‹</button><div class="nxfw-payment-title"><span class="nxfw-payment-title-icon">${svg('card')}</span><b>پرداخت به کارت</b></div><div class="nxfw-payment-meta"><span class="nxfw-pill ${cls}">${label}</span><small>کد پیگیری: ${esc(t.public_code||`#${id}`)}</small></div></div><div class="nxfw-bank-card"><div class="nxfw-bank-copy"><div class="nxfw-bank-title"><span class="nxfw-bank-title-icon">${svg('wallet-card')}</span><span class="nxfw-bank-title-copy"><b>بانک مقصد</b>${t.bank_name?`<small>${esc(t.bank_name)}</small>`:''}</span></div><small class="nxfw-card-caption">شماره کارت</small><div class="nxfw-card-number-row"><b class="nxfw-card-number" dir="ltr">${esc(cardDisplay)}</b><button class="nxfw-copy-button" data-nxfw-action="copy" data-copy="${esc(cardRaw)}" aria-label="کپی شماره کارت" ${cardRaw?'':'disabled'}>${svg('copy')}</button></div><div class="nxfw-bank-owner"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5.2 20c.7-3.5 3.2-5.3 6.8-5.3s6.1 1.8 6.8 5.3"/></svg><span>به نام ${esc(t.card_owner||'نام صاحب کارت ثبت نشده')}</span></div></div><div class="nxfw-bank-art" aria-hidden="true"><img src="/miniapp/assets/icons/special/nexfai-payment-card.webp?v=20261210-r80" alt="" decoding="async"></div></div><div class="nxfw-amount-panel"><div class="nxfw-amount-cell"><small>مبلغ به تومان (تخمینی)</small><div class="nxfw-amount-value"><b>${latinNumber(t.amount_toman)}</b><em>تومان</em></div></div><div class="nxfw-amount-cell"><small>مبلغ به ریال (قابل کپی)</small><div class="nxfw-amount-value"><button class="nxfw-amount-copy" data-nxfw-action="copy" data-copy="${Number(t.amount_rial)||0}" aria-label="کپی مبلغ ریالی">${svg('copy')}</button><b>${latinNumber(t.amount_rial)}</b><em>ریال</em></div></div></div>${status==='WAITING_RECEIPT'?`<div class="nxfw-payment-timer">${svg('clock')}<b>مهلت پرداخت:</b><strong id="nxfw-countdown">در حال محاسبه مهلت…</strong></div>`:''}<div class="nxfw-payment-warning"><span class="nxfw-payment-warning-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 22 20a1.1 1.1 0 0 1-.95 1.65H2.95A1.1 1.1 0 0 1 2 20Z" style="fill:#f5ce61;stroke:#b78020;stroke-width:1.1"/><path d="M12 8v5.3" style="fill:none;stroke:#745018;stroke-width:2.1;stroke-linecap:round"/><circle cx="12" cy="17" r="1" style="fill:#745018"/></svg></span><span class="nxfw-payment-warning-copy"><b>توجه مهم:</b><span>مبلغ را دقیقاً به شماره کارت بالا واریز کنید.</span></span></div>${receiptBlock}${receiptPanel}${timeline.length?`<div class="nxfw-panel nxfw-history-panel"><h2>آخرین وضعیت‌ها</h2><div class="nxfw-timeline">${timeline.map(h=>{const [sl,sc]=statusInfo(h.new_status);return `<div><i class="${sc}"></i><b>${sl}</b><small>${esc(dateText(h.changed_at))}${h.reason?` · ${esc(h.reason)}`:''}</small></div>`}).join('')}</div></div>`:''}<div class="nxfw-bottom-actions"><button class="nxfw-secondary" data-nxfw-action="history" data-type="requests">پیگیری همه درخواست‌ها</button>${status==='EXPIRED'||status==='REJECTED'||status==='CANCELED'?'<button class="nxfw-primary" data-nxfw-action="new-topup">درخواست جدید</button>':''}</div><div class="nxfw-receipt-lightbox" id="nxfw-receipt-lightbox" hidden><button type="button" data-nxfw-action="close-receipt" aria-label="بستن">×</button><img id="nxfw-receipt-full" alt="تصویر کامل رسید"></div></section>`;if(state.expiryTimer)clearInterval(state.expiryTimer);state.receiptExpired=false;if(t.expires_at&&status==='WAITING_RECEIPT'){countdown(t.expires_at);state.expiryTimer=setInterval(()=>countdown(t.expires_at),1000)}}async function openReceipt(id){const box=$('#nxfw-receipt-lightbox'),img=$('#nxfw-receipt-full');if(!box||!img)return;const d=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}?include_receipt=1`);const t=d.topup||{};if(!t.receipt_base64)throw new Error('تصویر رسید در دسترس نیست.');img.src=`data:${t.receipt_media_type||'image/jpeg'};base64,${t.receipt_base64}`;box.hidden=false}
+async function renderDetail(id){const token=++state.renderToken;const cached=state.detailCache?.[String(id)];if(!cached){const v=$('#view');if(v)v.innerHTML=`<section class="nxfw-root nxfw-payment-detail" data-nxfw-root><div class="nxfw-loading-compact"><i></i><i></i></div></section>`}const d=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}?include_receipt=0&include_receipt_thumb=1`);if(token!==state.renderToken||!isWalletPath())return;state.detailCache=state.detailCache||{};state.detailCache[String(id)]=d;const t=d.topup||{},[label,cls]=statusInfo(t.status);const status=String(t.status||'').toUpperCase();const canUpload=['WAITING_RECEIPT','NEEDS_INFORMATION','APPEALED','DELAYED'].includes(status);const v=$('#view');const timeline=(t.history||[]).slice(-4);const hasReceipt=!!(t.receipt_thumb_base64||t.receipt_file_id||t.receipt_submitted_at);const timeLabel=t.receipt_submitted_at?dateText(t.receipt_submitted_at):'رسید ثبت شده';const cardRaw=cardDigits(t.card_number);const cardDisplay=formatCardNumber(t.card_number);const receiptBlock=hasReceipt?`<button class="nxfw-receipt-mini" data-nxfw-action="view-receipt" data-id="${Number(id)}">${t.receipt_thumb_base64?`<img src="data:image/jpeg;base64,${t.receipt_thumb_base64}" alt="پیش‌نمایش رسید">`:`<span class="receipt-placeholder">▧</span>`}<span class="receipt-copy"><b>رسید پرداخت شما ثبت شده است</b><small>${esc(timeLabel)} · برای مشاهده تصویر لمس کنید</small></span><em>مشاهده ‹</em></button>`:'';const receiptPanel=canUpload?`<div class="nxfw-receipt-zone"><div class="nxfw-upload-frame" id="nxfw-upload-frame"><input id="nxfw-receipt-file" class="nxfw-upload-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="انتخاب یا جایگزینی تصویر رسید"><div class="nxfw-upload-guide" data-upload-guide ${state.selectedDataUrl?'hidden':''}><span class="nxfw-upload-icon">${svg('upload')}</span><b>بارگذاری رسید پرداخت</b><small>تصویر رسید را انتخاب کنید · JPG، PNG یا WebP · حداکثر ۱٫۵ مگابایت پس از فشرده‌سازی</small></div><img id="nxfw-preview" class="nxfw-upload-preview" src="${state.selectedDataUrl||''}" alt="پیش‌نمایش رسید" ${state.selectedDataUrl?'':'hidden'}><button type="button" class="nxfw-upload-remove" data-nxfw-action="clear-file" aria-label="حذف تصویر رسید" ${state.selectedDataUrl?'':'hidden'}>×</button></div><button class="nxfw-payment-submit" data-nxfw-action="submit-receipt" ${state.selectedDataUrl?'':'disabled'}><span>ارسال رسید برای بررسی</span><i class="nxfw-payment-submit-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z"/></svg></i></button><p class="nxfw-payment-note">ارسال رسید به‌معنی تأیید پرداخت نیست؛ موجودی فقط پس از بررسی و تأیید مدیریت افزایش می‌یابد.</p></div>`:(status==='REVIEW'?`<div class="nxfw-receipt-success"><b>رسید شما با موفقیت دریافت شد</b>درخواست شارژ ثبت شده و برای مدیریت در صف بررسی قرار دارد. موجودی تا زمان تأیید پرداخت تغییری نمی‌کند.${state.receiptNotifyQueued===false?`<br><button class="nxfw-quick-links" data-nxfw-action="notify-retry" data-id="${Number(id)}">ارسال مجدد اعلان به مدیریت</button>`:''}</div>`:status==='PAID'?`<div class="nxfw-receipt-success"><b>پرداخت تأیید شده است</b>پرداخت توسط مدیریت تأیید شده و موجودی کیف پول به‌روزرسانی شده است.</div>`:status==='REJECTED'?`<div class="nxfw-payment-warning"><span class="nxfw-payment-warning-copy"><b>درخواست تأیید نشد</b><span>${esc(t.reject_reason||'برای راهنمایی بیشتر با پشتیبانی تماس بگیرید.')}</span></span></div>`:`<div class="nxfw-panel"><p class="nxfw-muted">${status==='EXPIRED'?'مهلت درخواست به پایان رسیده است. برای پرداخت، درخواست جدید بسازید.':esc(t.reject_reason||'برای این درخواست امکان ارسال رسید جدید وجود ندارد.')}</p></div>`);v.innerHTML=`<section class="nxfw-root nxfw-payment-detail" data-nxfw-root><div class="nxfw-payment-heading"><button class="nxfw-back" data-nxfw-action="back" aria-label="بازگشت">‹</button><div class="nxfw-payment-title"><span class="nxfw-payment-title-icon">${svg('card')}</span><b>پرداخت به کارت</b></div><div class="nxfw-payment-meta"><span class="nxfw-pill ${cls}">${label}</span><small>کد پیگیری: ${esc(t.public_code||`#${id}`)}</small></div></div><div class="nxfw-bank-card"><div class="nxfw-bank-copy"><div class="nxfw-bank-title"><span class="nxfw-bank-title-icon">${svg('wallet-card')}</span><span class="nxfw-bank-title-copy"><b>بانک مقصد</b>${t.bank_name?`<small>${esc(t.bank_name)}</small>`:''}</span></div><small class="nxfw-card-caption">شماره کارت</small><div class="nxfw-card-number-row"><b class="nxfw-card-number" dir="ltr">${esc(cardDisplay)}</b><button class="nxfw-copy-button" data-nxfw-action="copy" data-copy="${esc(cardRaw)}" aria-label="کپی شماره کارت" ${cardRaw?'':'disabled'}>${svg('copy')}</button></div><div class="nxfw-bank-owner"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5.2 20c.7-3.5 3.2-5.3 6.8-5.3s6.1 1.8 6.8 5.3"/></svg><span>به نام ${esc(t.card_owner||'نام صاحب کارت ثبت نشده')}</span></div></div><div class="nxfw-bank-art" aria-hidden="true"><img src="/miniapp/assets/icons/special/nexfai-payment-card.webp?v=20261210-r81" alt="" decoding="async"></div></div><div class="nxfw-amount-panel"><div class="nxfw-amount-cell"><small>مبلغ به تومان (تخمینی)</small><div class="nxfw-amount-value"><b>${latinNumber(t.amount_toman)}</b><em>تومان</em></div></div><div class="nxfw-amount-cell"><small>مبلغ به ریال (قابل کپی)</small><div class="nxfw-amount-value"><button class="nxfw-amount-copy" data-nxfw-action="copy" data-copy="${Number(t.amount_rial)||0}" aria-label="کپی مبلغ ریالی">${svg('copy')}</button><b>${latinNumber(t.amount_rial)}</b><em>ریال</em></div></div></div>${status==='WAITING_RECEIPT'?`<div class="nxfw-payment-timer">${svg('clock')}<b>مهلت پرداخت:</b><strong id="nxfw-countdown">در حال محاسبه مهلت…</strong></div>`:''}<div class="nxfw-payment-warning"><span class="nxfw-payment-warning-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 22 20a1.1 1.1 0 0 1-.95 1.65H2.95A1.1 1.1 0 0 1 2 20Z" style="fill:#f5ce61;stroke:#b78020;stroke-width:1.1"/><path d="M12 8v5.3" style="fill:none;stroke:#745018;stroke-width:2.1;stroke-linecap:round"/><circle cx="12" cy="17" r="1" style="fill:#745018"/></svg></span><span class="nxfw-payment-warning-copy"><b>توجه مهم:</b><span>مبلغ را دقیقاً به شماره کارت بالا واریز کنید.</span></span></div>${receiptBlock}${receiptPanel}${timeline.length?`<div class="nxfw-panel nxfw-history-panel"><h2>آخرین وضعیت‌ها</h2><div class="nxfw-timeline">${timeline.map(h=>{const [sl,sc]=statusInfo(h.new_status);return `<div><i class="${sc}"></i><b>${sl}</b><small>${esc(dateText(h.changed_at))}${h.reason?` · ${esc(h.reason)}`:''}</small></div>`}).join('')}</div></div>`:''}<div class="nxfw-bottom-actions"><button class="nxfw-secondary" data-nxfw-action="history" data-type="requests">پیگیری همه درخواست‌ها</button>${status==='EXPIRED'||status==='REJECTED'||status==='CANCELED'?'<button class="nxfw-primary" data-nxfw-action="new-topup">درخواست جدید</button>':''}</div><div class="nxfw-receipt-lightbox" id="nxfw-receipt-lightbox" hidden><button type="button" data-nxfw-action="close-receipt" aria-label="بستن">×</button><img id="nxfw-receipt-full" alt="تصویر کامل رسید"></div></section>`;if(state.expiryTimer)clearInterval(state.expiryTimer);state.receiptExpired=false;if(t.expires_at&&status==='WAITING_RECEIPT'){countdown(t.expires_at);state.expiryTimer=setInterval(()=>countdown(t.expires_at),1000)}}async function openReceipt(id){const box=$('#nxfw-receipt-lightbox'),img=$('#nxfw-receipt-full');if(!box||!img)return;const d=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}?include_receipt=1`);const t=d.topup||{};if(!t.receipt_base64)throw new Error('تصویر رسید در دسترس نیست.');img.src=`data:${t.receipt_media_type||'image/jpeg'};base64,${t.receipt_base64}`;box.hidden=false}
 async function fileToDataUrl(file){const allowed=['image/jpeg','image/png','image/webp'];if(!allowed.includes(file.type))throw new Error('فقط تصویر JPG، PNG یا WebP قابل ارسال است.');if(file.size<=1450000){return await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('خواندن تصویر ناموفق بود.'));r.readAsDataURL(file)})}if(typeof createImageBitmap!=='function')throw new Error('حجم تصویر بیش از حد مجاز است؛ تصویر کوچک‌تری انتخاب کنید.');const bitmap=await createImageBitmap(file);const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));const ctx=canvas.getContext('2d');if(!ctx)throw new Error('پردازش تصویر در این دستگاه در دسترس نیست.');ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();for(const q of [.84,.76,.68,.60,.52]){const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',q));if(blob&&blob.size<=1450000){return await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(String(fr.result));fr.onerror=()=>reject(new Error('پردازش تصویر ناموفق بود.'));fr.readAsDataURL(blob)})}}throw new Error('حجم تصویر پس از فشرده‌سازی هنوز بیش از حد مجاز است.')}
 async function submitReceipt(){if(state.receiptSubmitting)return;const id=new URLSearchParams(location.search).get('topup_id');if(!id)throw new Error('شناسه درخواست معتبر نیست.');if(state.receiptExpired)throw new Error('مهلت پرداخت این درخواست پایان یافته است؛ درخواست جدیدی ایجاد کنید.');if(!state.selectedDataUrl)throw new Error('ابتدا تصویر رسید را انتخاب کنید.');const btn=$('[data-nxfw-action="submit-receipt"]');const originalButton=btn?btn.innerHTML:'';state.receiptSubmitting=true;if(btn){btn.disabled=true;btn.classList.add('is-loading');btn.innerHTML='<span>در حال ارسال امن رسید…</span><i class="nxfw-payment-spinner" aria-hidden="true"></i>'}try{const r=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}/receipt`,{method:'POST',body:{image_base64:state.selectedDataUrl,mime_type:state.selectedDataUrl.slice(5,state.selectedDataUrl.indexOf(';'))}});state.selectedDataUrl='';state.selectedFile=null;state.receiptNotifyQueued=!!r.notification_queued;if(state.detailCache)delete state.detailCache[String(id)];toast(r.notification_queued?'رسید ثبت شد و برای مدیریت ارسال شد.':'رسید ثبت شد؛ اعلان مدیریت فعلاً در دسترس نیست.');await renderDetail(id)}catch(e){if(btn){btn.disabled=false;btn.classList.remove('is-loading');btn.innerHTML=originalButton}throw e}finally{state.receiptSubmitting=false}}
 async function renderHistory(type='transactions'){state.historyType=type;const v=$('#view');loading(type==='requests'?'پیگیری درخواست‌ها':'تاریخچه تراکنش‌ها');const token=++state.renderToken;const query=state.historyQuery||'';const filter=state.historyFilter||'ALL';const page=state.historyPage||1;const d=await api(`/api/miniapp/wallet/history?type=${encodeURIComponent(type)}&page=${page}&limit=20&filter=${encodeURIComponent(filter)}&q=${encodeURIComponent(query)}`);if(token!==state.renderToken||!isWalletPath())return;state.historyData=d;const items=d.items||[];const isReq=type==='requests';const filters=isReq?[['ALL','همه'],['IN_PROGRESS','در جریان'],['PAID','موفق'],['REJECTED','ردشده'],['CLOSED','بسته‌شده']]:[['ALL','همه'],['DEPOSIT','واریز'],['PURCHASE','خرید'],['TRANSFER','انتقال'],['OUTGOING','خروجی']];v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header(isReq?'پیگیری درخواست‌ها':'تاریخچه تراکنش‌ها','سوابق از دیتابیس کیف پول دریافت می‌شوند')}<div class="nxfw-tabs"><button data-nxfw-action="history" data-type="transactions" class="${isReq?'':'active'}">تراکنش‌ها</button><button data-nxfw-action="history" data-type="requests" class="${isReq?'active':''}">درخواست‌های شارژ</button></div><div class="nxfw-search"><span>${svg('search')}</span><input id="nxfw-history-search" value="${esc(query)}" placeholder="جست‌وجو با کد، مبلغ یا شناسه"><button data-nxfw-action="search-history">جست‌وجو</button></div><div class="nxfw-filters">${filters.map(([k,l])=>`<button data-nxfw-action="filter" data-filter="${k}" class="${filter===k?'active':''}">${l}</button>`).join('')}</div><div class="nxfw-history-summary"><span>تعداد موارد</span><b>${fa(d.total||0)}</b>${isReq?'':`<span>مجموع شارژ موفق</span><b>${money(d.summary?.total_deposited_toman||0)}</b>`}</div>${items.length?`<div class="nxfw-list">${items.map(x=>{if(isReq){const [label,cls]=statusInfo(x.status);return `<button class="nxfw-row nxfw-row-button" data-nxfw-action="detail" data-id="${Number(x.id)}"><span class="nxfw-row-icon">${svg('clock')}</span><span class="nxfw-row-main"><b>${esc(x.public_code||`#${x.id}`)}</b><small>${money(x.amount_toman)} · ${esc(dateText(x.created_at))}</small></span><span class="nxfw-pill ${cls}">${label}</span></button>`}const amount=Number(x.amount)||0;return `<div class="nxfw-row"><span class="nxfw-row-icon">${svg('wallet')}</span><span class="nxfw-row-main"><b>${esc(x.reason||x.kind||'تراکنش')}</b><small>#${fa(x.id)} · ${esc(dateText(x.created_at))}</small></span><strong class="${amount>=0?'positive':'negative'}">${amount>=0?'+':'−'}${fa(Math.abs(amount))}</strong></div>`}).join('')}</div>`:'<div class="nxfw-empty">موردی با این فیلتر پیدا نشد.</div>'}<div class="nxfw-pagination"><button data-nxfw-action="history-page" data-page="${Math.max(1,page-1)}" ${page<=1?'disabled':''}>قبلی</button><span>صفحه ${fa(page)} از ${fa(d.pages||1)}</span><button data-nxfw-action="history-page" data-page="${Math.min(Number(d.pages||1),page+1)}" ${!d.has_more?'disabled':''}>بعدی</button></div></section>`}
