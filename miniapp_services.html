@@ -10,12 +10,12 @@
 <meta property="og:site_name" content="NEXFAI">
 <meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">
 <title>NEXFAI PREMIUM</title>
-<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r73-entry">
+<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">
 <link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">
-<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r70.css?v=20261210-r73-preserve-active-js">
+<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r74.css?v=20261210-r74-resume-viewport-fix">
 <script>
 (()=>{'use strict';
 const readParams=raw=>{try{return new URLSearchParams(String(raw||'').replace(/^#/,'').replace(/^\?/,'') )}catch(_){return new URLSearchParams()}};
@@ -28,17 +28,20 @@ const dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};
 const postEvent=(eventType,eventData)=>{const payload=eventData===undefined?'':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent==='function'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify==='function'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage==='function'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),'*');return true}}catch(_){}return false};
 const signalReady=()=>{const w=sdk();if(w&&typeof w.ready==='function'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent('web_app_ready');return webAppReady||fallbackReady};
 const ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand==='function'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent('web_app_expand');return false};
-const syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+'px');set('--nxf-safe-top',s.top);set('--nxf-safe-bottom',s.bottom);set('--nxf-content-top',c.top);set('--nxf-content-bottom',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const h=n(w.viewportStableHeight)||n(w.viewportHeight)||n(vv)||n(root.clientHeight)||n(window.innerHeight);if(h>0)root.style.setProperty('--nxf-app-height',h+'px')}catch(_){}};
-const configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,'7.7','disableVerticalSwipes')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor('#F7F6F3')}catch(_){}try{w.setBackgroundColor('#F7F6F3')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent==='function'){eventsBound=true;try{w.onEvent('viewportChanged',event=>{syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false)ensureExpanded()})}catch(_){};['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','themeChanged','activated','deactivated'].forEach(name=>{try{w.onEvent(name,syncViewport)}catch(_){}})}};
-window.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||''}catch(_){return launchData||''}},postEvent,ready:signalReady,expand:ensureExpanded,sdk};
+const syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+'px');set('--nxf-safe-top',s.top);set('--nxf-safe-bottom',s.bottom);set('--nxf-content-top',c.top);set('--nxf-content-bottom',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty('--nxf-app-height',Math.ceil(h)+'px')}catch(_){}};
+const scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};
+const handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch('seyed:tma-activated')};
+const handleDeactivated=()=>{dispatch('seyed:tma-deactivated')};
+const configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,'7.7','disableVerticalSwipes')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor('#F7F6F3')}catch(_){}try{w.setBackgroundColor('#F7F6F3')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent==='function'){eventsBound=true;try{w.onEvent('viewportChanged',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};['safeAreaChanged','contentSafeAreaChanged','fullscreenChanged','themeChanged'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent('activated',handleActivated)}catch(_){}try{w.onEvent('deactivated',handleDeactivated)}catch(_){}}};
+window.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||''}catch(_){return launchData||''}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};
 const onReady=()=>{signalReady();configure();dispatch('seyed:tma-ready')};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',onReady,{once:true});else onReady();
 const loadSdk=()=>{if(sdk()){configure();dispatch('seyed:tma-sdk-ready');return}if(document.querySelector('script[data-nxf-telegram-sdk]'))return;const s=document.createElement('script');s.dataset.nxfTelegramSdk='1';s.src='https://telegram.org/js/telegram-web-app.js?65';s.async=true;s.onload=()=>{configure();dispatch('seyed:tma-sdk-ready')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS='unavailable';dispatch('seyed:tma-sdk-ready')};document.head.appendChild(s)};
 loadSdk();
-window.addEventListener('resize',syncViewport,{passive:true});document.addEventListener('visibilitychange',syncViewport,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener('resize',syncViewport,{passive:true});
+window.addEventListener('resize',scheduleViewportSync,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleViewportSync()},{passive:true});window.addEventListener('pageshow',scheduleViewportSync,{passive:true});window.addEventListener('focus',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleViewportSync,{passive:true});
 })();
 </script>
-<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r70.js?v=20261210-r73-preserve-active-js" defer onerror="window.dispatchEvent(new CustomEvent('nxf:app-failed',{detail:{reason:'miniapp-js-load'}}))"></script>
+<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r74.js?v=20261210-r74-resume-viewport-fix" defer onerror="window.dispatchEvent(new CustomEvent('nxf:app-failed',{detail:{reason:'miniapp-js-load'}}))"></script>
 <style id="nxf-entry-splash-style">
 #nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}
 #nxf-entry-splash[hidden]{display:none!important}
@@ -69,7 +72,7 @@ window.addEventListener('resize',syncViewport,{passive:true});document.addEventL
 </head>
 <body>
 <div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه‌اندازی فروشگاه">
-  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r73-entry" alt="" decoding="async" fetchpriority="high">
+  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">
   <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">
