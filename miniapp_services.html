@@ -10,12 +10,12 @@
 <meta property="og:site_name" content="NEXFAI">
 <meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">
 <title>NEXFAI PREMIUM</title>
-<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r71-entry">
+<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r72-entry">
 <link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">
-<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r70.css?v=20261210-r70.0">
+<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r70.css?v=20261210-r72-fast-startup">
 <script>
 (()=>{'use strict';
 const readParams=raw=>{try{return new URLSearchParams(String(raw||'').replace(/^#/,'').replace(/^\?/,'') )}catch(_){return new URLSearchParams()}};
@@ -38,20 +38,38 @@ loadSdk();
 window.addEventListener('resize',syncViewport,{passive:true});document.addEventListener('visibilitychange',syncViewport,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener('resize',syncViewport,{passive:true});
 })();
 </script>
-<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r70.js?v=20261210-r70.0" defer></script>
+<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r70.js?v=20261210-r72-fast-startup" defer onerror="window.dispatchEvent(new Event('nxf:app-failed'))"></script>
 <style id="nxf-entry-splash-style">
 #nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}
 #nxf-entry-splash[hidden]{display:none!important}
 #nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}
 #nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 2000ms linear forwards;will-change:transform;filter:drop-shadow(0 0 3px rgba(145,42,224,.55))}
+#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 2000ms linear forwards;will-change:transform}
+#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}
+#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}
+#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}
 @keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}
 </style>
+<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">
 </head>
 <body>
 <div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه‌اندازی فروشگاه">
-  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r71-entry" alt="" decoding="async" fetchpriority="high">
+  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r72-entry" alt="" decoding="async" fetchpriority="high">
   <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">
@@ -69,19 +87,36 @@ window.addEventListener('resize',syncViewport,{passive:true});document.addEventL
     <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>
     <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>
   </svg>
+  <div class="nxf-entry-failure" hidden>
+    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>
+    <button type="button" onclick="location.reload()">تلاش دوباره</button>
+  </div>
 </div>
 <script id="nxf-entry-splash-control">
 (()=>{'use strict';
  const splash=document.getElementById('nxf-entry-splash');
- const fill=splash&&splash.querySelector('.nxf-entry-fill');
- if(!splash||!fill)return;
- const finish=()=>{if(!splash.hidden){splash.hidden=true;splash.setAttribute('aria-hidden','true')}};
- if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
- fill.addEventListener('animationend',finish,{once:true});
- window.setTimeout(finish,2400);
+ if(!splash)return;
+ const failure=splash.querySelector('.nxf-entry-failure');
+ let appReady=false,minTimeReady=false,failed=false;
+ const finish=()=>{
+  if(!appReady||!minTimeReady||failed||splash.hidden)return;
+  splash.hidden=true;splash.setAttribute('aria-hidden','true');
+ };
+ const fail=()=>{
+  if(failed||splash.hidden)return;
+  failed=true;
+  if(failure)failure.hidden=false;
+ };
+ window.addEventListener('nxf:app-ready',()=>{appReady=true;finish()},{once:true});
+ window.addEventListener('nxf:app-failed',fail);
+ window.__NXFAI_ENTRY_FAIL=fail;
+ const reduced=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+ if(reduced){minTimeReady=true;finish()}
+ else window.setTimeout(()=>{minTimeReady=true;finish()},2000);
+ window.setTimeout(()=>{if(!appReady)fail()},8000);
 })();
 </script>
-<div id="app"><main id="view"><section class="nxf-boot-fallback" role="status"><img src="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png" alt=""><strong>NEXFAI PREMIUM</strong><span>در حال آماده‌سازی فروشگاه…</span></section></main></div>
+<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>
 <noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>
 <div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>
 </body>
