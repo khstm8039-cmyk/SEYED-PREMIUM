@@ -23350,32 +23350,21 @@ def _miniapp_http_post(handler, route, method):
             valid_mime = next((key for key, valid in signatures.items() if valid), None)
             if not valid_mime or (mime not in signatures and mime != "application/octet-stream") or (mime in signatures and mime != valid_mime):
                 raise ValueError("فقط تصویر معتبر JPG، PNG یا WebP قابل ارسال است.")
+            # Validate the image once, but preserve its original bytes. Re-encoding every
+            # upload on the request thread was the main avoidable source of latency and
+            # could also soften small receipt text. Telegram notification is queued later.
             try:
-                from PIL import Image, ImageOps
+                from PIL import Image
                 with Image.open(io.BytesIO(image_bytes)) as source_image:
                     if source_image.width * source_image.height > 24_000_000:
                         raise ValueError("ابعاد تصویر رسید بیش از حد مجاز است.")
                     source_image.verify()
-                with Image.open(io.BytesIO(image_bytes)) as source_image:
-                    safe_image = ImageOps.exif_transpose(source_image).convert("RGB")
-                    safe_image.thumbnail((2400, 2400))
-                    image_bytes = b""
-                    for quality in (92, 90, 88, 86, 84, 82, 80):
-                        safe_buffer = io.BytesIO()
-                        safe_image.save(safe_buffer, format="JPEG", quality=quality, optimize=True, progressive=True)
-                        candidate = safe_buffer.getvalue()
-                        if candidate and len(candidate) <= 10 * 1024 * 1024:
-                            image_bytes = candidate
-                            break
-                    if not image_bytes:
-                        raise ValueError("حجم تصویر پس از آماده‌سازی همچنان بیش از ۱۰ مگابایت است.")
             except ValueError:
                 raise
             except Exception as exc:
                 raise ValueError("فایل ارسالی یک تصویر سالم و قابل‌خواندن نیست.") from exc
             if not image_bytes or len(image_bytes) > 10 * 1024 * 1024:
                 raise ValueError("حجم تصویر نهایی باید حداکثر ۱۰ مگابایت باشد.")
-            valid_mime = "image/jpeg"
             payer_reference = normalize_ascii_digits(str(body.get("payer_reference") or "").strip())[:100]
             payer_card_last4 = normalize_ascii_digits(str(body.get("payer_card_last4") or "").strip())
             if payer_card_last4 and not re.fullmatch(r"[0-9]{4}", payer_card_last4):
