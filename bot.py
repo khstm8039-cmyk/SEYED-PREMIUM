@@ -1,6 +1,6 @@
 """NEXFAI 💎 | NEXFAI Telegram storefront — single-file application.
 
-Build: 2026.12.10-nexfai-r76-special-cards-safe
+Build: 2026.12.10-nexfai-r77-cart-final
 All application Python logic is embedded in this file. Runtime assets and the
 SQLite database remain external; secrets are read from environment variables.
 """
@@ -13892,9 +13892,11 @@ async def _text_message_impl(update: Update, context: ContextTypes.DEFAULT_TYPE)
         await message.reply_text("این مرحله منتظر متن است. عکس دریافت نشد؛ برای لغو /cancel را بزن.")
         return
 
-    # Customer receipts: match the photo to exactly one pending order; never infer payment from a text claim.
+    # Customer receipts: one upload can cover one grouped Mini App cart checkout;
+    # legacy single-order receipt matching remains unchanged.
     if message and message.photo and user and user.id != ADMIN_ID:
         pending_id = user_data.get("pending_receipt_order_id")
+        cart_checkout = None
         with db() as con:
             if pending_id:
                 pending_rows = con.execute(
@@ -13904,32 +13906,111 @@ async def _text_message_impl(update: Update, context: ContextTypes.DEFAULT_TYPE)
                     (int(pending_id), user.id),
                 ).fetchall()
             else:
-                pending_rows = con.execute(
-                    "SELECT o.id, o.user_id, o.product_id, o.price, o.currency, o.order_details, p.name "
-                    "FROM orders o LEFT JOIN products p ON p.id=o.product_id "
-                    "WHERE o.user_id=? AND o.status='در انتظار ارسال رسید' ORDER BY o.id DESC LIMIT 2",
+                cart_rows = con.execute(
+                    "SELECT * FROM miniapp_cart_checkouts WHERE user_id=? AND status='AWAITING_RECEIPT' ORDER BY id DESC LIMIT 2",
                     (user.id,),
                 ).fetchall()
-        if len(pending_rows) != 1:
+                if len(cart_rows) == 1:
+                    cart_checkout = cart_rows[0]
+                    try:
+                        cart_order_ids = [int(x) for x in json.loads(cart_checkout["order_ids_json"] or "[]") if int(x) > 0]
+                    except (ValueError, TypeError, json.JSONDecodeError):
+                        cart_order_ids = []
+                    if cart_order_ids:
+                        placeholders = ",".join("?" for _ in cart_order_ids)
+                        other_pending = con.execute(
+                            "SELECT 1 FROM orders WHERE user_id=? AND status='در انتظار ارسال رسید' "
+                            f"AND id NOT IN ({placeholders}) LIMIT 1",
+                            (user.id, *cart_order_ids),
+                        ).fetchone()
+                        if other_pending:
+                            # Never guess which purchase a receipt belongs to when a legacy
+                            # single-order checkout and a grouped cart checkout are both pending.
+                            cart_checkout = "ambiguous"
+                            pending_rows = []
+                        else:
+                            pending_rows = con.execute(
+                                "SELECT o.id,o.user_id,o.product_id,o.price,o.currency,o.order_details,p.name "
+                                "FROM orders o LEFT JOIN products p ON p.id=o.product_id "
+                                f"WHERE o.id IN ({placeholders}) AND o.user_id=? AND o.status='در انتظار ارسال رسید' ORDER BY o.id",
+                                (*cart_order_ids, user.id),
+                            ).fetchall()
+                            if len(pending_rows) != len(cart_order_ids):
+                                pending_rows = []
+                    else:
+                        pending_rows = []
+                elif len(cart_rows) > 1:
+                    pending_rows = []
+                    cart_checkout = "ambiguous"
+                else:
+                    pending_rows = con.execute(
+                        "SELECT o.id, o.user_id, o.product_id, o.price, o.currency, o.order_details, p.name "
+                        "FROM orders o LEFT JOIN products p ON p.id=o.product_id "
+                        "WHERE o.user_id=? AND o.status='در انتظار ارسال رسید' ORDER BY o.id DESC LIMIT 2",
+                        (user.id,),
+                    ).fetchall()
+        if cart_checkout == "ambiguous":
+            await message.reply_text("چند سبد خرید منتظر رسید دارید. برای جلوگیری از ثبت رسید روی سفارش اشتباه، لطفاً ابتدا با پشتیبانی هماهنگ کنید.")
+            return
+        if len(pending_rows) != 1 and not (cart_checkout and cart_checkout != "ambiguous" and len(pending_rows) > 1):
             if len(pending_rows) > 1:
                 await message.reply_text("چند سفارش منتظر رسید دارید. برای جلوگیری از ثبت رسید روی سفارش اشتباه، با پشتیبانی تماس بگیرید و شماره سفارش را مشخص کنید.")
             else:
                 await message.reply_text("سفارش فعالی که منتظر رسید باشد پیدا نشد. ابتدا سفارش را از فروشگاه ثبت کنید.")
             return
-        order = pending_rows[0]
         file_id = message.photo[-1].file_id
         with db() as con:
-            cur = con.execute(
-                "UPDATE orders SET receipt_file_id=?, receipt_submitted_at=CURRENT_TIMESTAMP, status='در انتظار بررسی رسید' "
-                "WHERE id=? AND user_id=? AND status='در انتظار ارسال رسید'",
-                (file_id, int(order["id"]), user.id),
-            )
-            if cur.rowcount == 1:
-                log_order_event(con, int(order["id"]), "receipt_uploaded", "در انتظار بررسی رسید", "تصویر رسید توسط مشتری ارسال شد.", user.id)
-        if cur.rowcount != 1:
-            await message.reply_text("وضعیت سفارش تغییر کرده است؛ رسید ثبت نشد. لطفاً از پشتیبانی پیگیری کن.")
-            return
+            con.execute("BEGIN IMMEDIATE")
+            if cart_checkout and cart_checkout != "ambiguous":
+                changed_ids = []
+                for order in pending_rows:
+                    cur = con.execute(
+                        "UPDATE orders SET receipt_file_id=?, receipt_submitted_at=CURRENT_TIMESTAMP, status='در انتظار بررسی رسید' "
+                        "WHERE id=? AND user_id=? AND status='در انتظار ارسال رسید'",
+                        (file_id, int(order["id"]), user.id),
+                    )
+                    if cur.rowcount == 1:
+                        changed_ids.append(int(order["id"]))
+                        log_order_event(con, int(order["id"]), "receipt_uploaded", "در انتظار بررسی رسید", "تصویر رسید سبد خرید توسط مشتری ارسال شد.", user.id)
+                if len(changed_ids) != len(pending_rows):
+                    raise RuntimeError("وضعیت یکی از ردیف‌های سبد تغییر کرده است؛ رسید گروهی ثبت نشد.")
+                con.execute("UPDATE miniapp_cart_checkouts SET status='RECEIPT_SUBMITTED',receipt_file_id=?,updated_at=? WHERE id=? AND user_id=? AND status='AWAITING_RECEIPT'",
+                            (file_id, utc_now().isoformat(timespec="seconds"), int(cart_checkout["id"]), user.id))
+            else:
+                order = pending_rows[0]
+                cur = con.execute(
+                    "UPDATE orders SET receipt_file_id=?, receipt_submitted_at=CURRENT_TIMESTAMP, status='در انتظار بررسی رسید' "
+                    "WHERE id=? AND user_id=? AND status='در انتظار ارسال رسید'",
+                    (file_id, int(order["id"]), user.id),
+                )
+                if cur.rowcount == 1:
+                    log_order_event(con, int(order["id"]), "receipt_uploaded", "در انتظار بررسی رسید", "تصویر رسید توسط مشتری ارسال شد.", user.id)
+                else:
+                    changed_ids = []
+            con.commit()
         user_data.pop("pending_receipt_order_id", None)
+        if cart_checkout and cart_checkout != "ambiguous":
+            order_lines = "\n".join(f"#{int(o['id'])} · {o['name'] or ('محصول #' + str(o['product_id']))} · {int(o['price'] or 0):,} {o['currency'] or 'تومان'}" for o in pending_rows)
+            order_buttons = []
+            for order in pending_rows[:10]:
+                order_buttons.append([InlineKeyboardButton(f"🔎 سفارش #{int(order['id'])}", callback_data=f"admin_order_view_{int(order['id'])}")])
+                order_buttons.append([InlineKeyboardButton(f"✅ تأیید #{int(order['id'])}", callback_data=f"admin_order_approve_{int(order['id'])}", style="success"),
+                                      InlineKeyboardButton(f"❌ رد #{int(order['id'])}", callback_data=f"admin_order_reject_{int(order['id'])}", style="danger")])
+            admin_caption = (f"🧾 رسید سبد خرید {cart_checkout['checkout_code']}\nکاربر: {user.full_name} (@{user.username or 'بدون‌نام'}) · {user.id}\n" + order_lines + "\n⚠️ رسید فقط برای بررسی ارسال شده و به معنی تأیید پرداخت نیست.")
+            admin_markup = InlineKeyboardMarkup(order_buttons) if order_buttons else None
+            try:
+                await context.bot.send_photo(chat_id=ADMIN_ID, photo=file_id, caption=admin_caption[:1024], reply_markup=admin_markup)
+                if len(admin_caption) > 1024:
+                    await context.bot.send_message(chat_id=ADMIN_ID, text=admin_caption[1024:3900], reply_markup=admin_markup)
+            except Exception:
+                logger.exception("Could not forward cart receipt %s to admin", cart_checkout["checkout_code"])
+                try:
+                    await context.bot.send_message(chat_id=ADMIN_ID, text=admin_caption[:3900], reply_markup=admin_markup)
+                except Exception:
+                    logger.exception("Could not send cart receipt notification")
+            await message.reply_text(f"✅ رسید سبد خرید {cart_checkout['checkout_code']} برای {len(pending_rows)} ردیف سفارش ثبت شد. پرداخت پس از بررسی مدیر تأیید می‌شود.")
+            return
+        order = pending_rows[0]
         admin_caption = (
             f"🧾 رسید جدید برای سفارش #{order['id']}\n"
             f"👤 کاربر: {user.full_name} (@{user.username or 'بدون‌نام'})\n"
@@ -15954,7 +16035,7 @@ _MINIAPP_WALLET_NOTIFY_LOCK = threading.Lock()
 _MINIAPP_WALLET_NOTIFY_PENDING = set()  # top-up IDs with a background admin notification in flight
 _MINIAPP_AI_LOCKS = {}
 _MINIAPP_STARS_RECONCILIATION_LOCK = threading.Lock()
-_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r76.css?v=20261210-r76-special-cards-safe">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r76.js?v=20261210-r76-special-cards-safe" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 2000ms linear forwards;will-change:transform}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n const reduced=!!(window.matchMedia&&window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches);\n if(reduced){minTimeReady=true;finish()}\n else window.setTimeout(()=>{minTimeReady=true;finish()},2000);\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
+_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r77.css?v=20261210-nexfai-cart-r77-final2">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r77.js?v=20261210-nexfai-cart-r77-final2" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 2000ms linear forwards;will-change:transform}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n const reduced=!!(window.matchMedia&&window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches);\n if(reduced){minTimeReady=true;finish()}\n else window.setTimeout(()=>{minTimeReady=true;finish()},2000);\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
 _MINIAPP_HTML_BYTES = _MINIAPP_HTML.encode("utf-8")
 _MINIAPP_HTML_GZIP = gzip.compress(_MINIAPP_HTML_BYTES, compresslevel=6, mtime=0)
 _MINIAPP_HTML_BR = _miniapp_brotli.compress(_MINIAPP_HTML_BYTES, quality=5) if _miniapp_brotli else None
@@ -16920,6 +17001,22 @@ def _miniapp_ensure_schema():
             if key:
                 con.execute("INSERT OR IGNORE INTO miniapp_categories(category_key,display_name,icon,active,sort_order,updated_at) VALUES(?,?, '✦',1,0,?)",
                             (key, key.replace('_',' ').title(), iran_timestamp_now()))
+        # NEXFAI R77: additive, user-owned persistent cart and grouped checkout ledger.
+        # Existing orders, balances, payments and catalog rows are never rebuilt.
+        con.execute("""CREATE TABLE IF NOT EXISTS miniapp_cart_items (
+            user_id INTEGER NOT NULL, product_id INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL, PRIMARY KEY(user_id,product_id),
+            CHECK(quantity BETWEEN 1 AND 99))""")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_miniapp_cart_items_user ON miniapp_cart_items(user_id,updated_at DESC)")
+        con.execute("""CREATE TABLE IF NOT EXISTS miniapp_cart_state (
+            user_id INTEGER PRIMARY KEY, coupon_code TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)""")
+        con.execute("""CREATE TABLE IF NOT EXISTS miniapp_cart_checkouts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, checkout_code TEXT NOT NULL UNIQUE, user_id INTEGER NOT NULL,
+            payment_method TEXT NOT NULL, coupon_code TEXT NOT NULL DEFAULT '', subtotal INTEGER NOT NULL,
+            discount INTEGER NOT NULL DEFAULT 0, total INTEGER NOT NULL, currency TEXT NOT NULL DEFAULT 'تومان',
+            status TEXT NOT NULL, order_ids_json TEXT NOT NULL DEFAULT '[]', receipt_file_id TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_miniapp_cart_checkouts_user ON miniapp_cart_checkouts(user_id,id DESC)")
         defaults = {'welcome_title':'خدمات دیجیتال تو، در یک تجربه متفاوت.','welcome_subtitle':'همه‌چیز برای یک خرید مطمئن و ساده آماده است.','maintenance_notice':'در حال حاضر خدمات جدید موقتاً در دسترس نیستند.','announcement_text':'','accent_color':'#2d9cff','support_manager_username':'Ashraf_Tak_87'}
         for key, value in defaults.items():
             con.execute("INSERT OR IGNORE INTO miniapp_settings(setting_key,setting_value,updated_at) VALUES(?,?,?)", (key,value,iran_timestamp_now()))
@@ -18331,7 +18428,7 @@ def _miniapp_send_html(handler):
         ("Cache-Control", cache_policy),
         ("Vary", "Accept-Encoding"),
         ("ETag", etag),
-        ("X-SEYED-MiniApp-Build", "2026.12.10-nexfai-r76-special-cards-safe"),
+        ("X-SEYED-MiniApp-Build", "2026.12.10-nexfai-r77-cart-final"),
         ("X-Content-Type-Options", "nosniff"),
         ("Referrer-Policy", "no-referrer"),
         ("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org https://t.me; base-uri 'none'; form-action 'self'"),
@@ -19814,6 +19911,388 @@ def _customer_coupon_verified_profit(con, category, product_name, original_price
     return profit if profit > 0 else None
 
 
+
+def _miniapp_cart_read_lines(user_id):
+    """Load a user's persisted cart and resolve each line against the live server catalog."""
+    with db() as con:
+        rows = con.execute(
+            "SELECT ci.product_id,ci.quantity,p.* FROM miniapp_cart_items ci "
+            "LEFT JOIN products p ON p.id=ci.product_id WHERE ci.user_id=? ORDER BY ci.created_at,ci.product_id",
+            (int(user_id),),
+        ).fetchall()
+    lines = []
+    for row in rows:
+        raw = dict(row)
+        product_id = int(raw.get("product_id") or 0)
+        quantity = max(1, min(99, int(raw.get("quantity") or 1)))
+        product = _miniapp_get_product(product_id) if product_id else None
+        if not product:
+            lines.append({"product_id": product_id, "name": str(raw.get("name") or "محصول حذف‌شده"),
+                          "category": str(raw.get("category") or ""), "quantity": quantity,
+                          "unit_price": 0, "line_total": 0, "currency": str(raw.get("currency") or "تومان"),
+                          "available": False, "price_available": False, "inventory_enabled": False,
+                          "stock_quantity": None, "form_schema": [], "description": "این محصول دیگر در کاتالوگ فعال نیست."})
+            continue
+        try:
+            unit_price, currency, _quote, delivery_mode = _miniapp_checkout_quote(raw)
+            inventory_enabled = bool(product.get("inventory_enabled"))
+            stock_quantity = product.get("stock_quantity")
+            stock_available = (not inventory_enabled) or int(stock_quantity or 0) >= quantity
+            available = bool(product.get("available")) and bool(product.get("price_available")) and delivery_mode != "auto" and stock_available
+            if not available:
+                unit_price = 0
+        except Exception:
+            unit_price, currency, available = 0, str(product.get("currency") or "تومان"), False
+        lines.append({
+            "product_id": product_id, "name": str(product.get("name") or "محصول"),
+            "category": str(product.get("category") or ""), "category_label": str(product.get("category_label") or ""),
+            "description": str(product.get("short_description") or product.get("description") or ""),
+            "quantity": quantity, "unit_price": int(unit_price or 0), "line_total": int(unit_price or 0) * quantity,
+            "currency": str(currency or product.get("currency") or "تومان"),
+            "available": bool(available), "price_available": bool(unit_price and available),
+            "inventory_enabled": bool(product.get("inventory_enabled")),
+            "stock_quantity": product.get("stock_quantity"), "form_schema": product.get("form_schema") or [],
+            "custom_stars": bool(product.get("custom_stars")), "_raw": raw, "_product": product,
+        })
+    return lines
+
+
+def _miniapp_cart_coupon_check(user_id, lines, code, username="", con=None):
+    """Validate one coupon against a single product/cart scope using existing authoritative rules."""
+    clean = str(code or "").strip().upper()
+    if not clean:
+        return {"ok": True, "code": "", "discount": 0, "message": ""}
+    if not re.fullmatch(r"[A-Z0-9_-]{2,64}", clean):
+        return {"ok": False, "code": clean, "discount": 0, "message": "ساختار کد تخفیف معتبر نیست."}
+    if not lines:
+        return {"ok": False, "code": clean, "discount": 0, "message": "سبد خرید خالی است."}
+    if len({int(x["product_id"]) for x in lines}) != 1:
+        return {"ok": False, "code": clean, "discount": 0, "message": "برای جلوگیری از محاسبه اشتباه، کد تخفیف فعلاً فقط برای یک محصول متفاوت قابل اعمال است."}
+    categories = {str(x.get("category") or "").strip().lower() for x in lines}
+    if len(categories) != 1:
+        return {"ok": False, "code": clean, "discount": 0, "message": "دسته‌بندی محصول برای اعمال این کد معتبر نیست."}
+    subtotal = sum(int(x.get("line_total") or 0) for x in lines)
+    if subtotal <= 0 or any(not x.get("available") or x.get("currency") != "تومان" for x in lines):
+        return {"ok": False, "code": clean, "discount": 0, "message": "قیمت یا موجودی سبد هنوز قابل تأیید نیست."}
+    if clean.startswith("SP-") and any(int(x.get("quantity") or 1) != 1 for x in lines):
+        return {"ok": False, "code": clean, "discount": 0, "message": "این کد معرفی برای یک واحد محصول محاسبه شده است؛ برای جلوگیری از تخفیف بیش از حاشیه سود، تعداد را به ۱ کاهش دهید یا کد را حذف کنید."}
+
+    def _validate_on_connection(connection):
+        unique_name = str(lines[0].get("name") or "")
+        result = validate_coupon_for_order(connection, clean, int(user_id), subtotal,
+                                           next(iter(categories)), unique_name, username)
+        if not result.get("ok"):
+            return {"ok": False, "code": clean, "discount": 0,
+                    "message": str(result.get("reason") or "کد تخفیف معتبر نیست.")}
+        return {"ok": True, "code": str(result.get("code") or clean),
+                "discount": int(result.get("discount") or 0),
+                "final_price": int(result.get("final_price") or subtotal),
+                "message": "کد تخفیف معتبر است و اعمال شد."}
+
+    if con is not None:
+        return _validate_on_connection(con)
+    with db() as local_con:
+        return _validate_on_connection(local_con)
+
+
+def _miniapp_cart_snapshot(user_id, username=""):
+    lines = _miniapp_cart_read_lines(user_id)
+    unavailable_count = sum(1 for x in lines if not x.get("available"))
+    all_lines_ready = bool(lines) and unavailable_count == 0 and all(
+        str(x.get("currency") or "") == "تومان" and int(x.get("unit_price") or 0) > 0 for x in lines
+    )
+    currencies = {str(x.get("currency") or "") for x in lines if x.get("available")}
+    if len(currencies) > 1:
+        all_lines_ready = False
+        unavailable_count = max(1, unavailable_count)
+    subtotal_raw = sum(int(x.get("line_total") or 0) for x in lines)
+    with db() as con:
+        user = con.execute("SELECT balance FROM users WHERE user_id=?", (int(user_id),)).fetchone()
+        cart_state = con.execute("SELECT coupon_code FROM miniapp_cart_state WHERE user_id=?", (int(user_id),)).fetchone()
+    wallet_balance = int(user["balance"] or 0) if user else 0
+    coupon_code = str(cart_state["coupon_code"] or "") if cart_state else ""
+    coupon = _miniapp_cart_coupon_check(user_id, lines, coupon_code, username) if coupon_code else {"ok": True, "code": "", "discount": 0, "message": ""}
+    discount_raw = int(coupon.get("discount") or 0) if coupon.get("ok") else 0
+    card_number = str(bot_text("payment_card_number") or "").strip()
+    card_ready = bool(card_number and card_number.casefold() not in {"هنوز تنظیم نشده", "تنظیم نشده", "ثبت نشده"})
+    # Existing manual card-to-card verification is per order. A grouped receipt must
+    # not expose independently approvable multi-product orders as one atomic payment.
+    card_to_card_available = bool(
+        all_lines_ready and card_ready and len(lines) == 1 and
+        not any(bool(x.get("inventory_enabled")) for x in lines)
+    )
+    card_to_card_reason = "ارسال رسید و تأیید مدیر"
+    if not all_lines_ready:
+        card_to_card_reason = "ابتدا قیمت و موجودی همه محصولات باید تأیید شود."
+    elif len(lines) > 1:
+        card_to_card_reason = "کارت‌به‌کارت فعلاً برای یک نوع محصول در هر سفارش فعال است؛ برای چند محصول از اعتبار نکسا استفاده کنید."
+    elif any(bool(x.get("inventory_enabled")) for x in lines):
+        card_to_card_reason = "برای رزرو اتمیک موجودی این محصول، از اعتبار نکسا استفاده کنید."
+    elif not card_ready:
+        card_to_card_reason = "اطلاعات کارت پرداخت هنوز توسط مدیریت تنظیم نشده است."
+    total_raw = max(0, subtotal_raw - discount_raw)
+    wallet_available = bool(all_lines_ready and wallet_balance >= total_raw and total_raw > 0)
+    coupon_ready = (not coupon_code) or bool(coupon.get("ok"))
+    checkout_block_reason = ""
+    if not lines:
+        checkout_block_reason = "سبد خرید خالی است."
+    elif not all_lines_ready:
+        checkout_block_reason = "قیمت یا موجودی حداقل یک محصول قابل تأیید نیست؛ ابتدا همان محصول را بررسی یا حذف کنید."
+    elif not coupon_ready:
+        checkout_block_reason = str(coupon.get("message") or "کد تخفیف معتبر نیست؛ آن را حذف یا اصلاح کنید.")
+    elif not card_to_card_available and not wallet_available:
+        if len(lines) > 1:
+            checkout_block_reason = "برای خرید چند محصول، اعتبار نکسا باید کل مبلغ را پوشش دهد؛ کارت‌به‌کارت گروهی برای جلوگیری از تأیید ناقص فعال نیست."
+        elif any(bool(x.get("inventory_enabled")) for x in lines):
+            checkout_block_reason = "برای محصول دارای موجودی محدود، کارت‌به‌کارت فعال نیست؛ اعتبار نکسا را شارژ کنید یا با پشتیبانی تماس بگیرید."
+        elif not card_ready:
+            checkout_block_reason = "روش کارت‌به‌کارت توسط مدیریت تنظیم نشده و موجودی اعتبار نکسا نیز کافی نیست."
+        else:
+            checkout_block_reason = "موجودی اعتبار نکسا برای این سفارش کافی نیست."
+    public_items = [{k: v for k, v in item.items() if not k.startswith("_")} for item in lines]
+    return {
+        "items": public_items,
+        "item_count": len(lines),
+        "unit_count": sum(int(x.get("quantity") or 0) for x in lines),
+        "unavailable_count": unavailable_count,
+        # Do not publish a payable total when even one line is unresolved.
+        "subtotal": subtotal_raw if all_lines_ready else None,
+        "discount": discount_raw if all_lines_ready else None,
+        "total": total_raw if all_lines_ready else None,
+        "currency": "تومان",
+        "wallet_balance": wallet_balance,
+        "wallet_available": wallet_available,
+        "card_to_card_available": card_to_card_available,
+        "card_to_card_reason": card_to_card_reason,
+        "checkout_ready": bool(all_lines_ready and coupon_ready and (wallet_available or card_to_card_available)),
+        "checkout_block_reason": checkout_block_reason,
+        "coupon": {
+            "code": coupon_code,
+            "valid": bool(coupon.get("ok")) and bool(coupon_code) and all_lines_ready,
+            "discount": discount_raw if all_lines_ready else 0,
+            "message": str(coupon.get("message") or ""),
+        },
+    }
+
+
+def _miniapp_cart_notify_admin(text_value, order_ids):
+    """Best-effort admin notification; persistence has already committed before notification."""
+    try:
+        if _BLUPAL_APPLICATION is None or _BLUPAL_LOOP is None or _BLUPAL_LOOP.is_closed() or not ADMIN_ID:
+            logger.warning("Cart checkout saved but admin notification channel is unavailable; orders=%s", order_ids)
+            return
+        future = asyncio.run_coroutine_threadsafe(
+            _BLUPAL_APPLICATION.bot.send_message(chat_id=int(ADMIN_ID), text=str(text_value)[:3900]),
+            _BLUPAL_LOOP,
+        )
+        future.add_done_callback(lambda f: logger.warning("Cart admin notification failed: %s", f.exception()) if f.exception() else None)
+    except Exception:
+        logger.exception("Cart checkout admin notification could not be scheduled; orders=%s", order_ids)
+
+
+def _miniapp_cart_checkout(user, body):
+    """Create a grouped multi-line order atomically using only existing verified payment paths."""
+    uid = int(user["id"])
+    if body.get("accepted_terms") is not True:
+        raise ValueError("برای ثبت سفارش، پذیرش قوانین و شرایط استفاده الزامی است.")
+    payment_method = str(body.get("payment_method") or "").strip().lower()
+    if payment_method not in {"wallet", "card_to_card"}:
+        raise ValueError("این روش پرداخت برای سبد چندمحصولی فعال نیست. از اعتبار نکسا یا کارت‌به‌کارت استفاده کنید.")
+    lines = _miniapp_cart_read_lines(uid)
+    if not lines:
+        raise ValueError("سبد خرید خالی است.")
+    if len(lines) > 20:
+        raise ValueError("سبد خرید بیش از حد بزرگ است؛ حداکثر ۲۰ محصول متفاوت مجاز است.")
+    if any(not x.get("available") or not x.get("price_available") or x.get("currency") != "تومان" for x in lines):
+        raise ValueError("حداقل یک محصول قیمت یا موجودی تأییدشده ندارد؛ آن را حذف یا دوباره بررسی کنید.")
+    if any(bool(x.get("custom_stars")) for x in lines):
+        raise ValueError("محصول استارز با مقدار دلخواه باید از مسیر اختصاصی خودش خریداری شود و در سبد چندمحصولی قابل پرداخت نیست.")
+    if payment_method == "card_to_card" and len(lines) != 1:
+        raise ValueError("برای جلوگیری از تأیید ناقص سفارش‌های گروهی، کارت‌به‌کارت فعلاً فقط برای یک نوع محصول در هر سبد فعال است؛ برای چند محصول از اعتبار نکسا استفاده کنید.")
+    if payment_method == "card_to_card" and any(bool(x.get("inventory_enabled")) for x in lines):
+        raise ValueError("برای محصول دارای موجودی محدود، پرداخت کارت‌به‌کارت در سبد فعال نیست؛ از اعتبار نکسا استفاده کنید تا موجودی اتمیک رزرو شود.")
+
+    raw_delivery = body.get("delivery_details") if isinstance(body.get("delivery_details"), dict) else {}
+    username = str(user.get("username") or "")
+    full_name = " ".join(x for x in (str(user.get("first_name") or "").strip(), str(user.get("last_name") or "").strip()) if x)[:160]
+    prepared = []
+    for line in lines:
+        pid = int(line["product_id"])
+        product = line.get("_product") or _miniapp_get_product(pid)
+        if not product or not product.get("active") or not product.get("available"):
+            raise ValueError(f"محصول «{line.get('name','')}» دیگر قابل سفارش نیست.")
+        detail_value = raw_delivery.get(str(pid), raw_delivery.get(pid, {}))
+        if not isinstance(detail_value, (dict, str)):
+            detail_value = {}
+        schema = line.get("form_schema") or []
+        if schema and isinstance(detail_value, dict) and not any(str(detail_value.get(f.get("key") or "") or "").strip() for f in schema):
+            if not any(bool(f.get("required")) for f in schema):
+                details, recipient_id, recipient_username = "اطلاعات تکمیلی ارائه نشده است.", None, ""
+            else:
+                details, recipient_id, recipient_username = _miniapp_validate_order_details(line["_raw"], detail_value, user)
+        else:
+            category = str(line.get("category") or "").lower()
+            if not schema and category not in {"stars", "premium", "gifts", "boost"} and not str(detail_value or "").strip():
+                detail_value = "ثبت سفارش از سبد خرید NEXFAI"
+            if isinstance(detail_value, dict) and "_plain" in detail_value:
+                detail_value = detail_value.get("_plain")
+            details, recipient_id, recipient_username = _miniapp_validate_order_details(line["_raw"], detail_value, user)
+        prepared.append({**line, "details": details, "recipient_id": recipient_id, "recipient_username": recipient_username})
+
+    # Refresh the quote immediately before the transaction; client-supplied prices are never used.
+    for line in prepared:
+        fresh = _miniapp_get_product(int(line["product_id"]))
+        if not fresh or not fresh.get("available") or not fresh.get("price_available"):
+            raise ValueError(f"قیمت یا وضعیت محصول «{line['name']}» تغییر کرده است؛ سبد را تازه‌سازی کنید.")
+        raw = line["_raw"]
+        with db() as con:
+            current = con.execute("SELECT * FROM products WHERE id=? AND active=1", (int(line["product_id"]),)).fetchone()
+        if not current:
+            raise ValueError(f"محصول «{line['name']}» غیرفعال شده است.")
+        current_price, current_currency, _q, delivery_mode = _miniapp_checkout_quote(dict(current))
+        if int(current_price) != int(line["unit_price"]) or str(current_currency) != str(line["currency"]):
+            raise ValueError(f"قیمت محصول «{line['name']}» تغییر کرده است؛ مبلغ جدید را بررسی و دوباره تلاش کنید.")
+        if delivery_mode == "auto":
+            raise ValueError(f"تحویل خودکار محصول «{line['name']}» به مسیر اختصاصی نیاز دارد و در این سبد فعال نیست.")
+
+    coupon_code = ""
+    with db() as con:
+        cart_state = con.execute("SELECT coupon_code FROM miniapp_cart_state WHERE user_id=?", (uid,)).fetchone()
+        coupon_code = str(cart_state["coupon_code"] or "") if cart_state else ""
+    subtotal = sum(int(x["unit_price"]) * int(x["quantity"]) for x in prepared)
+    coupon_result = _miniapp_cart_coupon_check(uid, prepared, coupon_code, username) if coupon_code else {"ok": True, "discount": 0, "code": ""}
+    if coupon_code and not coupon_result.get("ok"):
+        raise ValueError(str(coupon_result.get("message") or "کد تخفیف دیگر معتبر نیست؛ آن را حذف و دوباره بررسی کنید."))
+    discount = int(coupon_result.get("discount") or 0)
+    total = subtotal - discount
+    if total <= 0:
+        raise ValueError("مبلغ نهایی سفارش معتبر نیست.")
+
+    card_number = str(bot_text("payment_card_number") or "").strip()
+    card_owner = str(bot_text("payment_card_owner") or "").strip()
+    payment_instructions = str(bot_text("payment_instructions") or "پس از پرداخت، تصویر واضح رسید را در گفت‌وگوی ربات ارسال کنید.").strip()
+    if payment_method == "card_to_card" and (not card_number or card_number.casefold() in {"هنوز تنظیم نشده", "تنظیم نشده", "ثبت نشده"}):
+        raise ValueError("اطلاعات کارت پرداخت هنوز توسط مدیریت تنظیم نشده است؛ فعلاً این روش قابل استفاده نیست.")
+
+    checkout_code = "NXFC-" + secrets.token_hex(4).upper()
+    now = utc_now().isoformat(timespec="seconds")
+    status = "AWAITING_RECEIPT" if payment_method == "card_to_card" else "PAID"
+    order_status = "در انتظار ارسال رسید" if payment_method == "card_to_card" else "پرداخت‌شده - در انتظار تحویل"
+    method_label = "کارت‌به‌کارت" if payment_method == "card_to_card" else "کیف پول"
+    order_ids = []
+    order_codes = []
+    balance_after = None
+
+    with db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        current_cart = con.execute("SELECT product_id,quantity FROM miniapp_cart_items WHERE user_id=? ORDER BY product_id", (uid,)).fetchall()
+        expected_cart = sorted((int(x["product_id"]), int(x["quantity"])) for x in prepared)
+        actual_cart = sorted((int(x["product_id"]), int(x["quantity"])) for x in current_cart)
+        if actual_cart != expected_cart:
+            raise ValueError("سبد خرید هم‌زمان تغییر کرده است؛ دوباره آن را بررسی کنید.")
+        current_coupon_row = con.execute("SELECT coupon_code FROM miniapp_cart_state WHERE user_id=?", (uid,)).fetchone()
+        current_coupon = str(current_coupon_row["coupon_code"] or "") if current_coupon_row else ""
+        if current_coupon != coupon_code:
+            raise ValueError("کد تخفیف سبد هم‌زمان تغییر کرده است؛ سبد را تازه‌سازی کنید.")
+        if coupon_code:
+            coupon_recheck = _miniapp_cart_coupon_check(uid, prepared, coupon_code, username, con=con)
+            if not coupon_recheck.get("ok") or int(coupon_recheck.get("discount") or 0) != discount:
+                raise ValueError(str(coupon_recheck.get("message") or "اعتبار یا مبلغ کد تخفیف تغییر کرده است؛ دوباره بررسی کنید."))
+        user_row = con.execute("SELECT balance FROM users WHERE user_id=?", (uid,)).fetchone()
+        if not user_row:
+            raise ValueError("حساب کاربری در ربات ثبت نشده است.")
+        old_balance = int(user_row["balance"] or 0)
+        if payment_method == "wallet" and old_balance < total:
+            raise ValueError(f"موجودی اعتبار نکسا کافی نیست. مبلغ سفارش: {total:,} تومان؛ موجودی: {old_balance:,} تومان.")
+        # Revalidate stock and reserve it only inside the same transaction as wallet deduction/order creation.
+        for line in prepared:
+            pid = int(line["product_id"]); qty = int(line["quantity"])
+            product_row = con.execute("SELECT * FROM products WHERE id=?", (pid,)).fetchone()
+            if not product_row or not int(product_row["active"] or 0):
+                raise ValueError(f"محصول «{line['name']}» دیگر فعال نیست.")
+            current_amount, current_currency, _current_quote, current_delivery_mode = _miniapp_checkout_quote(dict(product_row))
+            if int(current_amount) != int(line["unit_price"]) or str(current_currency) != str(line["currency"]):
+                raise ValueError(f"قیمت محصول «{line['name']}» تغییر کرده است؛ سبد را تازه‌سازی کنید.")
+            if current_delivery_mode == "auto":
+                raise ValueError(f"تحویل خودکار محصول «{line['name']}» در این سبد پشتیبانی نمی‌شود.")
+            control = con.execute("SELECT inventory_enabled,stock_quantity FROM miniapp_product_controls WHERE product_id=?", (pid,)).fetchone()
+            if control and int(control["inventory_enabled"] or 0):
+                stock = int(control["stock_quantity"] or 0)
+                if stock < qty:
+                    raise ValueError(f"موجودی محصول «{line['name']}» کافی نیست؛ موجودی فعلی {stock} عدد است.")
+                if payment_method == "wallet":
+                    changed = con.execute("UPDATE miniapp_product_controls SET stock_quantity=stock_quantity-?,updated_at=? WHERE product_id=? AND inventory_enabled=1 AND stock_quantity>=?",
+                                          (qty, iran_timestamp_now(), pid, qty))
+                    if changed.rowcount != 1:
+                        raise ValueError(f"موجودی محصول «{line['name']}» هم‌زمان تغییر کرده است؛ دوباره تلاش کنید.")
+        if payment_method == "wallet":
+            balance_after = old_balance - total
+            changed = con.execute("UPDATE users SET balance=? WHERE user_id=? AND balance>=?", (balance_after, uid, total))
+            if changed.rowcount != 1:
+                raise ValueError("موجودی کیف پول هم‌زمان تغییر کرده است؛ هیچ سفارشی ثبت نشد.")
+            con.execute("INSERT INTO wallet_transactions(user_id,amount,balance_after,kind,reference,reason,actor_admin_id,created_at,metadata) VALUES(?,?,?,?,?,?,?,?,?)",
+                        (uid, -total, balance_after, "purchase", "miniapp-cart:" + checkout_code,
+                         "پرداخت سبد خرید NEXFAI " + checkout_code, None, now,
+                         json.dumps({"checkout_code": checkout_code, "item_count": len(prepared), "order_total_toman": total}, ensure_ascii=False)))
+        for index, line in enumerate(prepared, 1):
+            line_total = int(line["unit_price"]) * int(line["quantity"])
+            line_discount = discount if len(prepared) == 1 else 0
+            line_price = line_total - line_discount
+            detail_text = (f"تعداد: {int(line['quantity'])}\n{line['details']}\n\n" +
+                           f"سبد خرید: {checkout_code}\nجمع این ردیف: {line_total:,} تومان" +
+                           (f"\nتخفیف: {line_discount:,} تومان" if line_discount else ""))
+            order_code = f"{checkout_code}-{index:02d}"
+            cur = con.execute(
+                "INSERT INTO orders (user_id,product_id,price,status,coupon_code,coupon_discount,currency,order_details,payment_method,buyer_username,buyer_full_name,recipient_user_id,recipient_username,product_name_snapshot,gift_id,delivery_mode,order_code,payment_verified_at) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (uid, int(line["product_id"]), line_price, order_status,
+                 coupon_code if line_discount else "", line_discount, "تومان", detail_text, method_label,
+                 username, full_name, line.get("recipient_id"), str(line.get("recipient_username") or ""),
+                 str(line["name"] or "محصول"), str(line["_raw"].get("telegram_gift_id") or ""), "manual",
+                 order_code, now if payment_method == "wallet" else None),
+            )
+            order_id = int(cur.lastrowid)
+            # The existing orders INSERT trigger snapshots per-unit product costs.
+            # Cart quantities are aggregated into one order row, so scale all cost/profit
+            # snapshots by quantity to keep referral commissions and loyalty math accurate.
+            raw_cost = line.get("_raw") or {}
+            purchase_cost = raw_cost.get("purchase_cost_toman")
+            referral_profit = raw_cost.get("referral_profit_toman")
+            supplier_fee_snapshot = int(raw_cost.get("supplier_fee_toman") or 0) * int(line["quantity"])
+            direct_cost_snapshot = int(raw_cost.get("direct_cost_toman") or 0) * int(line["quantity"])
+            supplier_cost_snapshot = (int(purchase_cost) * int(line["quantity"])) if purchase_cost is not None else None
+            net_profit_snapshot = (int(referral_profit) * int(line["quantity"])) if referral_profit is not None else None
+            con.execute("UPDATE orders SET reward_supplier_cost_snapshot=?,reward_supplier_fee_snapshot=?,reward_direct_cost_snapshot=?,reward_net_profit_snapshot_toman=? WHERE id=?",
+                        (supplier_cost_snapshot, supplier_fee_snapshot, direct_cost_snapshot, net_profit_snapshot, order_id))
+            order_ids.append(order_id); order_codes.append(order_code)
+            log_order_event(con, order_id, "created", order_status,
+                            f"NEXFAI cart checkout {checkout_code} | quantity={int(line['quantity'])} | amount={line_price} Toman", uid)
+        if coupon_code and discount:
+            coupon_status = "pending" if payment_method == "card_to_card" else "used"
+            con.execute("INSERT INTO coupon_usage(code,user_id,order_id,discount_amount,status) VALUES(?,?,?,?,?)",
+                        (coupon_code, uid, order_ids[0], discount, coupon_status))
+            con.execute("UPDATE discount_codes SET total_uses=COALESCE(total_uses,0)+1,used_order_id=?,used_at=? WHERE UPPER(code)=?", (order_ids[0], now, coupon_code))
+        con.execute("INSERT INTO miniapp_cart_checkouts(checkout_code,user_id,payment_method,coupon_code,subtotal,discount,total,currency,status,order_ids_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (checkout_code, uid, method_label, coupon_code, subtotal, discount, total, "تومان", status,
+                     json.dumps(order_ids), now, now))
+        con.execute("DELETE FROM miniapp_cart_items WHERE user_id=?", (uid,))
+        con.execute("DELETE FROM miniapp_cart_state WHERE user_id=?", (uid,))
+
+    lines_text = "\n".join(f"• {x['name']} × {x['quantity']} — {int(x['unit_price'])*int(x['quantity']):,} تومان" for x in prepared)
+    admin_text = (f"🛒 سفارش سبد خرید NEXFAI\nکد سبد: {checkout_code}\nکاربر: {full_name or 'بدون نام'} (@{username or 'بدون‌آیدی'}) — {uid}\n"
+                  f"روش پرداخت: {method_label}\nمحصولات:\n{lines_text}\nجمع: {subtotal:,} تومان\nتخفیف: {discount:,} تومان\nمبلغ نهایی: {total:,} تومان\n"
+                  f"کد سفارش‌ها: {', '.join(order_codes)}\nوضعیت: {order_status}")
+    _miniapp_cart_notify_admin(admin_text, order_ids)
+    result = {"ok": True, "checkout_code": checkout_code, "payment_method": payment_method,
+              "order_ids": order_ids, "order_codes": order_codes, "subtotal": subtotal,
+              "discount": discount, "total": total, "currency": "تومان", "status": status}
+    if payment_method == "wallet":
+        result["wallet_balance"] = int(balance_after or 0)
+    else:
+        result["payment"] = {"card_number": card_number, "card_owner": card_owner, "instructions": payment_instructions}
+    return result
+
+
 def _miniapp_http_get(handler, route):
     # This dispatcher is called only from BaseHTTPRequestHandler.do_GET.
     # Define the HTTP verb explicitly for route guards.
@@ -19830,6 +20309,10 @@ def _miniapp_http_get(handler, route):
             return _veltra_ai_http_get(handler, route)
         user = _miniapp_http_auth(handler)
         uid = user["id"]
+        if route == "/api/miniapp/cart":
+            if not _miniapp_rate_limit(uid, "cart_read"):
+                raise OverflowError("درخواست‌های سبد خرید زیاد است؛ کمی بعد دوباره تلاش کنید.")
+            return _miniapp_send_json(handler, 200, {"ok": True, "cart": _miniapp_cart_snapshot(uid, user.get("username", ""))})
         enterprise_response = _veltra_enterprise.handle_get(
             db, uid, route, urlsplit(handler.path).query, _miniapp_require_admin, iran_timestamp_now
         )
@@ -20756,6 +21239,76 @@ def _miniapp_http_post(handler, route, method):
         receipt_send_match = re.fullmatch(r"/api/miniapp/wallet/receipts/(invoice|transaction)/([1-9][0-9]{0,17})/send", route)
         body_limit = 2_250_000 if receipt_upload_match else 20_000
         body = _miniapp_read_json(handler, max_bytes=body_limit)
+        if route == "/api/miniapp/cart/items" and method == "POST":
+            if not _miniapp_rate_limit(uid, "cart_write"):
+                raise OverflowError("تعداد تغییرات سبد خرید زیاد است؛ کمی بعد دوباره تلاش کنید.")
+            raw_pid = normalize_ascii_digits(str(body.get("product_id") or "").strip())
+            if not re.fullmatch(r"[1-9][0-9]{0,8}", raw_pid):
+                raise ValueError("شناسه محصول معتبر نیست.")
+            product_id = int(raw_pid)
+            quantity_raw = normalize_ascii_digits(str(body.get("quantity") or "1").strip())
+            if not re.fullmatch(r"[1-9][0-9]{0,2}", quantity_raw) or int(quantity_raw) > 99:
+                raise ValueError("تعداد محصول باید بین ۱ تا ۹۹ باشد.")
+            quantity = int(quantity_raw)
+            product = _miniapp_get_product(product_id)
+            if not product or not product.get("active") or not product.get("available") or not product.get("price_available"):
+                raise ValueError("این محصول فعال، دارای قیمت معتبر یا قابل سفارش نیست.")
+            raw_product = None
+            with db() as con:
+                raw_product = con.execute("SELECT * FROM products WHERE id=? AND active=1", (product_id,)).fetchone()
+            if not raw_product:
+                raise ValueError("محصول دیگر در کاتالوگ فعال نیست.")
+            _amount, _currency, _quote, delivery_mode = _miniapp_checkout_quote(dict(raw_product))
+            if delivery_mode == "auto":
+                raise ValueError("این محصول مسیر تحویل خودکار دارد و هنوز به سبد چندمحصولی متصل نشده است.")
+            control = _miniapp_product_control(product_id)
+            if bool(control.get("inventory_enabled")) and quantity > int(control.get("stock_quantity") or 0):
+                raise ValueError("تعداد انتخاب‌شده از موجودی فعلی بیشتر است.")
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                existing = con.execute("SELECT quantity FROM miniapp_cart_items WHERE user_id=? AND product_id=?", (uid, product_id)).fetchone()
+                operation = str(body.get("operation") or "add").strip().lower()
+                if operation not in {"add", "set"}:
+                    raise ValueError("نوع تغییر سبد خرید معتبر نیست.")
+                if operation == "set":
+                    new_quantity = quantity
+                else:
+                    new_quantity = (int(existing["quantity"]) if existing else 0) + quantity
+                if new_quantity > 99:
+                    raise ValueError("حداکثر تعداد هر محصول در سبد ۹۹ عدد است.")
+                if bool(control.get("inventory_enabled")) and new_quantity > int(control.get("stock_quantity") or 0):
+                    raise ValueError("موجودی محصول برای این تعداد کافی نیست.")
+                count = int(con.execute("SELECT COUNT(*) FROM miniapp_cart_items WHERE user_id=?", (uid,)).fetchone()[0])
+                if not existing and count >= 20:
+                    raise ValueError("سبد خرید حداکثر می‌تواند ۲۰ محصول متفاوت داشته باشد.")
+                now_cart = utc_now().isoformat(timespec="seconds")
+                con.execute("INSERT INTO miniapp_cart_items(user_id,product_id,quantity,created_at,updated_at) VALUES(?,?,?,?,?) "
+                             "ON CONFLICT(user_id,product_id) DO UPDATE SET quantity=excluded.quantity,updated_at=excluded.updated_at",
+                             (uid, product_id, new_quantity, now_cart, now_cart))
+            return _miniapp_send_json(handler, 200, {"ok": True, "cart": _miniapp_cart_snapshot(uid, user.get("username", ""))})
+        if route == "/api/miniapp/cart/coupon" and method == "POST":
+            if not _miniapp_rate_limit(uid, "cart_coupon"):
+                raise OverflowError("درخواست‌های کد تخفیف زیاد است؛ کمی بعد تلاش کنید.")
+            code = str(body.get("code") or "").strip().upper()
+            if not code:
+                with db() as con:
+                    con.execute("DELETE FROM miniapp_cart_state WHERE user_id=?", (uid,))
+                return _miniapp_send_json(handler, 200, {"ok": True, "cart": _miniapp_cart_snapshot(uid, user.get("username", ""))})
+            lines = _miniapp_cart_read_lines(uid)
+            validation = _miniapp_cart_coupon_check(uid, lines, code, user.get("username", ""))
+            if not validation.get("ok"):
+                raise ValueError(str(validation.get("message") or "کد تخفیف قابل اعمال نیست."))
+            now_cart = utc_now().isoformat(timespec="seconds")
+            with db() as con:
+                con.execute("INSERT INTO miniapp_cart_state(user_id,coupon_code,updated_at) VALUES(?,?,?) "
+                             "ON CONFLICT(user_id) DO UPDATE SET coupon_code=excluded.coupon_code,updated_at=excluded.updated_at",
+                             (uid, validation["code"], now_cart))
+            return _miniapp_send_json(handler, 200, {"ok": True, "cart": _miniapp_cart_snapshot(uid, user.get("username", ""))})
+        if route == "/api/miniapp/cart/checkout" and method == "POST":
+            if not _miniapp_rate_limit(uid, "cart_checkout"):
+                raise OverflowError("تعداد تلاش‌های ثبت سفارش زیاد است؛ کمی بعد دوباره تلاش کنید.")
+            result = _miniapp_cart_checkout(user, body)
+            return _miniapp_send_json(handler, 200, result)
         if route == "/api/miniapp/admin/finance/reconciliation/run" and method == "POST":
             _miniapp_require_admin(uid, "finance")
             if not _MINIAPP_STARS_RECONCILIATION_LOCK.acquire(blocking=False):
@@ -22356,6 +22909,19 @@ def _miniapp_http_delete(handler, route):
             return _veltra_ai_http_delete(handler, route)
         user = _miniapp_http_auth(handler)
         uid = user["id"]
+        cart_item_match = re.fullmatch(r"/api/miniapp/cart/items/([1-9][0-9]{0,8})", route)
+        if cart_item_match:
+            product_id = int(cart_item_match.group(1))
+            with db() as con:
+                con.execute("DELETE FROM miniapp_cart_items WHERE user_id=? AND product_id=?", (uid, product_id))
+                if int(con.execute("SELECT COUNT(*) FROM miniapp_cart_items WHERE user_id=?", (uid,)).fetchone()[0]) == 0:
+                    con.execute("DELETE FROM miniapp_cart_state WHERE user_id=?", (uid,))
+            return _miniapp_send_json(handler, 200, {"ok": True, "cart": _miniapp_cart_snapshot(uid, user.get("username", ""))})
+        if route == "/api/miniapp/cart":
+            with db() as con:
+                con.execute("DELETE FROM miniapp_cart_items WHERE user_id=?", (uid,))
+                con.execute("DELETE FROM miniapp_cart_state WHERE user_id=?", (uid,))
+            return _miniapp_send_json(handler, 200, {"ok": True, "cart": _miniapp_cart_snapshot(uid, user.get("username", ""))})
         favorite_match = re.fullmatch(r"/api/miniapp/favorites/([1-9][0-9]{0,8})", route)
         if favorite_match:
             product_id = int(favorite_match.group(1))
@@ -22747,7 +23313,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
         # client selects the requested page from the path/query. Include every
         # page used by customer and admin entry points (not only wallet pages).
         deep_miniapp_pages = {
-            "home", "store", "orders", "wallet", "account", "settings",
+            "home", "store", "cart", "orders", "wallet", "account", "settings",
             "missions", "security", "support", "referrals", "admin-referrals",
             "notifications", "wallet-transactions", "wallet-topup", "wallet-requests",
             "wallet-transfer", "wallet-admin", "admin-wallet",
@@ -22801,7 +23367,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
                     "schema_ready": database_ready, "missing_tables": missing,
                     "assets_ready": assets_ready, "missing_assets": missing_assets,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
-                    "build": "2026.12.10-nexfai-r76-special-cards-safe",
+                    "build": "2026.12.10-nexfai-r77-cart-final",
                 })
             except Exception:
                 logger.exception("Mini App readiness probe failed")
