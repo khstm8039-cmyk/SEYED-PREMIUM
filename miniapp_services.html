@@ -10,6 +10,7 @@
 <meta property="og:site_name" content="NEXFAI">
 <meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">
 <title>NEXFAI PREMIUM</title>
+<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r71-entry">
 <link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">
@@ -38,8 +39,48 @@ window.addEventListener('resize',syncViewport,{passive:true});document.addEventL
 })();
 </script>
 <script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r70.js?v=20261210-r70.0" defer></script>
+<style id="nxf-entry-splash-style">
+#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}
+#nxf-entry-splash[hidden]{display:none!important}
+#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}
+#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 2000ms linear forwards;will-change:transform;filter:drop-shadow(0 0 3px rgba(145,42,224,.55))}
+@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}
+</style>
 </head>
 <body>
+<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه‌اندازی فروشگاه">
+  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r71-entry" alt="" decoding="async" fetchpriority="high">
+  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e4b7ff"/>
+        <stop offset=".38" stop-color="#a64bf0"/>
+        <stop offset="1" stop-color="#6516bd"/>
+      </linearGradient>
+      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>
+        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>
+        <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>
+    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>
+    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>
+  </svg>
+</div>
+<script id="nxf-entry-splash-control">
+(()=>{'use strict';
+ const splash=document.getElementById('nxf-entry-splash');
+ const fill=splash&&splash.querySelector('.nxf-entry-fill');
+ if(!splash||!fill)return;
+ const finish=()=>{if(!splash.hidden){splash.hidden=true;splash.setAttribute('aria-hidden','true')}};
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
+ fill.addEventListener('animationend',finish,{once:true});
+ window.setTimeout(finish,2400);
+})();
+</script>
 <div id="app"><main id="view"><section class="nxf-boot-fallback" role="status"><img src="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png" alt=""><strong>NEXFAI PREMIUM</strong><span>در حال آماده‌سازی فروشگاه…</span></section></main></div>
 <noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>
 <div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>
