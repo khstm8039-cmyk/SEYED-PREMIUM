@@ -1467,45 +1467,25 @@ def validate_coupon_for_order(con, code, user_id, price, category, product_name=
     cap = int(row["max_discount_amount"] or 0) if "max_discount_amount" in row.keys() else 0
     if cap > 0:
         discount = min(discount, cap)
+    # The only platform-wide discount ceiling: 45,000 Toman per 1,000,000 Toman.
+    # This applies to fixed codes, percentage codes, loyalty vouchers and smart offers.
+    order_discount_limit = (original_price * 45000) // 1000000
+    discount = min(discount, order_discount_limit)
     if discount <= 0:
-        return {"ok": False, "reason": "❌ مقدار تخفیف این کد برای این سفارش معتبر نیست."}
-    # Referral coupons are issued only when the store can verify that the
-    # discount does not consume the known product margin. Unknown cost = no discount.
-    if clean_code.startswith("SP-"):
-        wanted_category = str(category or "").strip().lower()
-        verified_margin = None
-        if wanted_category == "stars":
-            quantity_match = re.search(r"([0-9]{1,7})", str(product_name or ""))
-            quote = stars_pricing_quote(int(quantity_match.group(1))) if quantity_match else None
-            if quote:
-                verified_margin = int(quote.get("profit_toman") or 0)
-        else:
-            product_cost = con.execute("SELECT purchase_cost_toman,supplier_fee_toman,direct_cost_toman FROM products WHERE LOWER(category)=LOWER(?) AND LOWER(name)=LOWER(?) AND active=1 LIMIT 1",
-                (wanted_category,str(product_name or "").strip())).fetchone()
-            if product_cost and product_cost["purchase_cost_toman"] is not None:
-                verified_margin = original_price-int(product_cost["purchase_cost_toman"] or 0)-int(product_cost["supplier_fee_toman"] or 0)-int(product_cost["direct_cost_toman"] or 0)
-        if verified_margin is None or verified_margin <= 0:
-            return {"ok": False, "reason": "⛔ تخفیف برای این محصول فعال نشد؛ هزینه تأمین و حاشیه سود واقعی آن در سامانه ثبت/قابل‌تأیید نیست."}
-        if discount > verified_margin:
-            return {"ok": False, "reason": "⛔ مبلغ تخفیف از سود خالص قابل‌استفاده این محصول بیشتر است؛ این کد برای سفارش فعلی قابل استفاده نیست."}
-    if clean_code.startswith(("LP-", "SO-")):
+        return {"ok": False, "reason": "❌ سقف تخفیف این سفارش با قانون ۴۵,۰۰۰ تومان به‌ازای هر یک میلیون تومان، صفر است."}
+
+    # Fail closed when supplier cost / verified profit is missing, invalid or insufficient.
+    profit = _customer_coupon_verified_profit(con, category, product_name, original_price)
+    if profit is None or profit <= 0:
+        return {"ok": False, "reason": "⛔ تخفیف فعال نشد؛ هزینه تأمین و سود واقعی این محصول در سامانه ثبت یا تأیید نشده است."}
+    if clean_code.startswith("LP-"):
         config = _customer_loyalty_get_config(con)
-        profit = _customer_coupon_verified_profit(con, category, product_name, original_price)
-        if profit is None or profit <= 0:
-            return {"ok": False, "reason": "⛔ این پیشنهاد فقط روی محصول دارای هزینه تأمین و سود تأییدشده قابل استفاده است."}
-        if clean_code.startswith("LP-"):
-            order_cap_pct = float(config["points"]["order_cap_percent"])
-            profit_cap_pct = float(config["points"]["profit_cap_percent"])
-            point_value = int(config["points"]["value_toman"])
-            discount = min(discount, int(original_price * order_cap_pct / 100), int(profit * profit_cap_pct / 100))
-            discount = (discount // point_value) * point_value
-        else:
-            offer_cfg = config["offers"]
-            discount = min(discount, int(original_price * float(offer_cfg["order_cap_percent"]) / 100),
-                           int(profit * float(offer_cfg["profit_cap_percent"]) / 100),
-                           int(offer_cfg["max_discount_toman"]))
-        if discount <= 0:
-            return {"ok": False, "reason": "⛔ سود قابل استفاده این محصول برای اعمال این پیشنهاد کافی نیست."}
+        point_value = 100
+        discount = (discount // point_value) * point_value
+    if discount <= 0:
+        return {"ok": False, "reason": "⛔ مبلغ قابل اعمال پس از رعایت سقف تخفیف کافی نیست."}
+    if discount > profit:
+        return {"ok": False, "reason": "⛔ تخفیف از سود خالص قابل‌استفاده این سفارش بیشتر است؛ برای حفظ سود، این کد اعمال نشد."}
 
     if discount > original_price:
         return {"ok": False, "reason": "❌ مبلغ ثابت تخفیف از مبلغ سفارش بیشتر است."}
@@ -16035,7 +16015,7 @@ _MINIAPP_WALLET_NOTIFY_LOCK = threading.Lock()
 _MINIAPP_WALLET_NOTIFY_PENDING = set()  # top-up IDs with a background admin notification in flight
 _MINIAPP_AI_LOCKS = {}
 _MINIAPP_STARS_RECONCILIATION_LOCK = threading.Lock()
-_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r83.css?v=20261210-nexfai-r83-orders">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r83.js?v=20261210-nexfai-r83-orders" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(1);animation:none;will-change:auto}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n minTimeReady=true;\n finish();\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
+_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r84.css?v=20261211-nexfai-r84-loyalty">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r84.js?v=20261211-nexfai-r84-loyalty" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(1);animation:none;will-change:auto}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n minTimeReady=true;\n finish();\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
 _MINIAPP_WALLET_EXTENSION_CSS = r'''.nxfw-root{--nxfw-purple:#7027ce;--nxfw-deep:#35105f;--nxfw-gold:#c6a15b;--nxfw-ink:#24212b;--nxfw-muted:#777080;color:var(--nxfw-ink);direction:rtl;text-align:right;padding:8px 0 24px;font-family:Tahoma,"Segoe UI",sans-serif;min-height:100%;}
 .nxfw-root *{box-sizing:border-box}.nxfw-root button,.nxfw-root input{font:inherit}.nxfw-head{display:flex;align-items:center;gap:12px;margin:4px 2px 18px;min-height:56px}.nxfw-head>div{flex:1;min-width:0}.nxfw-head h1{font-size:20px;line-height:1.55;margin:0;color:#39145e;font-weight:900}.nxfw-head small{display:block;color:#867b8d;font-size:11px;line-height:1.7;margin-top:1px}.nxfw-back{width:42px;height:42px;border-radius:15px;border:1px solid rgba(112,39,206,.16);background:linear-gradient(145deg,#fff,#f2e8ff);box-shadow:0 4px 12px rgba(67,22,105,.08);color:#54208c;font-size:27px;line-height:1;cursor:pointer}.nxfw-head-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#8b38df,#421078);border:1px solid #e6c878;color:#f9e6aa;font-weight:900;display:grid;place-items:center;box-shadow:0 4px 14px #6824a52c}.nxfw-balance{position:relative;overflow:hidden;padding:20px;border-radius:24px;color:#fff;background:radial-gradient(circle at 85% 13%,rgba(229,183,255,.32),transparent 30%),linear-gradient(125deg,#2c064c 0%,#4f0e83 52%,#7924c9 100%);border:1.5px solid rgba(225,190,115,.92);box-shadow:0 14px 28px rgba(76,28,119,.18),inset 0 1px 0 rgba(255,255,255,.35);isolation:isolate}.nxfw-balance:before{content:"";position:absolute;inset:7px;border-radius:18px;border:1px solid rgba(240,213,154,.25);pointer-events:none}.nxfw-orbit{position:absolute;width:190px;height:190px;border:1px solid rgba(255,221,151,.17);border-radius:50%;left:-55px;bottom:-135px;box-shadow:0 0 0 14px rgba(255,255,255,.025),0 0 0 29px rgba(255,255,255,.02);z-index:-1}.nxfw-balance-top,.nxfw-balance-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}.nxfw-balance-top{font-size:12px;color:#f7eaff}.nxfw-balance-top span{display:flex;align-items:center;gap:7px}.nxfw-balance-top svg,.nxfw-balance-bottom svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}.nxfw-balance-top em{font-style:normal;font-size:10px;color:#f7dfad;border:1px solid #d5b66e70;padding:5px 8px;border-radius:30px;background:#ffffff0b}.nxfw-balance>strong{display:block;font-size:clamp(29px,8vw,39px);letter-spacing:.2px;margin:20px 0 14px;font-weight:900;direction:rtl}.nxfw-balance>strong small{font-size:13px;font-weight:700;color:#ead6ff}.nxfw-balance-bottom{font-size:10px;color:#e5d3f4}.nxfw-balance-bottom button{display:flex;align-items:center;gap:5px;border:1px solid #ffffff3b;background:#ffffff12;color:white;border-radius:10px;padding:7px 10px;font-size:10px}.nxfw-section-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:23px 2px 12px}.nxfw-section-head h2{margin:0;color:#3e155f;font-size:16px;font-weight:900}.nxfw-section-head p{margin:4px 0 0;color:#887d90;font-size:10px;line-height:1.7}.nxfw-section-mark{color:#d2b778;font-size:15px;font-weight:900;letter-spacing:1px}.nxfw-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.nxfw-method{position:relative;min-width:0;min-height:112px;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;gap:5px 10px;align-items:center;text-align:right;padding:13px 11px;border-radius:17px;border:1px solid rgba(198,161,91,.38);background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(249,242,255,.94));box-shadow:0 5px 14px rgba(59,24,85,.07);color:var(--nxfw-ink);cursor:pointer;transition:transform .15s,box-shadow .15s}.nxfw-method:not(:disabled):active{transform:scale(.985)}.nxfw-method:disabled{cursor:not-allowed;opacity:.72;background:linear-gradient(145deg,#fff,#f7f4f8);border-color:#e8e0ec;box-shadow:none}.nxfw-method-icon{grid-row:1/3;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#6422a7;background:linear-gradient(145deg,#f6eaff,#e4ccff);border:1px solid #d9b8ff}.nxfw-method-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nxfw-method-copy{display:grid;gap:5px;min-width:0}.nxfw-method-copy b{font-size:12px;font-weight:900;color:#42106b}.nxfw-method-copy small{font-size:9px;color:#80758a;line-height:1.7}.nxfw-method-state{font-size:9px;color:#32846c;justify-self:start;grid-column:2}.nxfw-method.is-disabled .nxfw-method-state{color:#9a8d9f}.nxfw-chevron{position:absolute;left:10px;top:10px;color:#b9a2c9;font-size:21px;line-height:1}.nxfw-trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0;padding:13px 7px;border-radius:17px;background:linear-gradient(120deg,#f8ebff,#eee0fa);border:1px solid #dec4f1}.nxfw-trust>div{display:grid;justify-items:center;gap:5px;text-align:center;padding:0 4px}.nxfw-trust>div+div{border-right:1px solid #cdb3df}.nxfw-trust svg{width:20px;height:20px;stroke:#7027ce;fill:none;stroke-width:1.8}.nxfw-trust b{font-size:10px;color:#471875}.nxfw-trust small{font-size:8px;color:#82748f;line-height:1.6}.nxfw-list-head{align-items:center}.nxfw-list-head button{border:0;background:transparent;color:#6b25ad;font-size:10px;font-weight:800;cursor:pointer}.nxfw-list{border:1px solid #eee5f2;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(57,24,78,.04)}.nxfw-row{display:flex;align-items:center;gap:10px;padding:12px 11px;min-width:0}.nxfw-row+.nxfw-row{border-top:1px solid #f0eaf2}.nxfw-row-icon{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:#f1e7fc;color:#6c25ab}.nxfw-row-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nxfw-row-main{flex:1;min-width:0;display:grid;gap:4px}.nxfw-row-main b{font-size:11px;color:#382344;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nxfw-row-main small{font-size:9px;color:#918795;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nxfw-row>strong{font-size:11px;white-space:nowrap}.nxfw-row .positive{color:#27866d}.nxfw-row .negative{color:#c14e58}.nxfw-row-button{width:100%;border:0;background:#fff;text-align:right;cursor:pointer}.nxfw-pill{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:30px;padding:5px 8px;font-size:9px;font-weight:800}.nxfw-pill.success{background:#e8f7ef;color:#287a5c}.nxfw-pill.waiting{background:#fff4db;color:#936315}.nxfw-pill.warning{background:#fff0d6;color:#a45d14}.nxfw-pill.danger{background:#ffeaec;color:#b33d4b}.nxfw-pill.muted{background:#f0edf1;color:#756c79}.nxfw-empty,.nxfw-note,.nxfw-muted{color:#897f8d;background:#faf7fb;border:1px dashed #e2d6e8;border-radius:13px;padding:14px;text-align:center;font-size:10px;line-height:1.9}.nxfw-footnote{font-size:9px;line-height:1.9;color:#85788b;padding:12px 4px 0;text-align:center}.nxfw-stepper{display:flex;align-items:center;justify-content:center;gap:7px;margin:2px 0 16px;color:#a79dab;font-size:9px}.nxfw-stepper i{width:20px;height:1px;background:#d8c8e1}.nxfw-stepper .done,.nxfw-stepper .current{color:#6721a9;font-weight:900}.nxfw-panel{padding:16px;margin:12px 0;border-radius:18px;background:linear-gradient(145deg,#fff,#fcf8ff);border:1px solid rgba(198,161,91,.28);box-shadow:0 6px 16px rgba(56,24,78,.055)}.nxfw-panel>h2{font-size:13px;margin:0 0 13px;color:#45136e}.nxfw-label{display:block;font-size:11px;font-weight:800;margin-bottom:8px;color:#4b2862}.nxfw-amount-input{display:flex;align-items:center;border:1.5px solid #d5b9e8;border-radius:14px;background:#fff;overflow:hidden}.nxfw-amount-input:focus-within{border-color:#8c42c7;box-shadow:0 0 0 3px #8c42c71b}.nxfw-amount-input input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:14px 12px;color:#34134f;font-size:18px;font-weight:900;direction:ltr;text-align:right}.nxfw-amount-input span{padding:0 12px;color:#806a8c;font-size:10px;border-right:1px solid #efe4f3}.nxfw-limits{display:flex;justify-content:space-between;gap:10px;margin:8px 1px 0;font-size:9px;color:#83778b}.nxfw-suggestions{margin:17px 0 5px}.nxfw-suggestions>b{display:block;font-size:10px;color:#51356b;margin-bottom:8px}.nxfw-suggestions>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.nxfw-suggestions button{border:1px solid #ddc9ec;border-radius:11px;background:#f8f0ff;color:#60229a;padding:10px;font-size:11px;font-weight:800}.nxfw-note{margin-top:13px}.nxfw-amount-summary{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;margin:17px 0;padding:13px;border-radius:13px;background:#f6edff;border:1px solid #e4d1f1;color:#5a3b70;font-size:10px}.nxfw-amount-summary strong{font-size:14px;color:#41146b}.nxfw-amount-summary small{grid-column:1/3;color:#85758f;font-size:9px}.nxfw-primary{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;padding:12px;border:1px solid #e3c47c;border-radius:15px;color:#fff;font-size:12px;font-weight:900;background:linear-gradient(110deg,#3b0b64,#6415a5 60%,#7f29ce);box-shadow:0 7px 14px rgba(74,22,119,.16),inset 0 1px 0 #ffffff46;cursor:pointer}.nxfw-primary:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}.nxfw-primary span{font-size:18px;color:#f7df9d}.nxfw-error-inline{font-size:10px;color:#b34a54;line-height:1.8}.nxfw-status-card{display:grid;justify-items:center;gap:10px;text-align:center;padding:20px;border-radius:20px;color:#fff;background:radial-gradient(circle at 80% 10%,#a65adb77,transparent 35%),linear-gradient(120deg,#310653,#6920a9);border:1px solid #d5b36c;box-shadow:0 10px 24px #42136b24}.nxfw-status-card strong{font-size:26px}.nxfw-status-card small{font-size:10px;color:#ead7f3}.nxfw-data-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #f0e9f2}.nxfw-data-row>div{display:grid;gap:6px;min-width:0}.nxfw-data-row small,.nxfw-copy-amount small{font-size:9px;color:#887e8e}.nxfw-data-row b{font-size:13px;color:#33154b;word-break:break-word}.nxfw-data-row button,.nxfw-conversion button,.nxfw-copy-amount button{flex:0 0 auto;width:34px;height:34px;border:1px solid #ddc6ef;border-radius:11px;background:#f4eaff;color:#6521a5;display:grid;place-items:center}.nxfw-data-row button svg,.nxfw-copy-amount button svg,.nxfw-conversion button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}.nxfw-secure-tag{display:flex;align-items:center;gap:4px;color:#38806b;font-size:9px}.nxfw-secure-tag svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}.nxfw-copy-amount{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0 8px}.nxfw-copy-amount>div{display:grid;gap:6px}.nxfw-copy-amount b{font-size:24px;color:#4a1774}.nxfw-conversion{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:12px;background:#f8f0ff;color:#5b3e6e;font-size:10px}.nxfw-conversion b{color:#4a1674;font-size:13px}.nxfw-timer{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;padding:12px;border-radius:30px;background:#f2e6ff;border:1px solid #d9bbed;color:#531a86;font-size:11px}.nxfw-timer svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}.nxfw-timer.expired{background:#fff0e9;color:#a44d35;border-color:#efc5b7}.nxfw-warning{display:flex;align-items:flex-start;gap:11px;padding:13px;border-radius:14px;background:#fff4d9;border:1px solid #ebcf8b;color:#77541e;font-size:10px;line-height:1.9;margin:12px 0}.nxfw-warning b{white-space:nowrap;color:#80540e}.nxfw-upload{display:grid;justify-items:center;gap:8px;border:1.5px dashed #bd8cdc;border-radius:15px;padding:20px 12px;background:#fbf6ff;color:#65229e;cursor:pointer;text-align:center}.nxfw-upload svg{width:34px;height:34px;stroke:currentColor;fill:none;stroke-width:1.7}.nxfw-upload b{font-size:12px}.nxfw-upload small{font-size:9px;color:#897a91}.nxfw-preview-wrap{position:relative;display:grid;gap:8px;margin:12px 0}.nxfw-preview-wrap[hidden]{display:none}.nxfw-preview-wrap img{width:100%;max-height:230px;object-fit:contain;border-radius:12px;background:#f5f0f7;border:1px solid #e3d6e9}.nxfw-preview-wrap button{justify-self:start;border:0;background:#fff0f0;color:#ac3945;border-radius:9px;padding:7px 10px;font-size:10px}.nxfw-panel>.nxfw-primary{margin-top:12px}.nxfw-panel>.nxfw-muted{margin-top:10px;background:transparent;border:0;padding:4px}.nxfw-timeline{display:grid;gap:12px}.nxfw-timeline>div{position:relative;display:grid;grid-template-columns:12px 1fr;gap:4px 8px;align-items:center}.nxfw-timeline>div i{grid-row:1/3;width:9px;height:9px;border-radius:50%;background:#c9b9d1}.nxfw-timeline>div i.success{background:#3a9a75}.nxfw-timeline>div i.waiting{background:#d6a649}.nxfw-timeline>div i.danger{background:#c85661}.nxfw-timeline b{font-size:10px;color:#4b315e}.nxfw-timeline small{font-size:9px;color:#968a9a;line-height:1.7}.nxfw-bottom-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.nxfw-secondary{border:1px solid #ddc9e8;border-radius:14px;background:#f7effc;color:#5c278c;font-size:11px;font-weight:800}.nxfw-bottom-actions .nxfw-primary{min-height:43px}.nxfw-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#f2e8f9;border-radius:13px;margin:4px 0 12px}.nxfw-tabs button{border:0;border-radius:10px;padding:10px;background:transparent;color:#806d89;font-size:10px;font-weight:800}.nxfw-tabs button.active{background:#fff;color:#5c1e93;box-shadow:0 2px 7px #42106415}.nxfw-search{display:flex;align-items:center;gap:7px;padding:6px;border:1px solid #e2d5e8;border-radius:12px;background:#fff}.nxfw-search span svg{width:19px;height:19px;stroke:#887693;fill:none;stroke-width:1.8}.nxfw-search input{flex:1;min-width:0;border:0;outline:0;font-size:10px;color:#3d2c49;padding:7px;background:transparent}.nxfw-search button{border:0;border-radius:9px;background:#6c24aa;color:#fff;padding:8px 11px;font-size:10px}.nxfw-filters{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}.nxfw-filters button{flex:0 0 auto;border:1px solid #e3d8e8;background:#fff;border-radius:30px;padding:7px 11px;color:#796b80;font-size:9px}.nxfw-filters button.active{background:#6a22a7;border-color:#6a22a7;color:#fff}.nxfw-history-summary{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0;padding:10px;border-radius:12px;background:#f7f0fc;color:#84778d;font-size:9px}.nxfw-history-summary b{color:#4b196f;font-size:10px;margin-left:10px}.nxfw-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;color:#83778b;font-size:10px}.nxfw-pagination button{border:1px solid #e1d3e9;background:#fff;border-radius:10px;padding:8px 14px;color:#5f238f;font-size:10px}.nxfw-pagination button:disabled{opacity:.4}.nxfw-loading{display:grid;justify-items:center;gap:12px;padding:45px 10px;color:#897a92;font-size:11px}.nxfw-loading i{width:26px;height:26px;border:3px solid #e5d5ef;border-top-color:#7027ce;border-radius:50%;animation:nxfwspin .8s linear infinite}@keyframes nxfwspin{to{transform:rotate(360deg)}}.nxfw-error{margin:20px 0;padding:15px;border:1px solid #f0c7ca;border-radius:14px;background:#fff1f2;color:#a23643;font-size:11px;line-height:1.9}.nxfw-error button{display:block;margin-top:12px;border:0;border-radius:10px;padding:9px 14px;background:#6d24a9;color:#fff;font-size:10px}
 @media(max-width:360px){.nxfw-method{grid-template-columns:34px minmax(0,1fr);gap:5px 7px;padding:10px 8px;min-height:105px}.nxfw-method-icon{width:33px;height:33px}.nxfw-method-copy b{font-size:11px}.nxfw-method-copy small{font-size:8px}.nxfw-head h1{font-size:18px}.nxfw-balance{padding:16px}.nxfw-balance>strong{font-size:28px}.nxfw-trust b{font-size:9px}}
@@ -19975,7 +19955,7 @@ def _miniapp_catalog_listing_all():
 
 _CUSTOMER_VIP_TIER_ORDER = ("regular", "silver", "gold", "platinum", "diamond")
 _CUSTOMER_VIP_TIER_LABELS = {
-    "regular": "عادی", "silver": "نقره‌ای", "gold": "طلایی",
+    "regular": "برنز", "silver": "نقره‌ای", "gold": "طلایی",
     "platinum": "پلاتینیوم", "diamond": "الماس",
 }
 _CUSTOMER_DELIVERED_STATUSES = {
@@ -19985,30 +19965,41 @@ _CUSTOMER_DELIVERED_STATUSES = {
 
 
 def _customer_loyalty_default_config():
+    """Immutable commercial rules plus a small set of operational preferences."""
     return {
         "enabled": True,
-        "earn": {"rate_percent": 1.0, "profit_cap_percent": 20.0},
+        "policy_version": 2,
+        "effective_from": "",
+        "earn": {"points_per_million_toman": 200},
         "points": {
-            "value_toman": 100, "minimum_redeem_points": 200,
-            "minimum_order_toman": 500000, "order_cap_percent": 10.0,
-            "profit_cap_percent": 20.0, "expiry_days": 365,
+            "value_toman": 100,
+            "minimum_redeem_points": 200,
+            "minimum_order_toman": 500000,
+            "discount_per_million_toman": 45000,
+            "expiry_days": 365,
             "coupon_valid_days": 30,
         },
         "vip": {
-            "lookback_days": 90, "grace_days": 14,
+            "lookback_days": 0,
+            "grace_days": 0,
             "tiers": {
-                "silver": {"min_orders": 3, "min_profit_toman": 250000, "points_multiplier": 1.10},
-                "gold": {"min_orders": 5, "min_profit_toman": 750000, "points_multiplier": 1.20},
-                "platinum": {"min_orders": 8, "min_profit_toman": 2000000, "points_multiplier": 1.35},
-                "diamond": {"min_orders": 12, "min_profit_toman": 5000000, "points_multiplier": 1.50},
+                "regular": {"min_points": 0},
+                "silver": {"min_points": 1000},
+                "gold": {"min_points": 3000},
+                "platinum": {"min_points": 5000},
+                "diamond": {"min_points": 10000},
             },
         },
         "offers": {
-            "enabled": True, "cooldown_days": 14,
-            "inactive_days": 21, "discount_percent": 5,
-            "max_discount_toman": 150000, "minimum_order_toman": 500000,
-            "valid_days": 3, "order_cap_percent": 10.0,
-            "profit_cap_percent": 20.0,
+            "enabled": False,
+            "cooldown_days": 14,
+            "inactive_days": 21,
+            "discount_percent": 5,
+            "max_discount_toman": 150000,
+            "minimum_order_toman": 500000,
+            "valid_days": 3,
+            "order_cap_percent": 4.5,
+            "profit_cap_percent": 100.0,
         },
     }
 
@@ -20022,53 +20013,49 @@ def _customer_loyalty_merge_config(raw):
             raw = {}
     if not isinstance(raw, dict):
         raw = {}
-    for key in ("earn", "points", "vip", "offers"):
-        incoming = raw.get(key)
-        if isinstance(incoming, dict):
-            defaults[key].update(incoming)
-    if isinstance(raw.get("vip"), dict) and isinstance(raw["vip"].get("tiers"), dict):
-        for tier_key in ("silver", "gold", "platinum", "diamond"):
-            incoming = raw["vip"]["tiers"].get(tier_key)
-            if isinstance(incoming, dict):
-                defaults["vip"]["tiers"][tier_key].update(incoming)
+    # Preserve operational preferences, but never inherit old earn/VIP/discount policies.
+    if isinstance(raw.get("points"), dict):
+        for key in ("minimum_redeem_points", "minimum_order_toman", "expiry_days", "coupon_valid_days"):
+            if key in raw["points"]:
+                defaults["points"][key] = raw["points"][key]
+    if isinstance(raw.get("offers"), dict):
+        defaults["offers"].update(raw["offers"])
     if "enabled" in raw:
         defaults["enabled"] = bool(raw["enabled"])
-    # Clamp persisted settings at read-time too; malformed admin values never
-    # widen a financial limit beyond the supported range.
-    defaults["earn"]["rate_percent"] = min(5.0, max(0.0, float(defaults["earn"].get("rate_percent", 1.0))))
-    defaults["earn"]["profit_cap_percent"] = min(20.0, max(0.0, float(defaults["earn"].get("profit_cap_percent", 20.0))))
+    defaults["policy_version"] = 2
+    defaults["effective_from"] = str(raw.get("effective_from") or "")
+    # Fixed customer-loyalty economics. Legacy settings cannot override these values.
+    defaults["earn"] = {"points_per_million_toman": 200}
+    defaults["points"]["value_toman"] = 100
+    defaults["points"]["discount_per_million_toman"] = 45000
     p = defaults["points"]
-    p["value_toman"] = min(100000, max(1, int(p.get("value_toman", 100))))
     p["minimum_redeem_points"] = min(1000000, max(1, int(p.get("minimum_redeem_points", 200))))
     p["minimum_order_toman"] = min(MAX_WALLET_AMOUNT_TOMAN, max(0, int(p.get("minimum_order_toman", 500000))))
-    p["order_cap_percent"] = min(10.0, max(0.0, float(p.get("order_cap_percent", 10.0))))
-    p["profit_cap_percent"] = min(20.0, max(0.0, float(p.get("profit_cap_percent", 20.0))))
     p["expiry_days"] = min(730, max(30, int(p.get("expiry_days", 365))))
     p["coupon_valid_days"] = min(30, max(1, int(p.get("coupon_valid_days", 30))))
-    v = defaults["vip"]
-    v["lookback_days"] = min(365, max(30, int(v.get("lookback_days", 90))))
-    v["grace_days"] = min(60, max(0, int(v.get("grace_days", 14))))
-    previous_orders = 0
-    previous_profit = 0
-    for tier_key in ("silver", "gold", "platinum", "diamond"):
-        item = v["tiers"][tier_key]
-        item["min_orders"] = min(10000, max(previous_orders + 1, int(item.get("min_orders", previous_orders + 1))))
-        item["min_profit_toman"] = min(MAX_WALLET_AMOUNT_TOMAN, max(previous_profit + 1, int(item.get("min_profit_toman", previous_profit + 1))))
-        item["points_multiplier"] = min(2.0, max(1.0, float(item.get("points_multiplier", 1.0))))
-        previous_orders = item["min_orders"]
-        previous_profit = item["min_profit_toman"]
+    # Lifetime-point thresholds are fixed and cumulative.
+    defaults["vip"] = {
+        "lookback_days": 0,
+        "grace_days": 0,
+        "tiers": {
+            "regular": {"min_points": 0},
+            "silver": {"min_points": 1000},
+            "gold": {"min_points": 3000},
+            "platinum": {"min_points": 5000},
+            "diamond": {"min_points": 10000},
+        },
+    }
     o = defaults["offers"]
-    o["enabled"] = bool(o.get("enabled", True))
+    o["enabled"] = bool(o.get("enabled", False))
     o["cooldown_days"] = min(90, max(1, int(o.get("cooldown_days", 14))))
     o["inactive_days"] = min(365, max(7, int(o.get("inactive_days", 21))))
-    o["discount_percent"] = min(15, max(1, int(o.get("discount_percent", 5))))
+    o["discount_percent"] = min(100, max(1, int(o.get("discount_percent", 5))))
     o["max_discount_toman"] = min(MAX_WALLET_AMOUNT_TOMAN, max(1000, int(o.get("max_discount_toman", 150000))))
     o["minimum_order_toman"] = min(MAX_WALLET_AMOUNT_TOMAN, max(0, int(o.get("minimum_order_toman", 500000))))
     o["valid_days"] = min(14, max(1, int(o.get("valid_days", 3))))
-    o["order_cap_percent"] = min(10.0, max(0.0, float(o.get("order_cap_percent", 10.0))))
-    o["profit_cap_percent"] = min(20.0, max(0.0, float(o.get("profit_cap_percent", 20.0))))
+    o["order_cap_percent"] = 4.5
+    o["profit_cap_percent"] = 100.0
     return defaults
-
 
 def _customer_loyalty_ensure_schema(con):
     """Create customer loyalty tables without dropping or rewriting existing data."""
@@ -20097,6 +20084,10 @@ def _customer_loyalty_ensure_schema(con):
         tier_multiplier REAL NOT NULL, created_at TEXT NOT NULL,
         expires_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'ACTIVE'
     )""")
+    purchase_ledger_columns = {str(r[1]) for r in con.execute("PRAGMA table_info(customer_purchase_points_ledger)").fetchall()}
+    if "profit_snapshot_verified" not in purchase_ledger_columns:
+        con.execute("ALTER TABLE customer_purchase_points_ledger ADD COLUMN profit_snapshot_verified INTEGER NOT NULL DEFAULT 0")
+        con.execute("UPDATE customer_purchase_points_ledger SET profit_snapshot_verified=1 WHERE net_profit_toman>0")
     con.execute("CREATE INDEX IF NOT EXISTS idx_purchase_points_user ON customer_purchase_points_ledger(user_id,status,expires_at,id DESC)")
     con.execute("""CREATE TABLE IF NOT EXISTS customer_points_redemptions (
         id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL,
@@ -20151,7 +20142,22 @@ def _customer_loyalty_ensure_schema(con):
 def _customer_loyalty_get_config(con):
     _customer_loyalty_ensure_schema(con)
     row = con.execute("SELECT config_json FROM customer_loyalty_config WHERE id=1").fetchone()
-    return _customer_loyalty_merge_config(row[0] if row else {})
+    raw = row[0] if row else {}
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except Exception:
+            raw = {}
+    if not isinstance(raw, dict):
+        raw = {}
+    # Pin the cutover once. Historical orders before this timestamp are not
+    # silently re-awarded under the new, more generous fixed-rate policy.
+    if not raw.get("effective_from"):
+        raw["effective_from"] = iran_timestamp_now()
+        raw["policy_version"] = 2
+        con.execute("UPDATE customer_loyalty_config SET config_json=?,updated_at=?,updated_by=NULL WHERE id=1",
+                    (json.dumps(raw, ensure_ascii=False, separators=(",", ":")), iran_timestamp_now()))
+    return _customer_loyalty_merge_config(raw)
 
 
 def _customer_order_net_profit(row):
@@ -20192,108 +20198,87 @@ def _customer_order_is_reward_eligible(row):
 
 
 def _customer_loyalty_vip_snapshot(con, user_id, config=None):
+    """Membership is based on lifetime valid points earned, never on spendable balance."""
     config = config or _customer_loyalty_get_config(con)
-    vip_cfg = config["vip"]
-    now = utc_now()
-    now_text = now.isoformat(timespec="seconds")
-    cutoff = (now - timedelta(days=int(vip_cfg["lookback_days"]))).isoformat(timespec="seconds")
-    rows = con.execute("""SELECT id,price,currency,status,delivered_at,payment_verified_at,
-        reward_supplier_cost_snapshot,reward_supplier_fee_snapshot,reward_direct_cost_snapshot,
-        reward_net_profit_snapshot_toman FROM orders
-        WHERE user_id=? AND COALESCE(delivered_at,'')<>'' AND COALESCE(payment_verified_at,'')<>''
-          AND delivered_at>=? AND LOWER(COALESCE(currency,'تومان')) IN ('تومان','toman','irt')
-          AND UPPER(TRIM(COALESCE(status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')
-        ORDER BY delivered_at DESC,id DESC LIMIT 1000""", (int(user_id), cutoff)).fetchall()
-    qualified = []
-    for row in rows:
-        profit = _customer_order_net_profit(row)
-        if profit is not None and profit > 0:
-            qualified.append((row, profit))
-    order_count = len(qualified)
-    profit_total = sum(p for _r, p in qualified)
-    revenue_total = sum(int(r["price"] or 0) for r, _p in qualified)
+    _customer_loyalty_ensure_schema(con)
+    lifetime_points = int(con.execute(
+        "SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status IN ('ACTIVE','EXPIRED')",
+        (int(user_id),),
+    ).fetchone()[0] or 0)
+    thresholds = {
+        "regular": 0,
+        "silver": 1000,
+        "gold": 3000,
+        "platinum": 5000,
+        "diamond": 10000,
+    }
     calculated = "regular"
-    for tier_key in reversed(_CUSTOMER_VIP_TIER_ORDER[1:]):
-        rule = vip_cfg["tiers"][tier_key]
-        if order_count >= int(rule["min_orders"]) and profit_total >= int(rule["min_profit_toman"]):
-            calculated = tier_key
-            break
-    state = con.execute("SELECT tier_key,tier_since,grace_until FROM customer_vip_state WHERE user_id=?", (int(user_id),)).fetchone()
+    for key in _CUSTOMER_VIP_TIER_ORDER:
+        if lifetime_points >= thresholds[key]:
+            calculated = key
+    state = con.execute("SELECT tier_key,tier_since FROM customer_vip_state WHERE user_id=?", (int(user_id),)).fetchone()
     old_tier = str(state["tier_key"] if state else "regular")
     if old_tier not in _CUSTOMER_VIP_TIER_ORDER:
         old_tier = "regular"
-    old_index = _CUSTOMER_VIP_TIER_ORDER.index(old_tier)
-    new_index = _CUSTOMER_VIP_TIER_ORDER.index(calculated)
-    current_tier = calculated
-    grace_until = ""
+    now_text = utc_now().isoformat(timespec="seconds")
     tier_since = str(state["tier_since"] or "") if state else ""
-    if state and new_index < old_index and int(vip_cfg["grace_days"]) > 0:
-        existing_grace = str(state["grace_until"] or "")
-        if existing_grace and existing_grace > now_text:
-            current_tier = old_tier
-            grace_until = existing_grace
-        elif not existing_grace:
-            grace_until = (now + timedelta(days=int(vip_cfg["grace_days"]))).isoformat(timespec="seconds")
-            current_tier = old_tier
-        else:
-            current_tier = calculated
-    if current_tier != old_tier or not tier_since:
+    if calculated != old_tier or not tier_since:
         tier_since = now_text
-    if current_tier == calculated:
-        grace_until = ""
     con.execute("""INSERT INTO customer_vip_state(user_id,tier_key,tier_since,evaluated_at,grace_until,previous_tier)
         VALUES(?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET
         tier_key=excluded.tier_key,tier_since=excluded.tier_since,evaluated_at=excluded.evaluated_at,
-        grace_until=excluded.grace_until,previous_tier=excluded.previous_tier""",
-        (int(user_id), current_tier, tier_since, now_text, grace_until, old_tier if current_tier != old_tier else ""))
-    if current_tier != old_tier:
+        grace_until='',previous_tier=excluded.previous_tier""",
+        (int(user_id), calculated, tier_since, now_text, "", old_tier if calculated != old_tier else ""))
+    if calculated != old_tier:
         con.execute("INSERT INTO customer_vip_history(user_id,old_tier,new_tier,changed_at,reason,actor_user_id) VALUES(?,?,?,?,?,NULL)",
-                    (int(user_id), old_tier, current_tier, now_text,
-                     "ارتقای خودکار بر اساس سود خالص سفارش‌های پرداخت‌شده و تحویل‌شده" if _CUSTOMER_VIP_TIER_ORDER.index(current_tier) > old_index else "کاهش سطح پس از پایان مهلت ارفاقی"))
-    rules = vip_cfg["tiers"]
-    current_index = _CUSTOMER_VIP_TIER_ORDER.index(current_tier)
+                    (int(user_id), old_tier, calculated, now_text,
+                     "تغییر خودکار سطح بر اساس مجموع امتیاز معتبر تجمعی"))
+    current_index = _CUSTOMER_VIP_TIER_ORDER.index(calculated)
     next_tier = _CUSTOMER_VIP_TIER_ORDER[current_index + 1] if current_index + 1 < len(_CUSTOMER_VIP_TIER_ORDER) else None
-    next_rule = rules.get(next_tier) if next_tier else None
-    if next_rule:
-        order_progress = min(1.0, order_count / max(1, int(next_rule["min_orders"])))
-        profit_progress = min(1.0, profit_total / max(1, int(next_rule["min_profit_toman"])))
-        progress_pct = round(min(order_progress, profit_progress) * 100, 1)
-        remaining_orders = max(0, int(next_rule["min_orders"]) - order_count)
-        remaining_profit = max(0, int(next_rule["min_profit_toman"]) - profit_total)
+    next_threshold = thresholds[next_tier] if next_tier else None
+    current_threshold = thresholds[calculated]
+    if next_threshold is not None:
+        progress_pct = round(max(0, min(100, (lifetime_points - current_threshold) * 100 / (next_threshold - current_threshold))), 1)
+        remaining_points = max(0, next_threshold - lifetime_points)
     else:
         progress_pct = 100.0
-        remaining_orders = 0
-        remaining_profit = 0
+        remaining_points = 0
     user_row = con.execute("SELECT joined_at FROM users WHERE user_id=?", (int(user_id),)).fetchone()
-    multiplier = 1.0 if current_tier == "regular" else float(rules[current_tier]["points_multiplier"])
     history = con.execute("SELECT old_tier,new_tier,changed_at,reason FROM customer_vip_history WHERE user_id=? ORDER BY id DESC LIMIT 12", (int(user_id),)).fetchall()
     tier_cards = []
     for key in _CUSTOMER_VIP_TIER_ORDER:
-        if key == "regular":
-            item = {"key": key, "name": "عادی", "min_orders": 0, "min_profit_toman": 0, "points_multiplier": 1.0}
-        else:
-            r = rules[key]
-            item = {"key": key, "name": _CUSTOMER_VIP_TIER_LABELS[key], "min_orders": int(r["min_orders"]),
-                    "min_profit_toman": int(r["min_profit_toman"]), "points_multiplier": float(r["points_multiplier"])}
-        item["is_current"] = key == current_tier
-        tier_cards.append(item)
+        tier_cards.append({
+            "key": key,
+            "name": _CUSTOMER_VIP_TIER_LABELS[key],
+            "min_points": thresholds[key],
+            "is_current": key == calculated,
+            "is_reached": _CUSTOMER_VIP_TIER_ORDER.index(key) <= current_index,
+        })
     return {
-        "tier_key": current_tier, "tier_name": _CUSTOMER_VIP_TIER_LABELS[current_tier],
-        "calculated_tier_key": calculated, "tier_since": tier_since,
+        "tier_key": calculated,
+        "tier_name": _CUSTOMER_VIP_TIER_LABELS[calculated],
+        "calculated_tier_key": calculated,
+        "tier_since": tier_since,
         "membership_joined_at": str(user_row["joined_at"] or "") if user_row else "",
-        "grace_until": grace_until, "lookback_days": int(vip_cfg["lookback_days"]),
-        "qualifying_orders": order_count, "verified_net_profit_toman": profit_total,
-        "verified_revenue_toman": revenue_total, "points_multiplier": multiplier,
-        "next_tier_key": next_tier, "next_tier_name": _CUSTOMER_VIP_TIER_LABELS.get(next_tier, ""),
-        "progress_percent": progress_pct, "orders_remaining": remaining_orders,
-        "profit_remaining_toman": remaining_profit, "tiers": tier_cards,
+        "grace_until": "",
+        "lookback_days": 0,
+        "qualifying_orders": 0,
+        "lifetime_points": lifetime_points,
+        "points_multiplier": 1.0,
+        "next_tier_key": next_tier or "",
+        "next_tier_name": _CUSTOMER_VIP_TIER_LABELS.get(next_tier, ""),
+        "next_threshold_points": next_threshold or 0,
+        "current_threshold_points": current_threshold,
+        "points_remaining": remaining_points,
+        "progress_percent": progress_pct,
+        "orders_remaining": 0,
+        "profit_remaining_toman": 0,
+        "tiers": tier_cards,
         "history": [dict(r) for r in history],
     }
 
-
-
 def _customer_loyalty_vip_public_snapshot(snapshot):
-    """Return only customer-safe VIP fields; financial thresholds stay server-side."""
+    """Expose cumulative points and membership thresholds without internal finance data."""
     snapshot = snapshot if isinstance(snapshot, dict) else {}
     tier_order = tuple(_CUSTOMER_VIP_TIER_ORDER)
     current_key = str(snapshot.get("tier_key") or "regular")
@@ -20310,8 +20295,7 @@ def _customer_loyalty_vip_public_snapshot(snapshot):
         public_tiers.append({
             "key": key,
             "name": str(item.get("name") or _CUSTOMER_VIP_TIER_LABELS.get(key) or ""),
-            "min_orders": max(0, int(item.get("min_orders") or 0)),
-            "points_multiplier": max(0.0, float(item.get("points_multiplier") or 1.0)),
+            "min_points": max(0, int(item.get("min_points") or 0)),
             "is_current": key == current_key,
             "is_reached": tier_order.index(key) <= current_index,
         })
@@ -20323,28 +20307,26 @@ def _customer_loyalty_vip_public_snapshot(snapshot):
             "old_tier": str(item.get("old_tier") or ""),
             "new_tier": str(item.get("new_tier") or ""),
             "changed_at": str(item.get("changed_at") or ""),
-            "reason": "وضعیت عضویت بر اساس قواعد فعال باشگاه به‌روزرسانی شد.",
+            "reason": "سطح عضویت بر اساس امتیاز معتبر تجمعی به‌روزرسانی شد.",
         })
     next_key = str(snapshot.get("next_tier_key") or "")
     if next_key not in tier_order:
         next_key = ""
     return {
         "tier_key": current_key,
-        "tier_name": str(snapshot.get("tier_name") or _CUSTOMER_VIP_TIER_LABELS.get(current_key) or "عادی"),
+        "tier_name": str(snapshot.get("tier_name") or _CUSTOMER_VIP_TIER_LABELS.get(current_key) or "برنز"),
         "tier_since": str(snapshot.get("tier_since") or ""),
         "membership_joined_at": str(snapshot.get("membership_joined_at") or ""),
-        "grace_until": str(snapshot.get("grace_until") or ""),
-        "lookback_days": max(0, int(snapshot.get("lookback_days") or 0)),
-        "qualifying_orders": max(0, int(snapshot.get("qualifying_orders") or 0)),
-        "points_multiplier": max(0.0, float(snapshot.get("points_multiplier") or 1.0)),
+        "lifetime_points": max(0, int(snapshot.get("lifetime_points") or 0)),
         "next_tier_key": next_key,
         "next_tier_name": str(snapshot.get("next_tier_name") or ""),
+        "next_threshold_points": max(0, int(snapshot.get("next_threshold_points") or 0)),
+        "current_threshold_points": max(0, int(snapshot.get("current_threshold_points") or 0)),
+        "points_remaining": max(0, int(snapshot.get("points_remaining") or 0)),
         "progress_percent": max(0.0, min(100.0, float(snapshot.get("progress_percent") or 0.0))),
-        "orders_remaining": max(0, int(snapshot.get("orders_remaining") or 0)),
         "tiers": public_tiers,
         "history": public_history,
     }
-
 
 def _customer_loyalty_public_user_summary(summary):
     """Remove internal revenue/profit values from the customer-facing points ledger."""
@@ -20407,32 +20389,32 @@ def _customer_loyalty_award_order_in_connection(con, order_id, config=None):
     if not row or not _customer_order_is_reward_eligible(row):
         return None
     profit = _customer_order_net_profit(row)
+    profit_verified = profit is not None
     revenue = int(row["price"] or 0)
-    if profit is None or profit <= 0 or revenue <= 0:
+    if revenue <= 0:
         return None
-    vip = _customer_loyalty_vip_snapshot(con, int(row["user_id"]), config)
-    earn = config["earn"]
-    point_value = int(config["points"]["value_toman"])
-    base_reward = int((Decimal(revenue) * Decimal(str(earn["rate_percent"])) / Decimal("100")).quantize(Decimal("1"), rounding=ROUND_DOWN))
-    profit_cap = int((Decimal(profit) * Decimal(str(earn["profit_cap_percent"])) / Decimal("100")).quantize(Decimal("1"), rounding=ROUND_DOWN))
-    multiplied = int((Decimal(base_reward) * Decimal(str(vip["points_multiplier"]))).quantize(Decimal("1"), rounding=ROUND_DOWN))
-    reward_toman = min(multiplied, profit_cap)
-    points = reward_toman // point_value
+    # Eligible order amount is the actual recorded order total after discounts.
+    # Purchase points follow the published fixed rate and are not profit-gated.
+    points = (revenue * 200) // 1000000
+    point_value = 100
+    reward_toman = points * point_value
     if points <= 0:
         return None
+    vip = _customer_loyalty_vip_snapshot(con, int(row["user_id"]), config)
     now = utc_now()
     created_at = now.isoformat(timespec="seconds")
     expires_at = (now + timedelta(days=int(config["points"]["expiry_days"]))).isoformat(timespec="seconds")
     cur = con.execute("""INSERT OR IGNORE INTO customer_purchase_points_ledger
-        (user_id,order_id,revenue_toman,net_profit_toman,reward_toman,points,tier_key,tier_multiplier,created_at,expires_at,status)
-        VALUES(?,?,?,?,?,?,?,?,?,?,'ACTIVE')""",
-        (int(row["user_id"]), int(order_id), revenue, profit, reward_toman, points, vip["tier_key"],
-         float(vip["points_multiplier"]), created_at, expires_at))
+        (user_id,order_id,revenue_toman,net_profit_toman,reward_toman,points,tier_key,tier_multiplier,created_at,expires_at,status,profit_snapshot_verified)
+        VALUES(?,?,?,?,?,?,?,?,?,?,'ACTIVE',?)""",
+        (int(row["user_id"]), int(order_id), revenue, int(profit or 0), reward_toman, points, vip["tier_key"],
+         1.0, created_at, expires_at, 1 if profit_verified else 0))
     if cur.rowcount != 1:
         return None
+    # Re-evaluate the membership immediately after adding the earned points.
+    _customer_loyalty_vip_snapshot(con, int(row["user_id"]), config)
     return {"user_id": int(row["user_id"]), "order_id": int(order_id), "points": points,
             "reward_toman": reward_toman, "net_profit_toman": profit, "tier_key": vip["tier_key"]}
-
 
 def _customer_loyalty_award_order_points_after_delivery(order_id, actor_admin_id=None):
     """Idempotent hook; user reward is only issued after verified payment and delivery."""
@@ -20458,13 +20440,19 @@ def _customer_loyalty_reconcile_user(con, user_id, config=None):
         _customer_loyalty_ensure_schema(con)
         con.execute("UPDATE customer_purchase_points_ledger SET status='EXPIRED' WHERE user_id=? AND status='ACTIVE' AND expires_at<=?",
                     (int(user_id), utc_now().isoformat(timespec="seconds")))
+        con.execute("""UPDATE customer_purchase_points_ledger SET status='REVERSED'
+            WHERE user_id=? AND status IN ('ACTIVE','EXPIRED') AND order_id IN (
+                SELECT id FROM orders WHERE LOWER(TRIM(COALESCE(status,''))) IN
+                ('لغو شده','لغو و بایگانی شده','رد شده','cancelled','canceled','rejected','refunded','refunded_full','returned')
+            )""", (int(user_id),))
         _customer_loyalty_finalize_redemptions(con, int(user_id))
-        rows = con.execute("""SELECT o.id FROM orders o WHERE o.user_id=?
+        effective_from = str(config.get("effective_from") or "")
+        rows = con.execute("""SELECT o.id FROM orders o WHERE o.user_id=? AND COALESCE(o.delivered_at,'')>=?
         AND COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>''
         AND UPPER(TRIM(COALESCE(o.status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')
         AND LOWER(COALESCE(o.currency,'تومان')) IN ('تومان','toman','irt')
         AND NOT EXISTS(SELECT 1 FROM customer_purchase_points_ledger l WHERE l.order_id=o.id)
-        ORDER BY o.delivered_at,o.id LIMIT 500""", (int(user_id),)).fetchall()
+        ORDER BY o.delivered_at,o.id LIMIT 500""", (int(user_id), effective_from)).fetchall()
         awarded = 0
         for row in rows:
             if _customer_loyalty_award_order_in_connection(con, int(row["id"]), config):
@@ -20486,7 +20474,7 @@ def _customer_loyalty_user_summary(con, user_id, config=None):
     value = int(config["points"]["value_toman"])
     earned = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status='ACTIVE' AND expires_at>?",
                              (int(user_id), now_text)).fetchone()[0] or 0)
-    lifetime_earned = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=?",
+    lifetime_earned = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status IN ('ACTIVE','EXPIRED')",
                                       (int(user_id),)).fetchone()[0] or 0)
     reserved = int(con.execute("SELECT COALESCE(SUM(points_reserved),0) FROM customer_points_redemptions WHERE user_id=? AND status='ISSUED' AND expires_at>?",
                                (int(user_id), now_text)).fetchone()[0] or 0)
@@ -20619,7 +20607,11 @@ def _customer_loyalty_prepare_offers(con, user_id, config=None):
 
 def _customer_loyalty_admin_snapshot(con, module="loyalty"):
     config = _customer_loyalty_get_config(con)
-    points_summary = con.execute("SELECT COALESCE(SUM(points),0) AS issued,COUNT(*) AS entries,COUNT(DISTINCT user_id) AS customers FROM customer_purchase_points_ledger").fetchone()
+    points_summary = con.execute("""SELECT
+        COALESCE(SUM(CASE WHEN status IN ('ACTIVE','EXPIRED') THEN points ELSE 0 END),0) AS issued,
+        COALESCE(SUM(CASE WHEN status='REVERSED' THEN points ELSE 0 END),0) AS reversed_points,
+        COUNT(*) AS entries,COUNT(DISTINCT user_id) AS customers
+        FROM customer_purchase_points_ledger""").fetchone()
     redemption_summary = con.execute("SELECT COALESCE(SUM(points_used),0) AS used_points,COALESCE(SUM(discount_applied_toman),0) AS discount_toman,COUNT(*) AS requests FROM customer_points_redemptions WHERE status='USED'").fetchone()
     missing_cost = int(con.execute("""SELECT COUNT(*) FROM orders o WHERE COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>''
         AND UPPER(TRIM(COALESCE(o.status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')
@@ -20637,12 +20629,11 @@ def _customer_loyalty_admin_snapshot(con, module="loyalty"):
                 "user_id": int(item["user_id"]), "username": str(item["username"] or ""),
                 "full_name": " ".join(x for x in (str(item["first_name"] or "").strip(), str(item["last_name"] or "").strip()) if x),
                 "tier_key": snap["tier_key"], "tier_name": snap["tier_name"],
-                "tier_since": snap["tier_since"], "qualifying_orders": snap["qualifying_orders"],
-                "verified_net_profit_toman": snap["verified_net_profit_toman"],
-                "next_tier_name": snap["next_tier_name"], "orders_remaining": snap["orders_remaining"],
-                "profit_remaining_toman": snap["profit_remaining_toman"],
+                "tier_since": snap["tier_since"], "lifetime_points": snap["lifetime_points"],
+                "next_tier_name": snap["next_tier_name"], "points_remaining": snap["points_remaining"],
+                "progress_percent": snap["progress_percent"],
             })
-        members.sort(key=lambda x: (_CUSTOMER_VIP_TIER_ORDER.index(x["tier_key"]), x["verified_net_profit_toman"], x["qualifying_orders"]), reverse=True)
+        members.sort(key=lambda x: (_CUSTOMER_VIP_TIER_ORDER.index(x["tier_key"]), x["lifetime_points"]), reverse=True)
         data["vip_counts_sample"] = counts
         data["vip_members_sample"] = members[:100]
         data["vip_history"] = [dict(r) for r in con.execute("SELECT h.user_id,h.old_tier,h.new_tier,h.changed_at,h.reason FROM customer_vip_history h ORDER BY h.id DESC LIMIT 60").fetchall()]
@@ -20662,7 +20653,7 @@ def _customer_loyalty_admin_snapshot(con, module="loyalty"):
         data["campaigns"] = campaign_items
         data["issues"] = [dict(r) for r in con.execute("SELECT i.id,i.user_id,i.campaign_id,i.coupon_code,i.segment_snapshot,i.issued_at,i.expires_at,i.status,c.title FROM customer_offer_issues i JOIN customer_offer_campaigns c ON c.id=i.campaign_id ORDER BY i.id DESC LIMIT 100").fetchall()]
     else:
-        data["ledger"] = [dict(r) for r in con.execute("SELECT l.id,l.user_id,l.order_id,l.revenue_toman,l.net_profit_toman,l.reward_toman,l.points,l.tier_key,l.created_at,l.expires_at,l.status,u.username FROM customer_purchase_points_ledger l LEFT JOIN users u ON u.user_id=l.user_id ORDER BY l.id DESC LIMIT 100").fetchall()]
+        data["ledger"] = [dict(r) for r in con.execute("SELECT l.id,l.user_id,l.order_id,l.revenue_toman,l.net_profit_toman,l.profit_snapshot_verified,l.reward_toman,l.points,l.tier_key,l.created_at,l.expires_at,l.status,u.username FROM customer_purchase_points_ledger l LEFT JOIN users u ON u.user_id=l.user_id ORDER BY l.id DESC LIMIT 100").fetchall()]
         data["redemptions"] = [dict(r) for r in con.execute("SELECT r.id,r.user_id,r.points_reserved,r.points_used,r.discount_cap_toman,r.discount_applied_toman,r.coupon_code,r.status,r.created_at,r.expires_at,r.used_order_id,u.username FROM customer_points_redemptions r LEFT JOIN users u ON u.user_id=r.user_id ORDER BY r.id DESC LIMIT 100").fetchall()]
     return data
 
@@ -20670,56 +20661,44 @@ def _customer_loyalty_admin_snapshot(con, module="loyalty"):
 def _customer_loyalty_validate_settings(con, module, body, actor_uid):
     config = _customer_loyalty_get_config(con)
     if module == "vip":
-        vip = config["vip"]
-        if "lookback_days" in body: vip["lookback_days"] = max(30, min(365, int(body["lookback_days"])))
-        if "grace_days" in body: vip["grace_days"] = max(0, min(60, int(body["grace_days"])))
-        for tier in ("silver", "gold", "platinum", "diamond"):
+        # Tier thresholds are business policy, not editable percentages/order-count rules.
+        expected = {"silver": 1000, "gold": 3000, "platinum": 5000, "diamond": 10000}
+        for tier, threshold in expected.items():
             incoming = body.get(tier)
-            if isinstance(incoming, dict):
-                vip["tiers"][tier]["min_orders"] = max(1, min(10000, int(incoming.get("min_orders", vip["tiers"][tier]["min_orders"]))))
-                vip["tiers"][tier]["min_profit_toman"] = max(1, min(MAX_WALLET_AMOUNT_TOMAN, int(incoming.get("min_profit_toman", vip["tiers"][tier]["min_profit_toman"]))))
-                vip["tiers"][tier]["points_multiplier"] = max(1.0, min(2.0, float(incoming.get("points_multiplier", vip["tiers"][tier]["points_multiplier"]))))
-        order_prev = profit_prev = 0
-        for tier in ("silver", "gold", "platinum", "diamond"):
-            rule = vip["tiers"][tier]
-            if rule["min_orders"] <= order_prev or rule["min_profit_toman"] <= profit_prev:
-                raise ValueError("آستانه‌های سطح VIP باید به‌ترتیب افزایشی باشند.")
-            order_prev, profit_prev = rule["min_orders"], rule["min_profit_toman"]
+            if isinstance(incoming, dict) and "min_points" in incoming and int(incoming["min_points"]) != threshold:
+                raise ValueError("آستانه‌های پنج سطح عضویت ثابت هستند و قابل تغییر نیستند.")
     elif module == "loyalty":
-        earn, points = config["earn"], config["points"]
-        if "rate_percent" in body: earn["rate_percent"] = max(0.0, min(5.0, float(body["rate_percent"])))
-        if "earn_profit_cap_percent" in body:
-            earn["profit_cap_percent"] = max(0.0, min(20.0, float(body["earn_profit_cap_percent"])))
-        elif "profit_cap_percent" in body:
-            earn["profit_cap_percent"] = max(0.0, min(20.0, float(body["profit_cap_percent"])))
-        if "value_toman" in body: points["value_toman"] = max(1, min(100000, int(body["value_toman"])))
-        if "minimum_redeem_points" in body: points["minimum_redeem_points"] = max(1, min(1000000, int(body["minimum_redeem_points"])))
-        if "minimum_order_toman" in body: points["minimum_order_toman"] = max(0, min(MAX_WALLET_AMOUNT_TOMAN, int(body["minimum_order_toman"])))
-        if "order_cap_percent" in body: points["order_cap_percent"] = max(0.0, min(10.0, float(body["order_cap_percent"])))
-        if "points_profit_cap_percent" in body:
-            points["profit_cap_percent"] = max(0.0, min(20.0, float(body["points_profit_cap_percent"])))
-        elif "profit_cap_percent" in body:
-            points["profit_cap_percent"] = max(0.0, min(20.0, float(body["profit_cap_percent"])))
-        if "expiry_days" in body: points["expiry_days"] = max(30, min(730, int(body["expiry_days"])))
-        if "coupon_valid_days" in body: points["coupon_valid_days"] = max(1, min(30, int(body["coupon_valid_days"])))
+        points = config["points"]
+        forbidden = {"rate_percent", "points_per_million_toman", "value_toman", "order_cap_percent",
+                     "discount_per_million_toman", "points_profit_cap_percent", "profit_cap_percent",
+                     "earn_profit_cap_percent"}
+        if forbidden.intersection(body):
+            raise ValueError("نرخ کسب امتیاز، ارزش امتیاز و سقف تخفیف، قوانین ثابت NEXFAI هستند.")
+        if "minimum_redeem_points" in body:
+            points["minimum_redeem_points"] = max(1, min(1000000, int(body["minimum_redeem_points"])))
+        if "minimum_order_toman" in body:
+            points["minimum_order_toman"] = max(0, min(MAX_WALLET_AMOUNT_TOMAN, int(body["minimum_order_toman"])))
+        if "expiry_days" in body:
+            points["expiry_days"] = max(30, min(730, int(body["expiry_days"])))
+        if "coupon_valid_days" in body:
+            points["coupon_valid_days"] = max(1, min(30, int(body["coupon_valid_days"])))
     elif module == "offers":
         offers = config["offers"]
         if "enabled" in body: offers["enabled"] = bool(body["enabled"])
         if "cooldown_days" in body: offers["cooldown_days"] = max(1, min(90, int(body["cooldown_days"])))
         if "inactive_days" in body: offers["inactive_days"] = max(7, min(365, int(body["inactive_days"])))
-        if "discount_percent" in body: offers["discount_percent"] = max(1, min(15, int(body["discount_percent"])))
+        if "discount_percent" in body: offers["discount_percent"] = max(1, min(100, int(body["discount_percent"])))
         if "max_discount_toman" in body: offers["max_discount_toman"] = max(1000, min(MAX_WALLET_AMOUNT_TOMAN, int(body["max_discount_toman"])))
         if "minimum_order_toman" in body: offers["minimum_order_toman"] = max(0, min(MAX_WALLET_AMOUNT_TOMAN, int(body["minimum_order_toman"])))
         if "valid_days" in body: offers["valid_days"] = max(1, min(14, int(body["valid_days"])))
-        if "order_cap_percent" in body: offers["order_cap_percent"] = max(0.0, min(10.0, float(body["order_cap_percent"])))
-        if "profit_cap_percent" in body: offers["profit_cap_percent"] = max(0.0, min(20.0, float(body["profit_cap_percent"])))
+        # Even when campaigns use their own nominal code values, final coupon
+        # validation clamps every result to the common 45,000 / 1,000,000 limit.
     else:
         raise ValueError("ماژول مدیریتی معتبر نیست.")
     _customer_loyalty_ensure_schema(con)
     con.execute("UPDATE customer_loyalty_config SET config_json=?,updated_at=?,updated_by=? WHERE id=1",
                 (json.dumps(config, ensure_ascii=False, separators=(",", ":")), iran_timestamp_now(), int(actor_uid)))
     return config
-
 
 def _customer_coupon_verified_profit(con, category, product_name, original_price):
     category_key = str(category or "").strip().lower()
@@ -22025,6 +22004,11 @@ def _miniapp_http_get(handler, route):
                 config = _customer_loyalty_get_config(con)
                 summary = _customer_loyalty_user_summary(con, uid, config)
             public_summary = _customer_loyalty_public_user_summary(summary)
+            with db() as con:
+                vip_snapshot = _customer_loyalty_vip_snapshot(con, uid, config)
+            public_summary["membership"] = _customer_loyalty_vip_public_snapshot(vip_snapshot)
+            public_summary["points_per_million_toman"] = 200
+            public_summary["discount_per_million_toman"] = 45000
             return _miniapp_send_json(handler, 200, {"ok": True, "loyalty": public_summary})
         if route == "/api/miniapp/offers":
             with db() as con:
