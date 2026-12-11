@@ -6,7 +6,7 @@ PYTHON_BIN="${PYTHON:-python3}"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/nexfai-checks.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-for required in bot.py veltra_ai.py veltra_enterprise.py veltra_research.py requirements.txt veltra_assets.zip; do
+for required in bot.py referral_policy.py veltra_ai.py veltra_enterprise.py veltra_research.py requirements.txt veltra_assets.zip miniapp_services.html tests/test_referral_policy.py; do
   [[ -s "$ROOT_DIR/$required" ]] || {
     echo "Missing required project file: $required" >&2
     exit 2
@@ -15,8 +15,6 @@ done
 
 "$PYTHON_BIN" - "$ROOT_DIR" "$WORK_DIR" <<'PY'
 import ast
-import base64
-import gzip
 import hashlib
 import json
 import pathlib
@@ -28,9 +26,11 @@ work = pathlib.Path(sys.argv[2])
 
 python_files = [
     root / "bot.py",
+    root / "referral_policy.py",
     root / "veltra_ai.py",
     root / "veltra_enterprise.py",
     root / "veltra_research.py",
+    root / "tests" / "test_referral_policy.py",
 ]
 for path in python_files:
     ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -40,6 +40,15 @@ if "_MINIAPP_EMBEDDED_ASSETS_GZIP_B64" in source:
     raise SystemExit("Embedded Base64/GZIP Mini App source is still present.")
 if "subprocess.run(" in source:
     raise SystemExit("External subprocess execution remains in bot.py.")
+for required_token in (
+    "first_order_delivered",
+    "referral_order_eligibility",
+    "referral_bonus_points_events",
+    "referral_audit_logs",
+    "2026.12.11-nexfai-referral-r97",
+):
+    if required_token not in source:
+        raise SystemExit(f"Required referral implementation marker missing: {required_token}")
 
 archive_path = root / "veltra_assets.zip"
 with zipfile.ZipFile(archive_path) as archive:
@@ -62,33 +71,45 @@ with zipfile.ZipFile(archive_path) as archive:
         if expected and hashlib.sha256(data).hexdigest() != expected:
             raise SystemExit(f"Asset SHA-256 mismatch: {rel}")
     static_paths = [
-        "miniapp/miniapp-services.nexfai-r95.css",
-        "miniapp/miniapp-services.nexfai-r95.js",
+        "miniapp/miniapp-services.nexfai-r97.css",
+        "miniapp/miniapp-services.nexfai-r97.js",
         "miniapp/payment-guide.webp",
     ]
     for relative in static_paths:
         if relative not in names:
             raise SystemExit(f"Required static asset is missing from ZIP: {relative}")
-    js_path = work / "miniapp-services.nexfai-r95.js"
-    js_path.write_bytes(archive.read(static_paths[1]))
+    if manifest.get("version") != "2026.12.11-nexfai-referral-r97":
+        raise SystemExit("Asset manifest version does not match the referral release.")
+    (work / "miniapp-services.nexfai-r97.js").write_bytes(archive.read(static_paths[1]))
+
+html = (root / "miniapp_services.html").read_text(encoding="utf-8")
+if "miniapp-services.nexfai-r97.css" not in html or "miniapp-services.nexfai-r97.js" not in html:
+    raise SystemExit("Standalone Mini App HTML is not pointing at the R96 referral assets.")
+if "miniapp-services.nexfai-r88" in html:
+    raise SystemExit("Old R88 assets are still referenced by the standalone Mini App HTML.")
 
 print(f"Python AST checks passed ({len(python_files)} modules).")
-print("Standalone Mini App JavaScript found (R95).")
+print("Standalone Mini App JavaScript found (R97).")
 print(f"Asset archive and manifest verified ({len(entries)} assets).")
-
 PY
 
 "$PYTHON_BIN" -m py_compile \
   "$ROOT_DIR/bot.py" \
+  "$ROOT_DIR/referral_policy.py" \
   "$ROOT_DIR/veltra_ai.py" \
   "$ROOT_DIR/veltra_enterprise.py" \
   "$ROOT_DIR/veltra_research.py"
 
+(
+  cd "$ROOT_DIR"
+  "$PYTHON_BIN" -m unittest discover -s tests -v
+)
+
 if command -v node >/dev/null 2>&1; then
-  node --check "$WORK_DIR/miniapp-services.nexfai-r95.js"
+  node --check "$WORK_DIR/miniapp-services.nexfai-r97.js"
   echo "JavaScript syntax checks passed."
 else
   echo "Node.js not installed; JavaScript syntax check skipped." >&2
 fi
 
-echo "NEXFAI quality checks passed."
+echo "NEXFAI referral quality checks passed."
