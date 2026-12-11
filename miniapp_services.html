@@ -16,7 +16,7 @@
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">
-<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r87.css?v=20261211-nexfai-r87-combined-vip-points">
+<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r88.css?v=20261211-nexfai-r88-fast-startup">
 <script>
 (()=>{'use strict';
 const readParams=raw=>{try{return new URLSearchParams(String(raw||'').replace(/^#/,'').replace(/^\?/,'') )}catch(_){return new URLSearchParams()}};
@@ -42,13 +42,13 @@ loadSdk();
 window.addEventListener('resize',scheduleViewportSync,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleViewportSync()},{passive:true});window.addEventListener('pageshow',scheduleViewportSync,{passive:true});window.addEventListener('focus',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleViewportSync,{passive:true});
 })();
 </script>
-<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r87.js?v=20261211-nexfai-r87-combined-vip-points" defer onerror="window.dispatchEvent(new CustomEvent('nxf:app-failed',{detail:{reason:'miniapp-js-load'}}))"></script>
+<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r88.js?v=20261211-nexfai-r88-fast-startup" defer onerror="window.dispatchEvent(new CustomEvent('nxf:app-failed',{detail:{reason:'miniapp-js-load'}}))"></script>
 <style id="nxf-entry-splash-style">
 #nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}
 #nxf-entry-splash[hidden]{display:none!important}
 #nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}
 #nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 2000ms linear forwards;will-change:transform}
+#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 1500ms linear forwards;will-change:transform}
 #nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}
 #nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}
 #nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}
@@ -116,7 +116,7 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
  window.__NXFAI_ENTRY_FAIL=fail;
  const reduced=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
  if(reduced){minTimeReady=true;finish()}
- else window.setTimeout(()=>{minTimeReady=true;finish()},2000);
+ else window.setTimeout(()=>{minTimeReady=true;finish()},1500);
  window.setTimeout(()=>{if(!appReady)fail()},8000);
 })();
 </script>

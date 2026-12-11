@@ -1,8 +1,8 @@
 """NEXFAI 💎 | NEXFAI Telegram storefront — single-file application.
 
-Build: 2026.12.11-nexfai-r86-referral-owner-tier
-All application Python logic is embedded in this file. Runtime assets and the
-SQLite database remain external; secrets are read from environment variables.
+Build: 2026.12.11-nexfai-r89-embedded-miniapp-referral-owner-tier
+All application Python logic and Mini App CSS/JavaScript are embedded in this file.
+Image assets and the SQLite database remain external; secrets use environment variables.
 """
 from __future__ import annotations
 
@@ -15772,6 +15772,599 @@ async def wallet_verify_blupal_invoice(invoice_id, app=None, webhook_payload=Non
 _MINIAPP_BOT_USERNAME = ""
 _MINIAPP_ASSET_ROOT = Path(os.getenv("VELTRA_ASSETS_DIR", str(Path(__file__).resolve().parent / "veltra_assets"))).resolve()
 
+# NEXFAI Mini App frontend assets are embedded in bot.py. The compressed
+# source payloads are decoded once at import; requests never depend on external
+# CSS/JS files being present in VELTRA_ASSETS_DIR.
+_MINIAPP_EMBEDDED_ASSETS_GZIP_B64 = {
+    "miniapp/miniapp-services.nexfai-r88.css": (
+        'H4sIAAAAAAAC/9V9647bSJbmfz8FtxLetrqlLEaQcaGEKYxdtmcbu3NBT89iFoP5wUswU22lpJWUabsTCexDLDAPNG+yT7JxIxlX'
+        'krLdO9hGV5VSIoPBiBPn+p1zfv5t8ncf/vnj298n//CHD3/7+3/62+QPtEj+z//63wl7qFjTsCY5sfPxsD9vn1iy297dX5Ld45fH'
+        '09fkj2zH7k7lQ/K32/02eXs8Jr/9+dX6dDhcnl8lSX3YHU6rc33PHtha3rfh365W+y/tqrpb33wkH/HHbKO/OT+e2rJm/Gv5P+fr'
+        '1fnQXvhvv358+5EMw2z3n9Y3MIcAvutueHi8sGZ9QwiB5Nfuy7bc7vntRVFkxQdjFodTw07rmw/vPpAPoLv4+Hg67vhESMpH+GB/'
+        'u2oYO65vcgwQ/TgMpH9Uk/zw4QP62D/67rDj0/kVvwXonfld90bwA/qVDiOdH+uanc/rm4zSHL/t7mCn04FP9FeS09y8umzZ6nI4'
+        'rtPjl435XXW4XA4P5tf1YX9h+4t7dfe1cUM/enk8ru6Z2Lg1SNPm6b676Z6VfN263+pd+XB8g+nxyxLQp89LCo9fFt2l+/Kpu45A'
+        'NXjLH8l35GG7+7r+7+Wft6eH8rJf/vSP7O7Akn/6/U/LP5b3h4dy+fa0LXfLc7k/r87stG37e89f95d7dt6e1/vDnm2SC/tyWZ3Y'
+        'ns9pu79bH46X7cP2z+y/sbtttd1tL1/lK31m1actf7Ac4YHT6L24uNxf+FO25Zk1fMoPhz+vDucv7kWcxr+e63LHNq9eXv32uTp8'
+        'WZ23fxa/KAriq/fl5dX95WG3rA7N1+fP2+ZyL9bs9WZYv9ebh+1+Zf1dnu62+3W6qcr6093p8Lhv1k/l6U13RBYbeYSM7zi9LzaH'
+        'J3Zqd4fP6/stP537l1fymd+8qs32xOrL9rBfny47Ofi5Ph12u1XF7sunLX++WGX+lEdOIfvldn98vCzFkpcnVi7PnAXUF/n09XZ/'
+        'z0e8dJc+q9k7367bQ/14Xj1tz9tqx5al87cc3vmue5j99fPh8bLb7tk6O35Jzofdtknkka0ZQhv92+rQtmd2WXPKe3l1w+lZbw3f'
+        'iTdiC5YIp4JY9a4MCz2Q/sLctrTfs6R8vBz42p2Pu/Lrut2xLxvxr9WwmvztHx/27m5tjmXTcMqR55CTVP3mofzyhu2f3shzK16T'
+        '7zKfs7hgKSa3HGbVHffFIvldMnxtHO3FIk5Mx8N5q/aZ7coLZ+abLV+2Un6lPvFdvh3O97O3Kta5txYmeo1YFL5aaRK9olvDu9O2'
+        '2Yh/rS7s4Shms1JLeF4jzlsS/jSxVOkStKdFwnePcxN+cu/2qy2/4byu+RKw0+auPK4x/0mvs6QOxaEAp4JlxhkU4MMtEsGNht3a'
+        'XU6BBfoz34uGvwCyFoYf/oY9W3sfmQjhzxCrpKgu9Ue5PYlFeP7T4/mybb92OynHXHGGpm8o5Rw17eY5H1Qvu/w8PED+qYUaGE4F'
+        'Yww3tf5hdSqb7SNfU86ADFIRp6U8re7Er3wGbwBNG3a3vGnbNuHnRPy3acuEyM9lm7NCbMFrTm6CGd6XDafwNBGLXfB/blCZFTAF'
+        'aClpmW+/mI74VQxkbzn/xOW7tXT+RtSPpzPnJcfDVl5wOXH+pS6RH9vD6SG5BficMM7Jl8Ochi+tpVyL/zyx5/7mtWTvb24L7LyR'
+        'mHduvBG1xknOT3d6WyActgUq2lIvWe0O9afN+XI6fOJKRYFxDSv9p942cFts2u1up8SZ/klsSM1JSG6P+eWf+Bqob/VU9ofLlq9g'
+        'w7WufuHKiu8914Q26gl0mBvtSSRCCTdNm+U52ggGJQ7SSQnvEGV9vt/2PKPiS9lMHgqX0I2zUthnxTmbUsbLAdc71l7Mh652h7uD'
+        '3gV10sU5WALIj7rgHD17D/94qP7En7Nqt/wCPiuuKTpb17MwyfL5RvEZr5vT4aip5I2ieySppAZ1WUG0sCZYH45fn20+x18YBJnD'
+        'cEciNn1/Z0l2T3orTYVrO/rtIGeLS3SL+etBIl5PXvBZLUCRppsdu1wE8zmWtWCPt3zqGykqO83kNqVa77iBFCLIaUhss7yDcRL9'
+        'fCqPgbkey/11M+X7vYS3ueDHwJ0oDUw05wvcTazKaJmTwMRMOlG0FZ7qumL82LNl8Ley5fc9dyT60089PWz3cqUUWeizi4ejJTbU'
+        'OkikIqTZcAWAH9Byp6f1wPUArkn2igSWusnTln1+lpQGEqAozdI7OjVi9aVTJPpvvq7l5SHNrSPoTvnt71EXinW9HB7r+436u+IS'
+        'QL2W5ESdCIWOCL2FvRAFQuLo6a/X3WP60XqiVyqkkn6HB+YfBldES9rtdCVtnFCxUnIMvuOfyju+E+V+z8RTTFZhrJs2TbA48YQP'
+        'S7AYdobGYd5Y8BsLoYk5KkhG4xoINTQQwRhAqjlEEZbQlNMKdviylCJjIhp4IrpuUYL155B8llORYhijPAMFgJaATpV49sWvq8S6'
+        '4ng4dFJabAwDKLhj+viZZ8wXXXJmWtPmU0v1qBBZ4kqsBj9b/aowTtbHM0vKSyIERaI2ZSmUICAWaill/pEr2vuLUGeEXizfYsWe'
+        '+Fdnk1S7SZenS8CmE+IjJD3iaiQIS4+80zEIRhBWEC6c52v5Ydpp3pJ7Jypz5OnItAKPs4SPwbUF9XAOIA4TwEH5YskS1IuSBqZZ'
+        'FeLYLm3JN+u/VNu5PQen+FDuds9huUKCcgX7E+xnSAgB5PtnKKmSU8zp8LkzoDLBJNU2ZGENva5KgtMrNfQcdcefNO3ypslLmrPO'
+        'Z3CTNxkCwD7+sCO0ouBaKBft1umH366eu5RkLIKhIgNDDZWftVLMuYk4jb+KiduacfY9evFZHRdpbl2tmEoC4IL08pnxHe+FtVij'
+        'lVBENJMPPCq5B/6p4bcs805qTpyZfHAM6b3Mckiz0GvpI6AvK4oiLWpD0RJSx6X/fpTTk7AaxB4/zxCIJ3Zk5eUNXFoycGHIbq3P'
+        'IfGWmRKzhlR2HluXp+Z5yvo2uZcn1EEqhDMUDkcAsafl+z/PeMn+3fL8tSHtEeZSIiLo017Mc40loeqfsA1Om9aV8NmEhB+OeCfh'
+        'E0TFB26Lc1EfkPDieAN5klGaFaAMS/gp+e1xvOvt7aV+VUmbnhlu0sE1ysCY5K+3p3onBT+ErxMi1yljpEGlLfTzcaFvTS3qJ6Bo'
+        '4fNWbKw7doYL6xDaD/ylP/1i70JKxYQKgXoDtMhTUAG62Lhz5oZdb5b27zhDsRiebFvnxmlSZyNg05uOOLVEwj5N0sA0ogoHkAqH'
+        'NArQDObZy3PQAq5Kfbc8t+c4onEgNFPlwP0UcYEzXPdr2ZlPnK56i03eKh+zhhvjgtXhJIh+3RmX3ksZDBPeFuxBv46gaq2d+Ies'
+        '22q40RYX6f0/tFdhoCHFYZjZ8SPXYPzN6kzeUK7O4BLn5WJSGdFLiUhG09I/kvJQUIxTwGDprYGpnCBDOUF/ceVELbAIj/lu9iFm'
+        'FvGxmxfY3qn5khy5knxSwImlFEJORi3EH79LYrEL9XbB8IX6yfzaDkEuRAhjQnx2wUpXnArxK/8lrMXrndsBcbqS8lQMeZMxWAMC'
+        'Uidg1rPHjqmJzRGr+OyG/jrWqd/OmqEhn+YEla7zrGaD4wwDVOHclf/dDmsrwFfFnFcz3d7GsYGzjg24pd/l7e7n0HscfVYc5MTE'
+        '48RZ3LXZPeZWaQD8x8ubf2nKS8lN0Dv2Vz8JL9ZP/7p4diO0CgmwcEbx77T81SIyvoSpiJ37mqz7Y7fRZ7Zru11W9CC/OV+4pqEt'
+        'CBlkXCk/kseLNUUIdXCWUpWh10KxWt5UFYb64FAE86ZOcvF1XqZNASe8TjmgZYHSXiftLdJW/q8YfpEnTx48WKcE1dxQD9jNiDI+'
+        'f03kk4tu0G2WDnQrP3cBGrEePXnOGFFQobGUhvEFZsyoIy/P5ewLZ830VlJD1C9hOJ9zb5Ol9Wf6o0kNqsZxCaSSpd9QltVNiXHv'
+        'ZrkL+GjlkztekUs2K79ycA3GGPNsbzm2mKy2e6EcOu+XT7xDLPjp0YQR85Y/LdxVcWyuWR6PjnumeUpLl3taEtiYsqlcFIZyUczh'
+        'kvD2u9QLufiX7WXHnqNau1h2aLjUuzuEA6P3QBj0TL1IEVe2XW28c/dVEGWpP7SrQMttd3mohHANPtA92z33Eurb9ryYbWd3ysCE'
+        'WZ1W5vT0ShuvlTmOF7E0vRMpTYzXvskwLPN+qU6H5pGbfj/CLSMe4gwbcLvMgV/kLvxiTtij+KadwoHTaVKwZ57ahzHwvopFTxi5'
+        'ZhzWH2H70B1kZPAf+dk31YNTULatE1e2RIVrJNrxUGREAIWWsi73Xz/fsxMLPk0estjDiuiJM7UGPyzcYWC4gnF5PD+PeBlpzwcM'
+        '3V/hGhfWILePXDKW210p4FzuHRLy2F2/3beHlTBav8+P60kxGZdLHbvCUDDalNWMhKV6N6f1rjzzlb/f7ppn10BxIpipc6upPkT4'
+        '33Cp4R8xyMIBRoyTSVXuyn3nfu3XwIeESJVRTUtqyPM0RJC+llphWWPCmuUNqWBZ0wSJ7wRGl7CQdkg7r9ANRjAtmiwgpqihCwxv'
+        '4EsTcY4OAjBw+bq+pSh4T9jNJFyxS4GayFLPyYQ8uyE4sG2PyFMxzAXqW3bb8+V55P3E78p87LcHaNnzDdwUTek64uHIf7hgAfZR'
+        'Gz9XcXHgjuyvf4j5+Xc5Oz3CxKaGui0f+GJc3Bm40tqWklE7kcvKy1cFI5EMS33cHUqxd/0eSvqWuouHTzF3tSnP90x4O2BTMDpH'
+        'NEbWYGR1O0KUs+0jRyyrsmpjuuzXN6yt+f/cR5Zt2cucLRcYX58N9V+q5BZvVbPuPR6+Kh42Qz0NLVMaGkUZbtDyBlWgLjPvRd1N'
+        '9HU4xWgqWJUM5mHl4cw4kTfum0FbtUlABGuZNZQ1c2yOznHJYFlkYy8iuPyoltMwrnfswvaacymXBYeIAjhqnVkyM/smXkT9NQhM'
+        'ztC1qIlajGAtQraXOdwvzfbpm3U/OZ8p1Q0FyC7MguxhAzqao35Nn+3U45xEP+ty4DrJ4OFvt184UQr9QLnhlTYiHblBr/J3uXbF'
+        '3UDmgAwhKPlJGBVvVkIdUNCRAYsvZyJ0g2SVZOLWZZ6nBgJMC8GAj8M9WZAf64xuoh4Zd70Cuoj0R8EcINhmqBfhaShkaAZG9YXJ'
+        'LTwvjSApPPcu4iyNwhPlft2e77mG2z0QxJcv7ZTDh0PDVTHx/iIc6O53IGYqomLc3kRoYyLzrGPfYc9jHuXubfIhMgBwz2jsGd0e'
+        'jmxvKRLmZV4yBpR77qiilkgJMBEHry0joZLLq1fNczO+SqFIY+pjZQbXkDNK7qGpF+DBJyV4DLXfMjmOazFF1LHx1w+M69BvBsaD'
+        '5Zs/KxRoZzPI4yqAkL0VoUJx4qsXH03RPTdzXXLiixcvFm0GnWF/xVxgpQBSvgwvwsfSHkkiX8TMIgn7FPJYSkcXsLBWofAWoehm'
+        'rHDnnR4bRoXn0PYavowhrdV2FqGrbA2fdpdck54RXObwEmHgLVGWuyuDvZUJU0dkFzjHxVwgdOcLaxAD8Rlt4Q0bXjgQvs7X31/c'
+        'eHQ4oPTihkut18+818+6WyZjL9jQL+RnM2giD5lF4N2VSFK4ynINpUNisUde8qOAEr8M+OfeP3fVqcPeORUnuXNHgVG2IA+X7amf'
+        'YAtFGtrK5y7YEttkC3iQs4fYPhvnBObzji6cv7dGZARjd2+RubfHE2vZ6bw6Ma6dsYbzdh36FH8unn+7/O26yxbgn1SgxsXZCzny'
+        'n7YPx8PpUu4vplYgxKvxS7nnNlPgBz6dVz/3idh/QEAmYMuZMeFhEPoh0wk3yc9JfV8+8Lfey8+nr+cLl7kq8piIZbDSsI2E67cf'
+        '6cfczDW2U67dH7oU5Y8f338s3KRrAN5DIxO7S7sG+B3Bw9c68fotKN69zQOJ1+8/kPcf3DxqPgyG6H3q5Vfr5Ot3IKPvI8nXH9MP'
+        '+OOvw49W+rX1bXdD/oGYCdih3GZCZQhWxpULqdn2l5v5zYKiX5l5wKamohbfIIVQbq9BECpdlT9nGKQzzL2h7Ks4hd2xNf8uSR5P'
+        'uze/+ZmfyC0f7OfyzPXB888Nt29PP+/ZF745fMgTZzniXNyen+5+s1hed5/my5L1fs8Agpmb94+g+hF8zW2E18vTXVW+gQgtu39u'
+        'KVx036ZLmFP+T768LfJFgtHrhbNKva4sswREsq18iUTbN/Jb/Vkrvvb9StoR6eOQaStAhOcTCTZdAiClqPxaWDUSA2LfryI3nA3o'
+        'T4JyTLWJXz03GqM1J3GHUoPERzNOa0H3JTiiEOksmboyAkN5Fch51TmtdloqH2JeZqp4lu1hYow0zJmD5/pBKATWwVh8Jm3KOhys'
+        'HD4Us5M0QbJlTpaAkwlIFx7u3Semgi76JfCTPR3hNaR35vh9Bp1Qrp+nqX4wgsLio5BNeQ+4yx1L5wOnrOxD73e5RUaQwjOCumTb'
+        'vAIoyyC0cjSd2KAhcvudVASDBMEAAVsXOo1cYIstIiR/lxSFsb4imuFCumWmOT+YfCfA8hbmi2GVjVxJOzQ9pqib3nsJElX+ey/L'
+        '0UgehAhC+HYshdGEn6YSUYQljlyMrAd5+56iHPvPocFZz8s4NDIKzZ1/j95RUnQ5gmNH28jLg2Nn2xQdZlaekYiX2wO6gSwztmwr'
+        'r/yhfgKeTLnFklBIRyijEHwF3xdIbYfV5QanIz6nk/5dTW0DvzEdtO8//FoUxOBFZshrghOlihNx6Zt+fN8j8oUwEkrSrx9xhBMh'
+        '7bxS9A8AWBJ+BqjPijQ8/9Vo0tzAb6EjVMaS4dBrGYhTMygyfv6yJcyKJSfZTmpmXGLykymk5y2gfK3z13a2HH298OYmjIZ+RmPQ'
+        'dmli8SsDXtwY2+jSqhXbIEuUdQzcn4dpm/TUqhN2JSZunV6T5qbon/apqDGcy1uYZmh+cppmJ9RlJ1zffYfJSArZgL/OjHCtvvt9'
+        '+vYtzuYgXDiZFh+K5c37t+9y9HFIFgPwffrer+XQ82wufJZ8AwTNQrgIpo2Npn5BA24HB7hd5zW6hWM5W46pFEhgirKTGD5GcxBr'
+        'U2TKoBJ0oWwlV/qBVNAIJFo2pJqtBRKVgtddn4FksDrto4lzuQ8fPtAPaYDLpdNcLpB0hCWLE8W35rE4AsVZ5bzkNi2Qy+LGda1Q'
+        'ZtBsJicSf2hvG3DtH3K6BQV/RJYvLF7GrQj/mbN5mXSaR3lZIPMmH9eNeiaH0TJHXFQ6TM5zwCAvsUaC1K9LrBE6pBDyqCf8SPIu'
+        'IFxbe3tFQowc2UqJcdFNAx79HUZ2sgoJJavw1TsZ9Uv67BTNXojBXkjI1HgPOYtMZ5K+5JJUckmAfvWJHZpbBrhIIoUk9hhr7Pfx'
+        'msyTnjcCP2WkJ1KZ9DFwpnCKiM2V4td0kQ4ZbBOMR7g9vikG6P5kp3jIXxeu6kaU0RLmZx/TD28/gAA/I9P8TCV7BLmO+a3gV4X8'
+        'NmJK0v6QAnFIYSq4W1h/45yhCzHpamU9CfTpIU5mRp5m7/LMPtRXp10MBYVGkOdlXQsAjILDL6OXyXU+a9B8N0mSg/ztyNifOTtg'
+        'F/smmmKuaI7cxLdrz9/ZedY7QN7BX6/J+oikfaBBWyMwg++mczMcOxjDvn4IDNnBgd8tdzONUfW7d+TXj+mEDm9kYOSvEwi4JP4V'
+        'kuzjRymdixx+/ACSTGS74hxkbz8kRHhGcpy+p2SePZJCTv78BbLlbW5wsC43wz85xLiqz9OQl3GRS5aUXwINkT4rIQMa3hBYOAkZ'
+        'V1C3mZcRxJkbuurcvIw+9SK1CzmYqRdmnkUK4buPbp4FHQQGXGY5V0uAVEssxMZfFJkxhysL7IYw+OOxXU5M3xTeLbCO7sJ50d3u'
+        'OXaA1/rWChQZKkDu3R/RhGAaudCmHnM4O9jrRKdMjyc0bpoV79XLVcgaSNTzfGTYXTcUjP12z5wT/gWvE1S8tjI8kQoBB9Bb/sjx'
+        'CHD40kAQuLtwOg7cb9OgBmkuKxeDDEG+oWLdjFhxN+x0SNHYa/nZCym+iiM7+FOuAHcEt3Ac3+He4sRyVTJbmBpdWMerkbA3HyIe'
+        '+ZYFfv3It0k6Q/AbxI+HGfFOA5c574bw1JKFY9/zd95wXuDU3flcLdnPv5Vh23N9Ymx/vj9cBN5PuCxE5ODyKBSchNuEyeWey/Ij'
+        '/+2JNQnNi3//N4AyPIR6b4fg7cyApPQoRJZdBhG9qJWgmESOIUNXiYhcycBmgqgZsgqWH51ieXNd9lAWKhRvIOuzhL3JnjcFSVey'
+        'imJhqW1N+JHTsB8584vJuWTlXzGjMJYs8oOE/bu4omRVZy93CmzIx+X4q7LOaA/5qqacS9hyLuWvFwFHSMCLQa/MaxaHha9GHx6y'
+        'tWbnR5+dXqE8Ovb/tPYSpzOZ1jUuodOIhEZ/Ca7ycbsvdwN/SOrDScODzuvEdGkd2nZbc9NBGB+flvy6B/6Sl0S9YaIOsfj6pP4U'
+        'Ue2z5DZhJiFzFkiq+IH4KE4elUwCBpiEUtP8tOUedBxAs/6zhLP2QGC+V1ol3Qz7ZkKDATI4haEBBtxw4cBXwMEeI6CxOmZmzU8c'
+        '4SPnTxqI4fojClV7Ik1TacCJ/xJoB1qU1dZVe/kBY00gNdXeRdY8l7wsonQbSlpOZgMrFdiJi8tbsE6UfEskBPlBzLi84xt4vtiS'
+        'UiVlOGLSxSfIKg2qpPZC8UB1cvu6dH7lbfOqbDNRh3swRZS2GVwvgoI0GsgfxdeISyDFpRAvMAtFuCGKRZ4j7pJMSptwtPz7g9iZ'
+        'CZ3OxznyNA1iGYMWCy+HSmbCfF9NW4Ba355YN3KLopfNXpPCXBLoKdr6HVJzUQL02tvB4Qu+xUid3JvwNPIrp2HIuzy1p5H20u6/'
+        'MnaUJ3/APqp7kv8igI3t4273NdE+1WS7t5lEDtG//xvBNNmVXw+PF4NHCLPDz8W1MJc4lZhLcfS3+8fD47njOQrsmfyuR1rWO86E'
+        'k7tdeT5zWcs3mAvd8/AwW7VYhkOJVnRCB+XpEmCwFG4hhBdTXu0MRrzaYJGkIXQcwQsR9epiYwIdB/UvxSLiKJT5MBaEis8x5bek'
+        'ZF5Yr78m1dfpp2OJPZBX6Xfta5vp1JGVDpZVu8fTG5kvlJzLy+NJJMEAARzqFmj2xV63ixjOQp3awMZ18F/Z3GiyWCHwvCi6FUow'
+        'k6hLq0mDruLAduaTJAJomETcWGg24EIGEkxztJAgu8FnyTcsxeqXwblrqEjLQNBudFups1GibGFsV2PXhtpPaLc2XRL+xmR5C/As'
+        'xF9ueLWtywDB3ObMuKXEx0JGWPbIhMLdoRYCGZiZrdcjv4BOHuwC0I1s4SDksJ2K4uVoGu4tiQ+QyxFNODMfILKevqNxg0x9ckvW'
+        'wgbgvPCK/gv1j6sxAlcG0XSiPYonXjsvsLbEsPejV1/JNFNFybilgOSg3LBSwXjNGKV6G8fIP0IFPyex2aoJOTY2t4dA8A6rzK9s'
+        'bVZvItCioocWWVUo/aV1njO34oxdB6ZPDo6TcCfxpqr9+uzZms0MyEz2+poS/TpybIA9xusNQwkJk/4d5bCwssFTzXpisT5fxFMv'
+        '0xFNx7IBHlh6RiS8RcL1chqR+jRdJJDE9AEy4OgFYl5IZSpx9IM+MC6XC1fUUtWAat6VLv+Wqyi8gWq5ULHk06FC5NDvUjfMq3L1'
+        '3GAN2HhdoR9YAdmTHkqzuKYI8qArhDSJeVCpwsKDAonHlrsvQCwWUgq/Xix9pEwEVJEh++4cvl4E33dGxbtBjZp44WltiZN0RBcb'
+        'O20QhV8yd16yT0exFKhMKFA0pEAhXzCMV5vmSv1mJII/HBQfUBw4J9h9eHm6yHJBz2OtK75RQxjphdjxWhcr48/OKZQwDdAzi8Bn'
+        'qfTJp5FmT/qr/tX1vINYPWxiHUgqzKFC6ISQK8Tuhgqo3pz1jFfQtlU9VdizA/+FO2WF6lsE5hUuamGsat//CaCMbYLg6JyTsdDi'
+        '0jla3GhRKntmgboY/sQIwBXBm0l09bgKROC8iZVb6WU6X60kS/fhsG/E6zhomAZOVBcOsTR3GrJESmiF9CIQqWKD3lNoHwn311BR'
+        'lRDpWwZRngrEENJYfO+8WtXFPdKHk+U2rRK3ohSFgXw3AfHTWhZXf+Klb3GRU4BnwOYNHspfPBOqfZ9qKAHGXN0UiQmULiINETWI'
+        'Hi0pXULBp8nMHLTBIoU6qUsNhchS5JFkSHKfzaSZvYn+Etq97ypd+l2FSy+HvS75GTam+0ogZNb+I7y4tqtWFhH6tIeLWr6z1N1y'
+        'pcQGZHNKgmDRcQWbuGpzTL/2L3RXVFcpjRnofiUjlLpDJMdn19D3WLE0B0MVx8Qoqu7jteVNs1B50yFK5wysaz451ONVJsNRAoL8'
+        'LAsikicd46kKwj6pcP0uUOjNN5GdiY9UubuhFc2LmA3vjeNFOQz4Y15lALXXiWjxgPZwuOwPFxYZNjhBGvI/xTBSvtfAhOzgybC8'
+        'mzSj8gWH4jeGOmkWv0Gpf8UQGHajFi+TwRLLoTLk2ib+6029TQC1AjSGEjuAJmBgKNd06EQUgPJB4E/HXZMUBabc5Z7k4d8CVJcF'
+        'KkaHb3UJX8Tb/DJqSVgtM3Vio71Y7HqjxBwwwv5mJDBECW7F+OC1oyiBxJFwZkG9lyCL7KN9c6uV+ETm1CJ5caJeJHUqjQyotT7q'
+        'rvt5JmK88yZpt6dz1+MzOT3u2Jnf/sAVx+RxX9+X+zvWDMEw/zT4im3nIZw6DzCMidW5fNrz5jnuqMTKdeCqLv3O7NolxYGXTmc1'
+        '6XoVsEk9c5PgrlNDgX3Fyiqe82rG8bFwZUMmqnOgYNyKisHMsFoKCVLz2iHGbJ8Bfiaz/hV8QGqW5rEr7HgHGDdiBverq2TOt9PN'
+        'fDvRFEkoJ50J3xWHlEOq+PLfH2W7JANF1aMyLyJ35bRM9vIks1PyN1xNTe52X4/3ItK8vZyT8+PxuNvyg2F6f/7h7/7Gp3fzPRUE'
+        'TEID/uonrjR8+ulfA+g6kC5eZo7B9+GxYcFRUhg2x/yGERn2N2eiYeMYvnlcektN4frznaeTsqrA42zbE+Cv/t9J8KzwOVYaluA0'
+        'd8J3WniHBPj0opB8RH7D2fIbBsRwRudJcF/001EBnjsC3Cnalc6R5o7EVc2TqvK8PVsSOEQmbvrRpHR3kjZfOgkhgXor6dS4P+x0'
+        'JZ8ph8eIk9T0d9gZ4IHK0TOiTGBGnYvMbIeRM9ZWfaUACgihlUxmHqtDiwL2T48YeNxftg9MV6B2V6dvBjPDJWoYVr3bLLXXCXap'
+        'm3OcBUFfwVTKcCy7FPfugg7sAvm3i6tANou5yxg4vNioeCNt/eB9AYPeDS97Bv2QgGePVT1euAJrVc1OHbMkvBM3NS4Bqibs7KkG'
+        'yCyrAWncBsheYwqnkvYP1KsFppXk66Q5JNxQTnbskpSJQIyx5I9sx/jEHxKRBCT06+Sp3D2ypN5tFdxNlu1TySOJDI1xnfp8OZzY'
+        'gNAe0k5lCuCQx8d/1Au+FHHbp/tF99/N3Hua7qZG32Vsohor8KUopfuqq0sklS2QgMTmW+nGz163WxZqg+QPhCS/cjGWfNhzcmTS'
+        'KtFAAOHQ+MrNjA1fVq6PHSquv/H1lGDhM/9Q83Uy8He1CGfJDlbhlsImhzX7CqmAmsSdiuzO5HdJPMuyc/pt/yzu7rt+DCeuAiTH'
+        'TmRmXpGzsgWq7kbVIlYnKBefMWvbSgflX4zX9PFBYZVErHTCFRC15KM9uIxMCGrXP5YsxXx6vTuchz5hutjOWB35uM/NjI8CPFoE'
+        'mvb9MKZFWFPUULQiqQpaNXTh1gUXPQFVjbg/lvwElsszP9QC8rf1eiR7720qA44bIegj95ziXaMveL2XvN977dMdrWkfvMVq8tV1'
+        'okJc7JjhPphNFrfvix+544cCeYPLOCeNW5jdrn7vjSqSWmJNmKbUq2nRT+Dim9vVcsnTskzoSGPlB4tlhpdAVAnpIV72yxmKrIfY'
+        'jnaZkkPIHiSdpmSlzGkMPWfUAkVPkdkH/Ye0F/XVk6GARR8ICbNK/w2GFtmiJDwVIMFcOWz0+0jmZZg5WS6KufuuAk3YglEoxicY'
+        'WTCqSe2yRcUyz7nuJRFHi0V0jQVg0js8BADkx8qFPrpEsjIhJNPtq0n8mb2m1jW4HU4TIQGkpeE3wr6jpzAf1Gyfto0sPP3tINCh'
+        'K6XYPNF9HdJ0yOtTirjcjcyIGnCmzGwWoueSbJ8NHKZSLq6DY3Klsijz2vxuEXpQ9TzC8PLU4p9dy5sfs1CujYfyWDdtkrstZYrC'
+        '9PiDrrX6HJZFESiEvoyqtCxxgkTpkIyllNS+fKSpEvsB+WgxO2IVyKGZqI4DRPVdpyJSOFY2D2uHNKxOHeThi8AGxZFUFC1C1/MN'
+        'FU3omr77xm1OO47BF/Crvh0Ok+UaPmd8u8Nn2e2nXwqja6z5ADNX1WDu8vM1ysI3qgo6qYU92yc0U8VSnXz7jVsfYxhH+D+58eI2'
+        'Gjn1HkKrtYw0aie06IhE16cAGqcAlyUqAkJ6Zu/WqQZT+nAUZYYYPxx5kzZFFkLdYaNWm6ByUQeKaw99W5TAepm7b7hU5ecrdl/E'
+        'U799/4VuMIqpWJl7p3J+xzfPfIJc8sD4wCYg3QPpCqC5rE0AietIdf1E1pb7dp/ZR2iGOph56uAkc43BRkRWiQGxhgqvXYBFiLaG'
+        'OoC5sIZCqJHAExYxdV+vttVmM5B4RtESy//f5ovA7YZeJiVWKfwgF74wfInX4GcweQJdrPX0+uf5VGPY8Ra+KUNcH4+8i+kxdj2u'
+        'AWXSyNeZVmS7x4hw6Hjn5Tzi4gyNJi2qH9T+FAUP5PCISBi/03JTvtCe0joOHvEW5peRLtCdg3lELe6G4qK1ttAo+TAKRiCv0ISy'
+        'TS11kO2YALd0vik4Ul0yBhui4hARJDH04+akoFPa9n3Kmjpr8toRvPZswy0A5dT/52PJxfvl67WN1jvcaWiszpkbKc42g4WiGUvQ'
+        'N0FsAC6s9weBnsL2engVOYe8kVQIZpJKK27Guul3DSiBGQyoe8EhZML4cOBhMPfOOUUO6TrEasvvx+NhvzQViwehVi4t+uWCzvrq'
+        'WH4VPtLz84zd+nHyDvVxj0LHPVIV9/C9I7lZ9hYuKeQ7hm0Hp3rzOfqCqEoS0xFMOylwMPwHGjIvNzQ2+XmetynWgzcquDJGdPv5'
+        '3gwjOUyrJjw7Q6d0o/rX6ZQ4MP60+HLEiHHfL0qA+MSa3MMAvdrfdiTrNOIzOLvppDQ4e+eOiU5KiJzA4385RuQQKUlKoSfpRp7j'
+        'yWczzB/Qzobbku3++HixFrzzeFx/ckEe6JHo5ioGONE64gc/PF7EIniWrTv9dXuoH8+2fnlDWUbryi2FmRqp1abffxEZX8uigGsE'
+        'lw0GobjhVcGCzjECQNFAbvuxtBK2XzBYAIKL5Kcpj8gd4828L2VtiWezIGMR7x1cIliizG3bnFekpqZwoeGzys5nESRzNa3Yhbfn'
+        'x7rmH3sAeUZhzuKXWw2mS5KhvLBN4wfLlTbC2QkNcvbC4eWc77BLfW8x+8ATrXyymTzcMT7CJXo57y6atuD/rSipIFEtirAIS1vE'
+        'BGsTLi9FitQULGUmN7LMsnSZurZZ9zKSU3vcuZhhXAxcuauj2fV2CS+bx96mbQ2T03CFHKGJbrw08tzOJhm0xbxoXYRCtFKAO9rt'
+        '5XApB/RtzxIDOJlJhzMX203Rlssb1jStAZPJCq4g1WMqnTehgOFlNC1CBUiLxjFYogqf1ao7RB2hgVRZcu9q4iROzJBJcEomBdzA'
+        'dBGd0y/BGrM9zqOEEAdXhpvxbNecg69kXi8vew6pOJuIbiADmN4QSg4u3W/F4RbeM+8HhV0wXRFhTMGMBc8XE+RraQHfoQFYmLQi'
+        'sI796z6fmFw4vhMScusiCyyTXhHutXlBMJQXFB56HAsiyhpupsusBCFpHanM2CXPJAbIVlXme7hoC0x2U4KaK8VxlUOvwq0iOW7i'
+        '+g52wsV5ja/xsUFhqsxT7VL7eHfTCYRdYCDsghcTZrge75dIMerAhSOZVoBgWgaM93DulTXsNlAAs6v7o4IkaIj+OeDqK+1K15tC'
+        'Ukhqpl9CykJX1qo/BZKKL+OJL0Bf/YqTOSdqMw5qgAc1XYy60sy14FN9OM9yRVFDvOE8w8UV2oF8irabIjkEqsRppxYTDKXiZWLP'
+        'LK34ntWfOKfjK7StPxmp++rvLrBFQwLVqMwu1Yk00TGUGSiyuY1LRPBAyEqwTBf+d7cFWSRQdDnt4lDZyMslfkTbZM7YFnyOtHTH'
+        'Ukcp6uuiJWkLsBlDhlseiM+qGYghLJUhYSL1YryWEtGJh8Agq8W+QMRt3k2zgHmakwkCjFbTUhrdJ+FCttx0auqBg+3IEHP10dN9'
+        'gPk4TTuH0SMlLd2rBpyvOQIX0Y87DZZ0oZHTOCF/JCO+LMZYImhCQCR8Z14xMxD2n/ZEgLWJhJ0l0S9kgMWI4RwjOBxaLiqE628I'
+        'Lc/xKdSwaEoZT65EFRfHp6B2TBcziOMpoIw0i26NcOG/bhCO5GH5Uosq9J0h+DeuaDYnn9tccD75aT12lG+OnetRdxedMi0ov2c6'
+        'QDW8iF1tjaYko9QxBF7C99lWKuIbVjpOfv+JvwR48RCdcZRZvlbOVSqXPQ1kZiE8ZFUPkOgh54kYRcfXWh76gfqw/q3aBljK90sI'
+        'zWfUtYWx5OngNO0Gnu6a2zDWKI2PvwP14wWmJt6ZEteFSmHwDi9S6VymTRS3EYcXBYl0cUmjL1IERjFCG25BlZer0iFMmvWdEJEE'
+        'CQnxF1ucXMpP7CzrsHVFfLnWtH8qz8uEq698a/kcZPHV/Z28oE+huD+cL0l9fzo8DMkRw+MfDg17diOtrDVaHhuV7sNV1Q07p2yz'
+        'DowPWan6YLaEsbZQYHxj2JfARMzqyMvYz0ZmRLjjaXhoq5/MOjUu75ndlw5x0X/zVQlh8bdK4F5V7L582nKGNV4535qNl39g1jQa'
+        'SUCwUyFRLJ3AHM0qBaRKKQWQ+CL4audajML1XcvrKrg+CmOwIsj88dpcmzDM3at/FIU//G4USkFIwVVvt/Wma/bNS050yx+4w/yH'
+        'YNw2vjo8JU43V8sg1aop9Vs1XSNtNOnLJhrCTgvEM6htRb74sZJI4JuOyGIz6GErnC8R95tWzCbkk5Ou/DJHAbH1gt6J+HT/4iMV'
+        'h82RGeYdYkXrA46yIrnQjDu+WbzFsv36qhnyTLNGlMi4qJIB53Ui31d99Xjmsq5Un8UR3yTHw/GxS27j/1FXqKocTiqb5Av1nKhV'
+        'BNTWKaQVwNTPIKrLHwZQhbfgOwHKxvGtyjvFn/QZBQb/ASqfw5pDoFMk/GbArHFsjLXxWvbIOfDnsqLE/TRohShAo1leBgcLpqVY'
+        'td4w0hFAmAvMrV2+hcpESa47bO9k8eSk3Gsq5CTOnyTjQZshk5JL4X35ICj1wAX6vu8BNL9Noe7eJGC5oOj6jznsTHtrG9aW3MTZ'
+        'cNo+rZTrWe1YV/PsUh5X93w5d2JJtafOUDo2wfr8idfDJ6o2yStVxug4dl32ChOvJB13wnnx9DlZJYqF/QxFV0wsmxbPadAJFO79'
+        'm/t0xnt0LuKIeYPv/v8IoHfyRLIg0llgCnv/ppvKfS1R2WTxH6q+2FOJJ69IbFzMjHDI3ErESP+SBOmr8LEKAIXGuI9UAJhO6SUM'
+        'pjWRVhkqQUZbnRYd9KyBLIAj9Sp0Sh+KQlvkiiSBl7kUqqQM8eKbDI2QpCKbcELkpDn2sP2yqnbcSpC0oEM7V2Y7iiquU4qxQ19a'
+        'Bx6y2ZAhHJHd30f+eZ325TzN0b82bhkzmkk5qHqWy2oo1aE8NcvkXB+OSuwJH4L+XfofDvvd117yqR+U3t/3tOjUfWE55H6ejIGr'
+        '0rffs9MhEGi+tqtCost1iTZ7UBUzlo0pRhoZGCeuoG6lS1VIY9q1SoP1T7zsjbH2BLBznDRtqRwnbYvaSjYeEo6Tsm30cR1LfiGi'
+        'ri3NYiVT/UW/onq+dESI9FkzBe+6xFJWNHmbl6WVWhqqTO9P9Mqy4F1fFx9B6o75i9+y2sfPO23eDBBNQUle0sjYwVoBDNhwLp11'
+        'LIrtoaFJnVNczisUHgVteXPwIxW4QRVBm9E6RNQtAe4P/0s4HYiG8+43Y3sXZLrITE0QaD68LJDsI7SwJ6PuPvsYYmKcwtUX5cHr'
+        'D7g4Oapt90Z59CpOvep1JKcMuPr4GHYVAXsC63WnSfUDWhp28KYOo2vXdnHAQpuZpUJG0qdxENvrqROMNi2rri39TFMD31K1tB0y'
+        'olGTqxhhNOmEaw4q9iz6Y7lU6R7FSbywmQQ9TNnIgnaai9i50MG9cZsa+uVZx+6+1VqpDTauClpmcLyJhlrUvEwrgrn6hkBT2eBq'
+        'PzEkNaphAbgEQOgoRUgW8P/19QP0vM/8+fX9LASKIzplrQ0Te03UyQrXiuZygAGPyKahjgVc+HTUx3qRtPYxVQ1EQm+mWL3WG40y'
+        'dPLzTGOOVrgUCVcBNIz/rB/kOh8QPNYjNIhHJzyYORB6xdMegJhGghM9FBRCTl7u2TNLvTqwArNBRmBS67VZx6+DstOiKpvgTUEe'
+        '2L+FQyfpRJbCTQsYGlIEUQMaWo7yFVe6uRD7qcpMTv1ko5SLkQFKEaG0svE8wccm1XNfcRwQ3AbhaB422hlDhTe0K/c0FIHp9iIt'
+        'cGmqAJ5KvtueQ2nvaVypUuXd7LjNNRo8N9OFDj9o9LfA/uK2oMJHFkpdEHNLrTNgKfJFmA1VLGdFoMr3TCxnp6cLlV0WA2nrlrQg'
+        'qqcPjkkoWhtAwaowCvY2cGwHa5kf2KV8nm6CE0ii6hcl0yigzFobHbBx+HRhPZzv4K6s2IDyoKSizSauPxObQsUAc/KxA+16AsP8'
+        'MhyVkh+VQMcdOBTzCbZNDOgTVhzVJnBhg2j5YaCjYFcy1eNdZsZVWzcesVGXc9E2beseUZRCUuaTksnIs/dmO1J49Tsk0Kp84PMN'
+        'sAfH5HJKk1lcm1ydONKfPCpq+vH/QsHmF1FsoTlVr8yuAaGlKaaUBW+KVBYHkqhEaSqQByqLo1701KDsWL5Bc3agftyS66bCHsKT'
+        'JyniJzAKUdYcw8t1inKMIsIx0BxOMbEVIn7yPMDscN5ef16dmPxE+w313IaLm3Bfkxh3EXcorb+jkZbCYkReqjt6boSKHGLivZ0s'
+        'qC9b0Rfuu1G/ohlyqmDOeFMuGu4PzfMg5Ikr5K9rX6JGfdqeH8vdGAHZGWxRcCqKEJfUk6xHql4Oz99v9qo+wp1b1i0cBqHTV5gE'
+        'i4Y7S+gi+idOsHqXPgvU5PeMtogfm75rHGf3KHTv8XQQ9/JZPjuKbt6WhrhAJQzd3ojeEicX3JWyPh+2ynKaV6FbHx5l0ov90KaF'
+        '/UMRrkgRIBejWIzufiADn0Q0P0i97mruj8HahNYuBl1GmZkAKsK/SDoWRJtB+7RyFWq7W1WX/XOYMCRQ5zuK1bk9pcOxGwZrxE2T'
+        'cVyu7ytGtl9A1DqIAaSpb+qEVB4vsEP6RSyWQFTV5roqyGOLaGoZRpE2cG2RttvctkFkMGdpfePnBUS5jWmJQRSIoOna70I1qxm9'
+        'Hh4NF/FKJRRgRovA65hOCK9c6ZXZ1V7BAlEKo7LUR+pUpQ3MKKn8JTZsUJElmm+CmWHWKEahCGskU4wWXNMqmtGcFsfVYRVIn+0R'
+        'cBcG1xCWKBLpDLgZHZta56c8jyQEO5cmW6eCr9k069qKMan2riKu95IEaqtTdAjuv8Qig8nA56r95pcmqvLYfvugWoTzuf69nOo/'
+        '3m8fHtgp4Vb2OVGPTLb7drvnBPfy6q8/sa/tietr58S94/lyMORB31Zm9WW9Eg98eXEDg9u9fPQPKMFFHS+jNJg3gyVaFumYf2WY'
+        'S7wwBoNN5plpPoFl8doSqIXA9fOM05c3r1BVTVuwPxwakYlvI3LcLtc0jYswmZckELIRIeZyPi5JuRzI8ZLPJNJJUQauRpsyZkNz'
+        'J+M1+mufo427bc3knrFQWrKbQoV1ClWPmNTFke+XRP10Dbi7FyTC5ywSxXSmIplT736yat+QdKdD5GmgjrvqjSkisGPMAqch9xSm'
+        'ujB+W4fcUyvpJct61SkTUI5lnsmKBD7z+EexA7/fJ7eAqujJ6vB4CTINfeVzezo8GLgc+Ul4Af/HG1Vjuadz8sLZS/DCdLgKvPgE'
+        'oRE04TRiFeCUNmvW4y48YHaAG+QNYcVUObaqxW3TH3/GLb/xinSByVeH5uuzCZswarBY2pbVt+CHcFJly0PTIVKSyuKkRv6kNRmF'
+        '1O/yqaCkTrPkVA4BsUuXED+HNdI61XrQjyhvQMLvEG98GrNWQYRWGOOyeEY1idgsxnxURUbzoojeWT2PBvOJUfKjRNUcm/9+K5qo'
+        'WDkAADvQHgMe0zWtsxcjNGJynz2brTHMBqsMUoxHVM1uDMuDPEIOIA3WP6JObCuNPeOXrVbUjeAdtatA5p4657IHWuewzvxyD8LM'
+        'UsUgaPT5QbrM4otieKBglmMQ14asu1zV3frxuPSJTrS05bqjGWQa4CVFTklRjLqd6Cy3nfksixBzlxDTKCHyBaYtiCP0dLcyE4dm'
+        'ljeh0933JPCMUldDNHrNuZiZLhUEepc4mBDTIYEdogW2X6pwxprVZu+2QE7ELRVfbPi2rwKJNQl1HyJDUfIhauw1sKUK8W4Qnmjz'
+        'Bhhzv8n7U/tu7Yi0HvjzCoxm3PN3+X5jQ0fAkzTO7rBgd8mYG8yrh9mHjHJvYbX/0z5DDsDCvsNzafU4Iu2YkaLIpCjoOTZNj5VH'
+        'UDrmYy4Jcq+RHn4nXdeepXKTO3QbyoEyWltHDqd6I7Nil8z8fxk7cwW2LlCnxG8nHNlBasoB+1HeqzsP8l58SILz9s82Hc0ty69N'
+        'NfbcEkvPkDLUe6PN8R9oLoHBGidc8+NyEO6C3eFrubtwKf5Y9Rhg/Z0BAg4Ux4dDeLK7vqxrQVKrmjMRww07qxgzcLZ+zMpCYIk7'
+        'w/WbXK3KiFLJzE07mppBiyWCwlSWTQg7xYZA0TneS2INlp1yV8dI5braXzhwGOiHW/M5tRmT8pJk6WvtdYJ1KSB+NId5TRKCYtkD'
+        'ELt1OWx0GgBgmQFu/0KjMEeALKSzdL2/3K/q++2ueQMX4Tiej4F6iQ1pH0LohnPQyJ1jta8qAgv4En8PN5Js3lujGqB4FKkbLwKS'
+        'd2Hm/akgHTYcjFVZI/J8iNrrfisviOeSCKcQTiBqSE7/AtMpQwZ4YWK9kzx9vViOdE1lA/idskaDaoiAjYe8Fnb/T37BEoOlaBSW'
+        'FiPod3M517Jj5Gz0+0p6SFYiWKVgHl0Xu9RsYzdW6hHKYjR5Eao8iLr6L6aVUPSvZ9yb8mXVNePS4O/5GKreXAChyMxC1X+7q8Hw'
+        'ZLhPFvbNut2ezhd1vidt8JfgMGMHs+C8N8ee/zU8TqgcUANy34UxyjJ2fMl3XUEnbm/opbG0qwj6ukFlg+HVUqp3+YGaisbDDaB5'
+        'z5lxnlUAjAU8BhBh9wr8mD8c9k2XvWuIHXyV2MEwmFFZFwXJqnG7eY44ki0EWUPbNoGCVZAGZjVIiAiM5BCk2IJL53Xhlg+2GyPY'
+        'xYQzDS7mJJDWGEV6FN6gHKaE9lDqbgW5ZXTa1ucrMlbGHFpZxKFleiIs5Kmstk1jVrFmGKlk/bLAJnUd0OMXh1827K5wcDYBjFBs'
+        'rN+J8Toi6Vrajc0qNJBbXErm8vu4I85olrmE5giJspjAbEW8F+Hnx716hGFEWi/Zx1nd4+lwdxLIkauyn1zq6CsnucNGmfDMWtU0'
+        '3Bki+CzfUdltSwoxbiI3jSpPDGegDt+44qpH/alvh5iGcvJ8FszqgpGJEK2bfdEpG135gZu8zVIM02ZsYtEYsSoEd02IWNfUzqu0'
+        'ITXXz1sIm2x5UyPR/ngRTr65IQTCss5phCzGEJMlIYV1koW3JjyOfSbKL3b5cPDN5cPbNpXCDjaEskHYCXbcXifsfkRwwYiQdMNq'
+        'NPx1pZFVoSYzw6aH0hqOD6uIjBRDTi12yzdVNm3NfgTKnSY470p6kSjKfUiTpsuciqzw2xSFUe5DzXeBBQ1gaUbt474aGzaw2PLz'
+        'pH4SSzfMjcKRXJcGacZtmGzhSBantomrHfn1VYoKA9C4kOr8mhIrHmlN2rFe2WV/CO2/N/CQxCznLBBME/VnvTHFvD99T5tXHO3y'
+        'mmW2SLPSOYml73gdxvhGApyqYDu9umUT7HkOEf1fW9TQYlCwUQlLko4APopQ6QQ82K1kiYmyW/EisqJcVngQ79G4qs+PZO6+rgqz'
+        '5waKRjqM6ghdFNDTLixoPx2LvhSsDY4ZVxatgtBRtVTgUMsWBsf2EjZNTaPIU0zitw0htIyb1LiKXDkSqq0oK12FMZI61w172Zr5'
+        'y1a7Be+6HxD9J16hAxALaeN5IW1vlsEtcJGofQ3zLMc0MEYV0flSXNIicP32OYB8tY5Mv0eYulqjGOFWw1SdZN0GVxA3szB6bVsw'
+        'oZZgVjVo4ZnVZ+US1HWi5uFYzVYHYMx5QKoce7tFpnhbL+hxwyfO2gbQcuBthWjIMmWzOe/lK+xeV0LPaeIN4VdlcHGi1v37w4XZ'
+        'lX17ailI4eICIz3du8F0yHlOIMJtJh4VQIQLoGxJ8FI0ZbhS/mgHD+IfuFJ1Q2haVSBBSPQfRylfy3hWOO6iEzcoE3dDRw/QkXwj'
+        'SpkZMYYsXMphFHt/A2iaQX68F6EnzfMRKH9+cKbVSK0Oj6osnMJwn6HlcO24bvNxvaZ7cihJOdIMyeKipCak/XanXloxfi5J1eBh'
+        'n/MGENyM56Voom7Lp8NJhBZO7IGbv1bCwyDDvX4q/mvUTe0ZxiBgGNMBgl5mOcHZFBZ2tHqSZU6ZRhBOXSnmicvBREBG5BbRwHWG'
+        'Qo+MREnxeUr3BsFLAhpCiKqeA20wJk5oZswvQ5HLNbGaW2rRv4jzKmVQV8UVk/5Fw49Nb5Cji4f7WobLq+Ye+mqkn0mfC2bk/Y/V'
+        'LNju7xkn65lB1Ym3NFbXqw/o87+ZY+riyqaHZ6KosZWOaJfpQjIaf+RnePv4kGz3T3wRk//cx+WV/lMfHh6257MAkveVvPoovSi1'
+        'KFb+X5ryUkpr4K9+YqpnyPmnf5X03zlRWlj13VMlyOBU7iLRfcE78Gi0vx/Agq6O0E3u1ZdPUH4cbYZjr2sPLxTcC4YnoiuIC/9g'
+        'JLYeCs6FquU0mcsAyzafW04kyyHIWt9BR8xac9qJghfjL2JmYTktfdwbNXB31CsfusXuGmC6zkXCbjGdsIvQxouwZTCFLPy4o/e0'
+        'QqbQYlEpSzDeRQzpKruhg+5hCpqcug+pOFfpOBwy9h9FSlg5FQMfHneX7XH3NdBGdXiSElzxxuddDOMW+Xohmu2kMwLnovK+VA3b'
+        'RiSXRv10vQOiyPq4OUHTtRsLOrRJkMiCcK0K8epXtCrV5x2kIhH0llAHl5ihvi01jHQvtYqwpNYWPLCHytXng415rvRVkXhCfCPK'
+        'YJU2GrIItebxpvnLWGV6zFDRJZZ76URiDCEHODdo7tiPf93Mr5Y74MobVAanYSpWhp9Wfu4p52l73vKDNSOpN88EM+T0KspaLaJP'
+        'TI4lf6Cpx2hfrE/PZOE5ZieG3ZX9qNLXG6i3m3eDznogjDww2L1zdiVAe7Rb+fHE7h535UluiqrBXVJcZlXvqiYsJ5COjHDe7kTn'
+        'kWGAqqlRXQ8DNJQUYGSAu4PQjfrbGeQMa3CVlxmuQTFyu2Ab2z3XgYxXILRisB8Cwzwty5EhNLrBGIHWecbSfoScgaqovZPJWflR'
+        'ZjKGkSYZRbSN1L6R3PBSXs6z0hbaU8L/0Y7WkXbE3ajhyoeBwx1KZyms9PSAo5UxkRTpPNIA5R2aZvEcqwtSNlVNQvcOh+jNav87'
+        '2I/QJcA59+hGi53tLYBYXRqXobBn4XSMyXjQ4KiCId/9bFQK6lEpwq1QLIa+txmsQChi3NXslrcZwdm8hTUgAIaW4Vb8a/WZSwlm'
+        'lTmeO7mGiKbL/eQgpjnC8Qdt99yuYN/yoJYyVA+BkopzBpjGHyRNtvO3PIgrdFk7vBF/LKqZ8yDpeYqbsFZiTXdPtAJQKtVQWaYm'
+        'C2m9g3qfZeC6mivDs0fgpgVnszTSWFUMcOTHr55XwA5kTgW7yTpM0EBFF0rtFJ2dhsxS03fO8iZjzJva6o49dI0GDd8MsfIiCP2m'
+        '4xyEJOco2C6eSIQXBinBM8855IQnAGbc9hPAs3TJ5Q+pGOU8SXStxxBVOt82I3zYAHLVRItgffaLpfbV5ur0g4qyrPKXTZYgG6Vi'
+        'FK/U6IwTUDCygILR0XIFUV5HRjqOJyD2JW5wjUSs1GmpaYx2EqVqRur+GO2srEoAvsVeFMXMRvSMSB6CG9kZOhBYwRUZGp5ifqbL'
+        'YjOulZlnWancfVursYR89WLTAbxiiIR38hrazMt86JX7TCHOSHysAFeK2eCMikoILkzIHPlOtk8ShZK72zO38E4YsjXssuOA5toK'
+        'YTB23NTpqrIUpiAPz0T57UJHTPrwIjdZ6vXzNNU1sISELW+KHCHYLEZHVSr3jEEZEAUtlze0KrKiHR9UqOEzhmyLpqK5gJJRPuHx'
+        'ITvVfM7rFzUVNfwoQLCeGLYDI0+PWqOiFkcZZzCtrFFVbPFKpBcKIb3yAK4y9Bw/0BUN8GYjdfWE7p1HH2Caok7eZOCOJJLOPJ6/'
+        'rAzEyIAxAr0pUdlWOkYbvsklwJumLQlsxm4JEdhNkWJQs7HbAgR0gyknkSb8VsHupIa7MsvoCL83BxqBUCJSUFNjkwHs0SC1o/x1'
+        'wW7g+ja5SNg/zjI0M/q6NzSl1A6oiHNwUUDk6Aw4QR2alr7INKgUNpUwDCytUyQ4G+9wt20vMn7ng57Nlh1XFM1yj1ZdNKgsAo90'
+        'e2L8JvmNNjUJMaB+aDKjbsRfSxnmTBBVGa4Xo7JKmYWkTzcgGKeQQRjqBESKKoehF7KznMT7+GlO2heVu284yXRLjEvApKTg9t3y'
+        'puLaMPRSyTI3ITDVxq9E1QUmrcSwP88B8t5VlTWsd+SoNZz2UqO6IsyagAlgZYdZU9gGnt8X6FEZCYZRVgNawyboTLAwSPYMdIzK'
+        'nYM8w0rbD6IlbGEi9Ubv7uOWc59vU4ozRKqcLm8A4jQKLXiJpXYDa/1HwNb2OwUQQj7Dg9GtBAWGGQqP7Lc7yfOMwHpeAXh3mlZD'
+        'c0Ds8iR+XQtLbb4vTyxSXhKTIMSiamjNSfTKLeu7bxQsL3PJhhmtalSrCnE15ZpbsHnQYG9ydpSCFtZLk//A3jTtvl1luq3DDW1R'
+        'Ddq8rz2ap5CkzRxUQC5Tp9pTAsOJI0ZRWNChFvpgfzC23y92gKrSEENw2vmsbh3HjxhLZR6bnv5hUDcDENsRGN1uO9Iq/Bv8GVdn'
+        'xdEG8X3PODHRhVuJaqitdTqI/qlvVpkgn8WUc7LQ3km5/ZgzB9BA8wgKlDI/Ol9+UHGqUNOQpm1yN9betEVICrulWAKVns1Ju42w'
+        'HciuUB0iTrtN0D9HQJ6X6dRDr+l6Ufg9LshQ+ld4ncoiXB+mPzyjAHVjfidxXH+EqWSbRievCvco4tXPBrHebtRkAk0eWXsxiTlG'
+        'k7guGY9muoCRWXcHMtmc+/xSATLI3qfKQKHEuCzNG8MFPN6iQOE1s4WDfZTPl2X/VzQHwJ67uEnupHen/PaarMIZKDEN8Y0XH2sq'
+        'd26i9NDS/uq8bVh4utHKW9EzrZ+gtzg8aiSiOzjeStey5NJqMlhgPHuo42W9o/uDPaeAkRqjlIK0tHAfLZ7wbJ9lUVg07vYb5hWC'
+        'LQTqN2mld+4QZktaA80Ms2uGcHeKhm/+ZXRLcQXLynTfdCv/VO4e2bMrYvxFDPWZ8sYZnwPMsG0WynLNz3ZGQRrkuH26J02tirZB'
+        'D39UMFu1tkVFzdqrtS0LSfkwYDLAgHskVQBsbyY1vnjgo7DcEoWgwqUBXybYvlPF68WOxLsJG7py2EsgmK0p1IDqyc+S/qvyvD3r'
+        'v4dl9x4XFijjYURrEC8Y52czDtPBdsWwDFvPCmvggJgXzRCrYXTziHTMrq2JNRhnTnNcPsz/BVHJ+AzURQEA'
+    ),
+    "miniapp/miniapp-services.nexfai-r88.js": (
+        'H4sIAAAAAAAC/929a3Mcx5Uo+J2/oghxWd1mdwPdeBBosIGhKMriHZLikrR8PRheoNBdQJfZ3dWuqgYJAx1ha0WKu6MPGzM3xrNx'
+        'J3YjPDdMmbZEU5Ss0dwIffD8CVD6pl+wP2HPIzMrsyqr0YBoT9z1jIjqfD9Onjzn5HmUSuXW2oE7in0nTqKgnbirZ5Jo/yDYKblx'
+        'Owp7vdt+nISRlwThwHWCgdMN8Pd+Wfyt5Uq13L43GHk9d9z2kna3tFk+GJ9ph4M4cc61SnElCsOk1Qnbo74/SKB3/F372ciP9u/4'
+        'Pb8NzZTi8qqsYa1yOYq8/dpOFPZL+dqXez1oQLUQ+9Fe0Pbj1sYZ5+C+v990h5HfD0Z9t5IESc9vukfPXn3wzfOjF0dPXz1yXn19'
+        '9OLVo28/evXk1SO30vHjNhR4evT50TMs8M1vnVdPvv3om3969aGjV3MrQX+36Ub+jh/5g7Y/2w37flV0VBsOdt2K1wu82I+bG2n/'
+        'rtmZm8AMdiOvvylL3BtX5KDjxIvidMhPj17CiJ5C759lBiKG/OnRi28/OnruTChpGzJ1kx2w6NvoFX5isj5qLqaNeTfYSdIxf/Mc'
+        'JvrLo2f28WKjLyHlA+fVh0dYEhb4Y/zn+asn3Ourx/YhYy/ZEWMaDE0MQHWNSy5a18e5HYZxkq7tx9xj8TifvXr/6Om3HzlQ6suj'
+        'T5xvfouD47E/EQsOTcD62wdM3WVHLMagetfH1/f72762+68evXp09PHRi4IRwkw/w/EdfY6D+erojzRYc5RYC6DuQ/sIRYfZMapx'
+        'iC9cTjEUhg7qSx955HttxAka5MKyfPeLj/AoHX3+6nHRFB7Djn8KLX4Mg8WykACz+RjLwVzg3MASQTOwm0/tU1A9ZychM2DE2uiy'
+        '48KpqY71Ge0F/gNtJ57g4Z1iHz6GuXyGkAdH0hg9gtGxp5I6zU4EE2GYYkBiKARBaV/6yL2OtgvPAM4+gBL/BmXtkA77+hXAyC9x'
+        'uXGGssKJAAn6zA6bhgH/7vlREsQBZmaGYyTADM7cU7h86LcDr3cnh9Lb0f4wCdPpKewH6BXxnkBZYmd+B0sEk8YJf4q7zKdd1rn7'
+        '7k3aLwY3wEq4Rc+xjDrQYhyz3G21HQYAZw/87aFbuR8MOk1xA1YTBDO4Bf3dMApo9pSC/wKi1BZFS66oyYiP9ijCFd0nIMXpKARs'
+        'zk7b6sHIRBjpenwONaA4IFb4+D0CCk5KrIvKTGEzLeXwsuEZ+RyQ8oe0fg7AOGz/0ecABk8VEMjl2QuiBJeBhyMWyFgONVBXlN0s'
+        'SoGEYTcc+KqAvny5Sk6aYp+ytlgAWjvBrmWxGNDxBHzzXJ2Kr1998Oqxtj6/hFOCR0EvjOfivVs3s8BC/VSjcJTYF0MNRHzhdIYI'
+        'F3sNIHfg74Mg8ndHXtThnE1ZQV+KwkaM2ehoIdiMR9tAxQXDDKY2qJ4PcZdxBb+ARp4cfZWCzatfwnX4JWZ9AplPXn1AKEUtzMnB'
+        'xguqXhwDeekNEts65UfstrtesjukKx8op0GAST1v1PExJQrvG0tkqe8FzombRFoivyg6yRbidHS4ek6gCLjm86OP4WrRzhkk/x6w'
+        'MGZrS6tXyS7jsU0Ya8pjqQ57XrITRv3Ytq6AxBIPKTmYmvre3AHqPnzAZylN7QX3fUzZB2gebeOaJMH9hFZlx2v7QM2Yay7XQnxs'
+        '9v1O4OktvqY+8bzzwmTXQ79HvODNyBt0bnjRfbhENtxw6A883OF34ePyNRj5RrrrP+QPTFMAcIU/qBzDwg8JylQPA2/vWuL3+Yoa'
+        'eruw/167HY4GAFA9b9vvweZ+ggQvUDh4MuGYfSwoRmigiQxZ5BIoceUw6tByyLov4QRhpc9TIojqtXvBcDtEFKFVxqs4rfop4YEP'
+        'ZQ3K1Ao/8Ho9Px3lN79F0hloFjzZso4oo9XyvWgAd7k2wudHX8GReKZPKHb1uzwB2GsZIxTQuN8cjHq9yjAKO6N2cq3DP2F7E2BR'
+        'vaGRG5u/bgFLGMQ+JyahFyd3g74f8W9vGNz2vc5+c8frxX4F2ZVkNPyxF/WNam1ITr9yWbe8feRCb/hJN4SbHpI6m0m42Sa0jAXe'
+        'HMWyC/x5209G0YDr8y6+HfTgBgCA6MGB4KQ7sH7tbtOVv2/hqtS1H7H6dTdMvF5zTv267w/Ur7f8xAt6Zho3nS7DWG4A7kvcOjjj'
+        '0ITdS/HeroPE5Jvhw9bMnDPnNBbg/2fWLg29pOt0WjM35p2FbqPXqDWcer3W8BpOw5mj/4OE2lJ3ubaopdVrK9V6beF6o+Esv7M0'
+        'M6u1s+I05rq1ufqN+rL8WnaWu/UGlpqFcay5AFkARr2phgWtrHhLzhJ3XK3DCNpzzsXqPP230q0vt+eqjeo8/bdijKQOzdW7C0a/'
+        'XYCR2J92Rerze9WGt+Ks8KQdGMzcHk0k8tuJAxXnZ5z91gxMznkQdJJua2ZhBvoIdrtJa+bijBNBEaN8/eKUFdJZrDj1lXa1tgyL'
+        'vljF/WlUYaTdqrmgeMimmVUfZjXnrFQvwqQu7tXnPJgVz64KX93q4l516Z2VvaV3FvScav3nRm944Cf11g6ids932g95qm2Y8jJM'
+        'Dmerzw1K1z2ADrm8sMtGNwrhTepLLu0ireyCWti6trJ169KuOAu1xe7Se413Vn4OQFqf6y7jnwX+s9xdNAbDeHEqyFlwlqDhenpi'
+        '6vC38V595R0tCSC28Z5RpNro1ufNzV+C09hd3FuAjdFKzlUXzP1IonDY3Z9qbMt4KJZvwEGqX9xbuHERjn19bm/RW3QW5W7Dn59D'
+        'xtI783sNb8FZEIcevm7UIbm7oCXXARgXcrARTwkcKzpszNdM6GjUEIN4SwDy+J+AkUYNOsaFWQQsNV+rO/ifWBYoV8ch1mFfPcjH'
+        'MiJvgX7VTfDq+nsR3l9THJsVWJ6LgHPgPxORee37UzVQhwXG2k62BS+KwgffawwoCbM1sARwiA10/J147VIvGMBt8cPI6wRwxTkB'
+        'tLi7O+M8rENhODr852EDDgv8oj9rl+IkHDr4D7DBvRD26I2dHX/Fo32ivHBnB9Bpa6a2CMfPKNheXN5u7OQK1jPFlrcXl+t80MwB'
+        'QgKPW57vFTrfjfSALyylB3x+gQ84JO0EvR403Fhp1KF/lHzDldmaGUW90hu7u2WZUhWtGOh5ibHziupjsaEhkTr3sSD7UE3qUDsP'
+        '0LZypT4PoAvACqcE7sjF9kXYjhUHcQwAJ5x0OEZV+KjPV6EkXJkOoGVIWYSUn+eaV3N4Y2V76WK9k50CXAzmwaE7+OLe/HK3elE1'
+        '90Zn0asv7Jj4ZcGZvwjnX+tiZ0ctWjUceu0ggRWpLeWXTSbgtrW9YWsGmN9BJwXMM4oYAXbHG/rvJP1ea8/rjfzW2p0kAoKyRL/W'
+        '1123XIt8YF/afml24/yltRn33uxupd1aKx24592me97rD1eBDr+E370EP9fwc5c+Z/DzZ6MQf8y4M/DjjfmVVXe80b6XvhQMgDEC'
+        'juXnfvEQkvA68iVXgKsp6QN69X+8+t9xPC5Q8Fr6q/8N0775rTH4v403/7Z67wLmYItR0C+pISBv5iU3SXghR3EgRtfiZB7O4eFc'
+        'eTUi0tLh9FoAhOUgSPzSoLw+8B841wZJr8Z5b1OzJWCTqtduQ6fcDRRsut/94r+6Y7P7G+HA329xPxUpfWrhM8kT5KZePXbLrbWt'
+        'cwf6YLl0eeycO0i3siQrHx4atcdbigbtA217C0CtNfD6MNetWeS1vOFw1osBF8SzRKTOnjvAbKy2MxqQyNbBqb7lJV6pfIDvVWIp'
+        'HgSDTvigtrl55+pPrr61eePazWuXb93avHvj8npt10+uiUrrtVL58FAUviveL9ZrP/a3Lw+H6zXZNgxbe8QSXUDS+IwX7w/ajhoM'
+        'cBYlPDCVkMUHrYNxGQlrmmOfOIWWACZRosap0MMPr94lwPrRcCgBa1VWRVIUbsrWgXu53faHCUAxrE0vaNND2+xP43CAmydK47Bb'
+        '6bqsBjsl/FUWrWy4/7kq51rFlahiOfceVYFGoLgc3HbY2T/basFZ9Xfg6HbKB6qNK+EgAdRbvbs/BP63ZRmPHA78m+DTIEAyguPl'
+        '7TBKrqg0bZYJ8CbA0rdgw+/yZwlfJdP6NQ/rlsqV+uLc3BxWxC0/44j6kR8P4cNveQ+8AIDYxw2j7TjgVa6I0VdwXk19ki1tkuvq'
+        'q/mf7rx7sxbThgU7+8aylCvtyO/ACgTA4TXdGOCyGkbBbkCSXiAXmu4grOJjKDC0cbA7AGZNmwmnjHEODpCKTge2AKBlFSdE3zwH'
+        'OaUaLmmprL+kOrhRZ1WB8P7hIVaED5gMsZ3lpAvkgoOLfhUIh6hE+T5+Hh5uAf//JQq3UQyH/3z7Eb1UPEN5yZckvPuKBE6lcweq'
+        'E+TVR/G4vEXjFgcBW4WfYmzUPAI9Do9+rNfoTLdaLm09DcXNjQ3fQFEA/ym+pqFM8IUY2meMLZTQ1hwsPsscPa/x8+DHQr6Lzxgo'
+        'tXTw2QZFuDWXBsx90qBwwLDHQKfvHwCF6UUS4gQQlsdnximSibvhg7soRSj1/TgGVFUWyNjvtc6V3DcGD3eqJGVw6bSd9XtlXpxV'
+        'v1dL/IeJOC0tUR2T2z1AbdeDOKl5nU7JxS6gtjEWEo3UUvFFeTWbkj0rRruR3w/3fNl0pbEMZ0afFL+ewJ1QkgIXOa37gPfVLZjm'
+        '0twgT0zOQTGCvHw2arWafGKv4Lf5RHOvBqvdKcWttY24Bk1gkVJcE4LBw8ONe2WRlIoiKfVeLQZ2teS11nBQLW1YHqBuSAMs3e6N'
+        'On5c0rMgT/+ZFsLhUy6KQLTFwIN6R63IX/v7VPLgpLOjycEwBZaHH3h5WDoUkqobeGj8WDRUEqkV0VcZ9S/Oyh9iLEk08ld5n+iy'
+        'jVsbotq6XLz9Si5lk+RxOFAUOpXeDEOAtEG51veG6cKVRbttb9AJ4Fxj26L3dNPE7/zWiYzcBppdZEcgAYjnwrstKJ50GJysfrfW'
+        'uESrpZIODykp3WiVA2uvvtNsplPK5oFILsPXnn/T2ysN6ZSfg9Ndw9M98PaqQFP1mWi6Cgi+tJ0MWmvwj3biknB3twcnzqNm3Arm'
+        'InqElmvYIAyY2tV75TvpLr4NlOiFoBKPtumjBYAjAXDrUifYc6in1gwOCNupYl1gvbZHSQItabnIas4QZq7y03ZrhpO8KPCqBAqt'
+        'GX4g/uY5Pu/MrJ07IBqrhuXGl2a5zTVrtzQ66LdbXzPIPEovQ2XKkNNY37oUw973zLIyF4tz9lYTSCrg5IK9Nf53y9wbFH/StlQO'
+        'JFC3TAGx+DmKuy08JGNBfjHSpPXHfwQSVW3ID5Getqa+FIXCdGzyHnDOhPfp6Z3QopZT1r6FVtTdcNiag1bwpqd3v1tyMHgtktB7'
+        'nf80ZaLoHNKZhlAZSsK+zo/sEVz1nLuKzSO903IV+exeUP2pWZCWFNFiP7p9ncXCtzwgBmOmFRW6p3KA9oBhkGmpbJ6KqhXSy4rE'
+        'zaDjVgQaTMuVmcDk4kko8stlHPaFFszpQjaLK+CmMoUv9c0w5Q7uWIneDipZ1HetMwbGqoIN63QTEE7GOd9I32PU44p4hlBPIOma'
+        '30sRCB3kdX62IPIC9rxj0LMDuPgtoCKTy/LDBBIdNcAw8G1qNCxpiCD2OVc7lVgwc7bF645z8+p/fvvytZm1M07+KLfv42ne9gYD'
+        'P5oBwASUM7ML8DI029I0QABloFKTrhgg1eDSjpxLQX/X1pMXJTNOHLVbM4BsJMdXymnLpaVJZ6Q8huH0ktYMIDS/HXZgI1ozxHjN'
+        'MI0/jAK4blD20A12uzyCeOgNbENoh8N9ElZF4WB3TU7HIf0PVBNBiljXOpIUJCApriJwGRT4Pb7V0VJIDYln+BiHj11HHwnNkaev'
+        'Hkk1GSRWxVpJjAd/YZi4NYTv8lskrtTqbhR0EENLEoSuVKA2tiyoX9bBh6jMFSCyRKpCgLAbRLaMzW3HVELRY+umyn7smxrXoLja'
+        'Oa2p/B72Qo9/+1A5sm+fmpSxfWmz2e3BHHw6H2eWOtcwrlKVxKrpDUg/x9rmiLtwq1z7aRgMSnDcx2rHLKdREIdVkaWvas/vbO+b'
+        'pcRlirNmUsDWlLjouw2SxVqq4xMywOkLR1MVSMGt21Bwq2UjwJK6gji76VrxQGhMWYgU3SqINAnhiYApqtoAU63Y9wBQC9SIZgFE'
+        'qw8ibwgrmAXitMSxQDwJdHvezxEuJchMGMupIVisAZIAOcUVJLGK5h5Ue+FuGOdIvxeAlJ5LJJ5XYMHN1dUjaGdLG8jK89P+PRT+'
+        '0XrSZm1jSVw+ktDZ0DyViIEiwRIXXBO3nzugRse5NTUPHa2vIBSPX2s+1zzxbtDp+ABqSBgWHvVjzvqsONHGt0GlduGI63d1/kRz'
+        'SmY3XrLaxzfPJ1zXXLEaBx3fSvJ7AtkYB6tNgG1c5obGVboSWFIj+wsuJNrD/DGiZIIz28YDnbMDYNiO9oHC7lX7AE7VBGrAoiOd'
+        'rABBvqNobzWLywI+5LpYB5Q5VAqbyQOFm3vr9tUb1350w3nz3bvyLtBYjYnL7UQ4mOkXfRAmwY6QhWbP3dOjr1A2pVQHNb4LQGd8'
+        'KdBbx4bg0uuE2PlssJZuz5QjiUfDYZiDgK+R4YPL4mMcB590HoLQeLCAgbwRLvW9YEB3ENKzM07ibQdA9T5szVTrshcgrFszw7AH'
+        '7DIOG2tgE8BBGxsXQg995Kszo3tMJBQpQaEo8gtU/8UhSk0qFifYrxjJpYtlIJYJURIxf7nbY1ATOEcuwMaghn/vjRlk0hIKYqzY'
+        'AXrFCeaHs9sLt/FWk7uQ7A9hPFzuNe/UVkZaeRs4mqDvs2xVyWSxLlD5LAMuuXxQnBvAKzqXh0Mn4kosIW26Fa4n+Na9DCdDbNlZ'
+        '/CGlhsBvUgH4K+Sg8CUFofAJvBMwGu/cvXG95U4EJAk17mqmU2De8MNoyEKAiXlUafySsfF6fpQYpP9TxLhHf8C/rMGrIUbW432E'
+        'uu0kYU6xyXANqKrfOiw+p3q4NXB3vnry6n0Un79AGTY0wuqZpFReywrVlc4fqtRndfhQyf7fvv0IyTls+DEM5QU2RpwG3trHirsv'
+        'zQ4VjpgAdLA1EeBNVV9vVcMB8qZzV8Xy6/yqMBI7q17cbiJMbV69eff2Tzbxze321ctv/aQssjsBHCRg2a7uAeIvkfSfvlzYtiaA'
+        'SBUuCqCR3bLx1KHBtmSySRRQAHYIdQhuebmcoPiTaj9E9U1NMARUFWa4UgK6l+fbGdYFOBP0m/VJaFA+yACozsMLUefYUpk7P+Dp'
+        'XfHwlWtCaRYJyeJ38NfE8lKYJGvc4t8T6whhiKzyLv2cWEOIS2SNH9PPiTWk6EVWucy/J9bphftAEeyrOtf598Q6O94eSgj8dDpv'
+        'y5SJ9ZTcR1a7KhIm1uoHcUxkuax1QyRMrGVQDarqTT11MkzwDZJCBf/W6zBo0+UStw7g/khwLmT4+PjoX7/9iBlDOBd+e4QCFTJe'
+        'ekQ4JUVZbsVxvU4/GFQ18SNaCT1nhMUWNaTzq3SSBWgw1Sdtrcj6iHDv0affPCaUa6gYq0rhcDTE0p8Txv6nonKR/7ORHyfUsGHS'
+        'kwqrinrAYcFcXGlyhnZ9iPoBpx/9HiVDqJAtS9Pks1POtswrJE7ExLLjVW1bWrw5G+nW3kOdiY/htvmch4M3AWzW0Qu+HDVMY5UM'
+        'YhNINuivDNQHEC4ZitfvDxO4DYABfCTsCGCY9O76kiUL9BzLRmUvhS0QWncggea8A2iOLrMvIOkTvuME8QYTxedaeYOpqo+lBYP9'
+        'isTGvsIbmK8/B7X51Q2oXZHWC1LS9opJWz1jvk8X0Ehj7aoRjGj6KFM+SC+E06x72lBu7UVfcBfTIn/CFjPFr/Lf/eI3uSlqQ6fJ'
+        'vBk+lLMVCijxrnyXFA/z4jn68FAoBbgpVYNk+CPYoU+PvnDVG13uFYopLPNlB7opj88dnE01UNbdS9vRWmq1ie0+RQNc3n0bYXT0'
+        'UUqWCqksP/0/hXP9gUP8ctZiUQCn9uqfviht5XR1dv1EXIOAVw90hCpS5XurmSroXjNRGAcAWNmSW6gW5M7Cv+pZRpZAjZ+uPyDN'
+        'jNZapnqLzduDmP6y9oYa3Lrxs7lxb9U63HG5psF9rgs5QnrJ19QjxkhqWxsUNVbzRNndcHBtsBOWJLgdR0KdFn0VWnW6Eyw53fyZ'
+        'A+IW2h/4vbxUQWUp8Wpxy+IcDvnowrl5CQU/VJjx6KPJBqYE1l9iyqv3EcM/RqltijtTQEfE9nt2TfCITZQ/x5up5rx6n27uZ6gq'
+        'wyI9Mox+wYdFYFL9WuPHDrY2Su3z6My8FMVt9yfZK4sBkxEavXIw1v2CbqZnyj7WIcv3l2wO+Jyvj9SKVpuAwNZD6xawupGQNV+i'
+        'ZWZZaG7KSnQtuLTcrFL+jbdLb2zCWmXblfOb0JxpLawtY66t7BJlG+V/82KFYRT0PWDccswcnCpYNxStzKzpj/vCg4ICJYmIrQbQ'
+        'KeNHw83uyU4YJkCqwpnQwIGf0R7TxuKK80X89dFHnJ+CtRwCjOszLArD+tPv7Of5T/9jwnNcLX2ryN2CGTxv8EgCNcV77ZZF48dU'
+        'DCCMBSXXa2jLTYR9as0tqWyF9CSVLakGqkjYA67VrJmrmzWSfaJOsWbHOYXBbHmVNSB5WuriYOVB44YTVCYr3/idFo5PlpcqOcPW'
+        'WoFaUgWKl8tN7RKclk0+LZY/Zv1+CYv0gtGpQAEZw2MSFp07kPOt9fzBbtJdz+vR8JTUg5aqgGLGodK6Vm9RmtbcMAWVw0MYb0ol'
+        '2c4sd2N5/BJZIjWgRxShTD2sBR1oe24sRO452bocwDq+VMFCSR8syuUMmfdqT1jZFyvxKipfozQybkhqm7j4al35CSbzTDUE0gAW'
+        'ZNPb8wLgLHr+uqY9XhK5FVgroQNeBm5IoW+d2lV4001fbXMoiK8EB7tNO3SB0BsN1G+XJLpGAcTm6ElCE7YhV/ZLIY3/Owe5CYAx'
+        'S7HcE3Iqcs29EW01twq4KmOmyB/9EQ+zWll1DYtbQzJffN/g4WdUnWOajjG6x+vMhkbo8kdfOh+8eoJ+CgTPRzJAIbnMX9KCjnYM'
+        'tkrp/X5f7mjSgUd+IuVpCAoVvi9A+ErEdSAxsgvk02dHvyFe9Jm2YuyyxmBC6NIy5cGm1rFOgWWQsKa9XUz3z7oX4CyEHf9Ht69d'
+        'CftDOCuDpJRRQCtLpD1s6cT+4eGBlBnQPWZFSFOLMUUPo6jd9YARgPMqPjdHUQ/QpWelPLqRv4OYyMAXek1EOYkX7aId1+Z2zxvc'
+        'n4GN6eHjGBrZ+xFa2ZD8CB9D42QfRfQoHe55+83tXti+v4p601WvF+wOmm1YHT/iFHyEZwdjzQEsGxytpwizQGMI2LbyhpdmPTqd'
+        'Nn0ZWIIO01NBjOiis5bKPASFpNABd6FYU43ONA5miiS+xxWoMHAh4E4+MxaVL3ELdcg+PM/3yPyuH4VFVw71Od1tI+ni73G7GFXi'
+        'bhglm6gVITQfDg+HNeOn0BIwSEP7+24B5xcAMVclbSC+GuVVpfSH5FxOc+19SMoVRODyvfNIwY07trAUEwf2BK6Qr1CeaA7tP/6y'
+        '1GeBLQcDfOJBFXR/QMcrT4TlJqcJXnMrb5ibAVAkgCw2fzbyBnAQ9tfX58rZQWiKxWdoMTSQsRCEAjC6jVyqkgYg5/ZHWAMSdLJ6'
+        'FbYi0NhOOEiqcfBzv1mvDx+uotFjlRUamo1VMmZtvrG0sjS/1J7JQrg2srKpC41zOGNu5fnzeSDcKuYXHfX65XU6BUykzD6GGGWf'
+        'Zrg/SKMQc/kSEOXzVLZhVyuhWZjQJi+NpltEOSkxtKSVrLRUqmppQdpIwNCnJGNSRfM/BylTiLAn0zGKgqGntzt0eG9Ffgynh+67'
+        'UuQ9SM0J2QJCyHMhh5CfNCO1mfGwxYNugDpqzM216d+de2yGytLNDXyZ+YQcyX0g0BO6YgPm+9GEJHI11R/2/MRHx1QdHzVBIvre'
+        'GfXQsJi+41G77ceoSk02HQ/JsMdmxPOwDP+T9jdaX4qU1RtTA0dRDg9GfoqhIhwhaDLGtSRxua9IP1JlIa9JonDYPyC1yVngT2HP'
+        'aCqDMAGiLgr3eJL8dH3ieR39S24UHW+w60fprGCB/y316fcl0axtb9D2xZry98k753ZVt/0RzitdS6adUPryr3h6pISVTh4tDEH4'
+        'ZyjegYyUf6u4QOJ12KUfEsL8FfnCUyGsGG4app50sbSTr8R2n8G9Yza6qmTXG8JIWtTUJuOY4zVqZ4/iW0BV3wXa8wQHkAhtOnDS'
+        'XFgZMmZYOVfo1wRxyJbe6oS6DozsLlPts//lbzsHC+Mq/NsQ/96lf5v072wt8eOkBG2Uz58/O1v6m8ONC9V7XGCd/pTPzQZpoTL8'
+        'c6Hl/o27qrEtPtmE4GSpDM0ha1NORlS7bHRYSrdm4uwMI90hXAhxS9ml09JCW4ZlenUE91R16Edx4A2qg1HVi7xtWH+3coAPdn8D'
+        'JFbTvQyZs3f9buQN3Mq+70Xk7tCH+9Ct9OEG7jbdRrUT7AZQrQNMRfqrG44i7SfwZgD3WgJzBJkKV/bb6Lyt25h3x9Jw/m54C2dD'
+        'i0IGppJdAwZtB80q2Rw78ftOuMMzL6MxNiTUUC3nLKozwK/I67nl4YZKv9eiT4IGzdB2C29OnOl4Fr9okvwJ8xs7f/qSyAMc7LhJ'
+        'BWhi/M1zGmu3XGrJ3mGb0uth2+v5Ap6Fi4CiBR+b9rF0Si5HCTKhOPT0kJDpr2gTc9YlF7sp6H83tTkUEjZraZnLNWTrGf5XF8el'
+        'qdhROUUJVk7mOBOUPE644kUdodcTptMFgklQS6GgliqkfyWN/ms4q01Mgk6pHTX/DXqWr7R78b1WEQEQCgtszcaIXUSoTgULLbxj'
+        'wgCCjmjf66NqTYuGA3CHQuz1rPOGkOnJ8hjfpraaOkcjsiphrcCZg4lJTLwJlSIffnQ2vUTOFxa+pcNNqO3R1iVY+YA8/6SUFhXW'
+        'BaicwDRq0Bkbqaz1ZlonQlJZ2LJkSE2u0weuWFgSWPODDitmAk36OVn0vCTCV1KZksOYUJ1ZnG2nE0StmV4Szay9kdkBsW9IMhdo'
+        '8OVXBJWfTTKedbf0HPxszUBv3EFGFxZIq69R8miblqYiLl1s5RWEi+bMQDejntoeIcN49G/G+ySxeMbL2LkDrqcxcn4fUg3Yzb32'
+        '6j5xm9q+F0IsNA/NqimkH3bo8IKBtDPJcdpcBDFNhqULs/hOY5Y1RrV4BfE0SbY41ZfK8ziSTd42+6eriaFJbdW5AxgVey/cZMcY'
+        '0kTXeiYgPz8po3rGhvf4tdwL4pHXK7Da4SJKdgEIkUQU8JfV3JjiX3e/++d/cJsiVaPfIONXX6oMQUmvu2dd9HHzazfjmUbqQmnW'
+        'JIbUa7fo6SRnDMSVpzuyLH+rbicD28GV4jmdB0/x2wTMZirW6DyoOsLsxiw9wNpeXZoVSJe0pTLXnXBWqaxR1YXHzk032Iklirge'
+        'GdgjVQH87h9/Q35Sg8Em7NZuhJtYmUTR4zaSs1WNqbRzgQgJWBJGjL6Oo74oa+GszpJvVqdIn0kgTn4EjKXqeOJt94I4Z0hDjO8z'
+        'fMdRsrj8zAl9KruF0ga6UeCbnkwNypohgwk0qmvRbUxhLXyCBn4o0DcGYB1aXnfRvAkgnfy/uGP7tcCzE3n8AxtlAzuxGJP6EN4N'
+        '8KhLzMTwJY+RNOaaYE1FIGZ9uJGKxgrEEnRj2rpwQR8QuTZd1c3Z9Vy2aUdS0Xj1buWnBGUQcOU7C6rS6oVukXJc/SQ64Welxwix'
+        '2BiXxK1QsfK0DwGOVj/7G9vLi61FppDbF2cqSymSsn796jFpueqqu1n4lfdKt76Wy2Ozh8fk7+HScC3TEH18RU+Qv6aQHo8dWwvs'
+        'l51UgFgkZ311UA6stcnU4j3DOtxqDC7l0DYsNi5YqZjgJ30dt3tbtNkVGt5M52rL7LOSv+CQLcHfWd3R4xI6Ml10Uu+hcrmDwXCU'
+        'CIwghqORt3KIQgZh3gZ0HnBZSIrQDXsdPN9wHQhVLpKsC/t0RfAdUWCQ5w7eF0L5U5oSP8uYsJkNUfiTlFacwuoks8iZ9jKkZdEO'
+        'jfqa9NpMnFyTEbleDVMK+7kPWBenADvCJnjij66hZa8KBzcYeJpRXi59zSaDFsrgMCZENRvZgd4TuKQiJpsrJNJVubS7XNE0S5YW'
+        'KAw7SpEa/jKw1mmWaisrB+pob+Rbxhs5t0eeNVrnyLfH+LwSDgCk59/NGb2Xx+d/Zs8XJ4K9lsEE6UY522rlbpTDw1Tx/qxmA6PW'
+        'wqB6Muq5oqHyuvxCpVxxsey2OrV0uekFP3vPxK0bgBaASnhYqlfkk8suDSUGPr5eXjWHm3i9tMacViPBrDI5hsz2UdwFlKc/6Rx5'
+        'URHnZW40QRxJkIH1VEXL6qtG0S0IYGyYV2yEANay+GvejcTx2C4MU6FFZ3wMVjq3XIIPkk/LO5KoIRJgHR9tKFYOknSsfJM3zGMp'
+        'Mim/PpfWf1IR7dX7KC5nQ4mnbF5fo3fTVFXtY66OGu4vDapR03FMNXU0CtPU+kl1krbEQjKFyTpu5cyBTanPjOAqJcqwFR8oxmnP'
+        'unia4z367h//u74HdNjWNT73W+UMRT7kkVUBv419TSv+VPrxc5vZXUkfzY0GpZTZMP2QSv+6BpWVNie/NfzArL8NuiaAyJl8xTaR'
+        '2EL2En1hWGuiAeWHchBZbWmt+6OPjGH9mhW9XqAbhkcMecLgZ7Jalhixru0g4SHFNeX0U9vYHPJZq69vTX9306OnaWOtYZZs49U6'
+        'UiMmR4Hpl1r1dVfq3BA7sQZniOI9aUrIhAbIqghmP+GIY4vlMa/4McVixfC/hinDCcq1n1uCCwVLsJbfieySACx8xXoQ2iN6zt/m'
+        'pFtNXl/THm626YHDbBog5bGhZpIgjKS3FT+oEaTUYGprlBoZ8aniN02BI4TvT/cUOzSlNTMfE8vlo/vphBUuPEVmOYt1MnGwHIJD'
+        'vhBgSsrRTiXqx3Ql7rcK+6lETuBv5PIbhCIrxRuAyJNPEcXPAVSOK20mSLdwSvEjQZrNUUeOfSyIwgckPrKKnt3KVpF8fAvlPQXi'
+        'ZLfCQ8YiOZGpiKySPk3wMNPnCWpYYWcRx4aaesFOcrS+RGMZcSi1wCyUHtLH+Ya4Y9ZWlzUj4GqH6MN+E2MhoIx4veT+lXtBPhgV'
+        'FNLUOP7LX82i5kYZsILo+CVdN5N7i/weU/7itZ/z2V510+t0UDxXxs0hP3uoDPBrkre/zFq62ireK+uN0r+bLNPMtJlRu9U23lLV'
+        'bFWol+xvoim/2SrvU6rCIlszqtzTvGuzR8EMPa8fwE0Z7Hbdlop0/jEiRSnxFX68+FLTBbR5Qf6UYvFCWbZgLk01NmMwQpvNFO2L'
+        'EzzpzUKquxW1K00paFOEaclD5UX/4Ub9nq4qUZaC0coeS0M1WypjaPc11c7MK8ee/sSRFzaeU04ji6xAePyiFCr/zSPr8YQUHN93'
+        'dF1LyEmbw5F3xZgLmxOvfoIbZpsuc/hdAVBk6s20LMLwZyIU7uNvdXrRzbAx2c1TmK2rY7Wy5kesWxMnCtZhmB2JPKdjlMjlXbJa'
+        'TB6wyCRwQIsx9Osn7eMsuvbaWufMFUzV65QcMTiiHBWcEy6j1rl2MZeCDr3Mp5cyxZa2CW9Z0Iufh4dn4ULNqM7bxNNa/K1Vo0l0'
+        'PILh77C18rr00J2iIspWEa7FBl7t+X1ykgJzg9FQGXZuchO1K9xs66LEcZQelyZXwZ0oHE54iaq2e2HsS1mqTWotkFPX9xP5ctEJ'
+        'vF64K2SHPC8WkmaliTYkODPt4zd1KcZ37ASyLvDIaHFm7d9/VejuWO8Evf7PTC8o1CWEmoSP4pR7Q1SQu9INep0SLY2MZSDUWkY7'
+        'O8FDU1XDXaef+N1U7xoZWxObHG3WKhEDMB6jh2bsB+ViBeyDBscA+wKsYiB+B/QUJY8CD4biKJjQni4c6mTRPKEnCp+A/2ggWkQ5'
+        'c0gDTEahWXkVvZhMwff85QY+BRdlB3FbHIP/SAZKHhVmoyz63wgzx79BT8V+jYse/6TPoNRoK+tYRTcNEAGpX8j43IUyQmGilZc8'
+        'm9ZZ0oGRgIvkYU7EqzuwQUGv/hvJwO+pN56dbNYlyiNCWWSSIh1iIPQcvYD5f5B66Mk/bG17PVQRZu2pVBtHX0rhryCvi2PwX52a'
+        'aApFLYqhy/haNBpOn+HllS19n5n2WTrRegqTjE9pnb7IuhGyUqt5cxMY7SPyhCudDKXPm6T3XWCEwlxvpyZECOsseweGZRjGAVJe'
+        'Sdj3BuWT2vbAkn3FAj8beE82iNEHkwLnJvnVOvFAtIXR2d7JAylYlHCU7ALpuFu0JqfeeTsCgIGyTwXY/3MHycNC0p8eBLlI3ENj'
+        '97lKfZGZksRC2mNx9jG5VpiFLqtm7HZvGJXFi1GUkpBbAZKLpBMwbeA0DlAo0kkTI7YiUqg5EUKa8lprbt19Y355eWHJAzrhjfbF'
+        'heWFZbbxspa9gGpRT/4erXIMMCLZprcdl7K18F0py2NaWJFEYz7YLA/1kzWZuDbppmOCTiJxzKa3k7AypEHd23iQIuMhrRv92SDL'
+        'PRTYBL02gyATsZ/CnFl5xtPMme1xo13jgcVq/a0j3imvxmEUAifvu5pJck2kafbIO6NerzWs4R8hO4AfQRQrSUI6VOHp2P2+V2bh'
+        'KnyNhBASWygCImfn6FJHWKsZCzA+BdYxgB3nWyAYyaF2Tc5puf6KjBxR7rcZdE6OwPNiSIslqxI9ouTRsEdU8sammzXs+D6XWpGS'
+        'UdH0WQ54ujsMev0jygEtNrzGVBGnSHSFwRCLbqi8faXwSFkV3iyr7cTLENiyBAohZvKivWwDqEs3s/bdP/9GlwUSK4H0tPRIQOf8'
+        'meAhHisf/tupoAWBXphowSKjN56XwDh84rx37ZYgnT+lN+Zf5rWxMlEThFclXb/0u8f/p7ZAgr4ne994k7wfns60lhxeKD9RqULZ'
+        'dITc41fvaxJU6z7T2DZRRsHW59SDezrS6Amv7GTwVX0O/Ui6BqXIWPK93g5o0sv9a7+L7BhzStNUAao/7O0PuyUkYFIBGmq1xa2D'
+        'IZyjBIM6p2FuG86iM79SW3QaDfhnccVpLPSq9QWMU96oXby+sIypSw6UW1iCz/oi/e4t1Oar9ZXa/PVFrABfi9V6bRGjWaPuyVDr'
+        'on8RajoXq41FjKNbn3eWqo0FZwkV9eoNDJt70WlQRT2g92K9u7BEjXWCmA6ePmgY21J3YXlvvvHOslkTG12C9BsLc+IDg+he7C7h'
+        '33n4S21Cg0OKF631WF+AHvfml95ZybSIkX4h/cbCgvhowNgXu/UGfswvwwe1KR2uQquaniGqIqKWYaNBOoYU2F7LXpDZi5R90ej5'
+        'orO40KYw3stVVEa8CP/G8IGfMLkb8yvOQr29UsUI4Bh3GObAQwGIipLsJi/egUIruNiN9hxFKF6BDYSZVBccilgMX/U6/EsBweu0'
+        'X/Pz/C9t61h/RymIUW1VuywMW93brZ47QDgdnzx89UpnZ8XLh69eWMqGr55f9uYbx4avvugvzNPqFYav3tWjOacjz0R1rtuiOl80'
+        'YizjXSaDLCNOxpO5gW3dQzUv+FHjUwqnfFconpo6/+KYo64QnfKK8l1aEWihIu426Y+5yk7B3Yr/EPhOCl2n7WXxpWlxiHXugL9I'
+        'Y0IktnIdrW9RJTEc0lj3RTVCnda6eAETVpTVpS6HWXfCFR0Rs5hHg2NdB0qGdNGeaWDpNLdWBa1TNCLYwPtEYOJC8h1lt+qAOV4K'
+        '1r77xVcsb854pypUsFcOs2GDUmaimLKwyKGeQPr7+Bzl6EQGu+yV1JYgJfS3fj8e9ZR3OuFItAYLcsdPYL06pY0836G8fVfyeXAH'
+        'WNMlOo+tuZov8MoEPkd7H048OHqloLIDQ8XXEgwr2FoTs9kI7onXO3I0rhwdrGv5pKXdlNVTJV+eWwvbL80BOcC/kZ/C+43T6+Ua'
+        'fB8eisxa30eiIu5iGpRTc82IKqluo1xT+eX1XFJz415FrYat/nxZ8zebTcHaYrV4pAtlgyNUr+tefCWM/JZcjzn7ep0/LwvU7QVU'
+        'g+iU3Vd2trA4tV6w46Od8iZjtfV1uVgqg+uo/DnYeumBRDYk66gMURoFHhXUzIn20l5lYZmulwWeKVcO0/QyrLefKUSJSCVySRaU'
+        'HR7WOdS1jJGNAeFhzvih3uc5mtNnbkVaVumawUpNDRqqaKsmy2KP6GCLJDs4VbR0RMM2vSwNfVPl0SQwfiG9QGIJ/LGpDyrdMJYK'
+        'MGgYsgGZpEsIGIEo6cBkHQ21z35n14/K6+Zv1stI1+026hqZDciVBPhWn3o1puLiljozmj7DwxRUcH9ORpU7Otq3k+kTMbII3SKj'
+        'Gv3pSyeNSOiw3IPVWrUQjcIl5llxIteLvHnnX+iFL2J9RCo+ij0ct3Ix+3t2MSiCmfA1oam1PlVCAZKLPGdNaY6fqHze6889zMFq'
+        '14xVSfaxqSZr+FCybYncCbsBlZ4rZLumw99jmXJx75MsukBwVEQT9Pw9ZJq/++ff6LPOxN0VUtLiJxTZWifw+iFQhTYq+rtffTjZ'
+        'Z5pspO8nUdCOc/7dJGAZ7C+j3nKThCo5D28m/YCBRp+RdBBFFCXlTeqCCilRznh3m2IA6SktGIMJY8qrGcmG+SDpITuP7ZaF2KrX'
+        'H7AbmML5o706nQRtIbJSGH1Tzh2Y6BZNMreKdkri+BmleIQKkfIUGUAksblUL7LKMtQFQJrW+ogxRNX7dOb4SVAs2iSRSnaQGIej'
+        'fR81KOQzB7E36L9ElBj/LzO6coWy5DCkhaJsefxK2Bd8jsFrNf/bRa5as+MxcDTcpexUm12sKhORLDpikwCBejW3qUbwwIKOpeKc'
+        'zn25fPUiEf6SXZnT269Jdb/6WqB7tJsGzPwSX1ezlLkZbMXybIYerQzEg5coCYaMASHZXTGvJzitNEBcDOUt/okWOoT0FPBo4R2g'
+        'FivXIWC6ON+hvHzZpjsnsuTgleyECop8+/m3X0Aau4LQ3qiVr3q0L+d6kE+xvNiiHP57QneriS9F37lRMWnA6y3jaKbDI8NYt5LV'
+        'qBb0hJL8sdGl9CK6ZfYtCue7lnIgfuxRsZmfkz/5Z5JnExhTbITGQuIl+2uUfDppbT3IdcXCLlfcbBtGhJ/cEEk+hLU+EFEFhPPI'
+        '9zl2NG0WYwsCvOw6KbYkXSlpjeoc/YGfdnk36TFiq6KFeJpi+HJUxwTyZXm1CrlrHoyp9RGycvjp3olOcS9OkEGLS/jEbycGiseL'
+        '6oV0Fze5P8kXfb8eMR4tgmfO1s/eKTJZ33OKz9nWDvok6xbAWH88TrwveQ7/4TBABefNOAwHGq+XHRDe4MepIyuCUyokp1WkjsIy'
+        'qyg8TDWmhfTpQmZ8DwXzxve6eS0g25AqpL2Rq8nvboEm3bI89T+0PvVniigFZ3ea5/wiL+qpMaB2exlTYjZFxBnSOINJD/+Zy/kk'
+        'iAAvrGMQAVyKMGSdRrAiANkmsaCkjyI41mJNFK0GLHeCD29sbpOsu+Ij46TDUNBQDtjGhSa0SY3erVJYNtYa4Snb76VgTdBEqUJZ'
+        'sOY2qRSASbvrd7hU3pMLl0xDNuUA45TbJO/wyRtFAV8eIwmgX+MmbE3cOdlNddtD/j9VAEKKpPLtH/D/inXmjj5BAg7Igd8R1ZIO'
+        'wEq1vBDt5Zs13N6iUv3v8cH9cz4SR1+aTOLQNg8R3eVD4VRXIYtvX+S6SpkX6PURxy5gU1qDFHrM5NG3HC/I5OktfI8Iivo+zl5T'
+        'lyV97W+ea70QaQMogajQRzZn7WxcwCqx7IgXD/7HOTtaPWDqsZF2cuSFYReKDgSzrpiYdBGRGTQn7ZYgqyeCbEEhTgbsAvpU0JxC'
+        'Qc4kTIu15GS5zDXU/n6achl7mHYNFdZZXei5NugJpi9tvn/9WF1CGe7ZWicOR1Hb3hHfYW0lLVeWkkJaiqbpyvxQB3Birxl4f8eu'
+        'AvRlF3K7YlB0m/RCn+IC1Ys6ZO4FXdDQRjHvphomq+kdHmojl0lz5Qvu0X8jZoD0Wj/IDVRIXb+Pxl1mJY3AJkooqDSA+bwfq5Y3'
+        '+XDI06AMjewehKYNQ2/ELphG50ZKYQt0b2DeJIRAkuUjXUyL/wj/YQ77Lvz2I8bxhvw2A8gCS50AI7FFAnraQUZC+Wg3PDjZ8JAR'
+        'PdP+lqiF0dVfE6fk+lwNMVq4Ov0FcRodRe1lb3WSnxYthqIRQPF76tVMO+lMrB7rxIVXPP2UEI+t+/k4PpZV6vljiPjZ4lPVCEtl'
+        'hy25qqy8dpogVfYINf9/DVmVeYe3UBVqRdn8b6ZgvY3cwkgMnxz9gchUxDMT4E474crL4wmwesp4CSmMpOUm9elQaIan6ADH6qkl'
+        'j99fn5LbdIdxktKbDeXhhkiUh/ZQaH6mmYQikiqyxlPIaZaceW5VDthZQNN96+r1q3evuuPyKgYlvht6cVJyU2nXcTvrSBAg/zkY'
+        'hzCDmNM1Tdv3dWsyCUIZbx7Q2Hh8RnduwVLHu8Bvvul1dv2S8mUp4yreH4QPBq0NN/J3Rz0vwgANQW/Px4/dsIdOOYfodmAw6mOQ'
+        'A36KcqWTrNjb8VvUQhoIAHoor8M/TdVkGmQv+2AG4yNeGPgvGBy9+FbPHWCrxAGfQJtMV2pbcFDNb9FZXHTqy87CMmopLs7Tx5Kz'
+        'sII/l+acRgO/LzoLF7EspK1gaVRHzKgdzpMm3ULDaVwkfcd5rNq4+PPUAaANsdEi6w/9hlSJEM7WOL9T7FbkOlYuCU8i0sJUeiTX'
+        '5DK1JPzRcIgOomJfxbN0SgdXbl9969rdq29t/vjydYDUpktsJZIQnzEOyFitXX7v8rXrl9+8frXpkphZPMkabjNuX33v2tUfN48J'
+        'y3D76n+6egV6bhqxPKDu1dt3KBXKcoRTRCqfiujoH8JR2ogpbnrGCrCAiLkqBN8ZjSgpP8/L1YEehIk/ESxoqgulS9y/pvyXPDdF'
+        'wljd35lUjBLDa77YOl7cbXVq+IcccJPqT9zC39LMipIiL6/JQ4XaYV+oHm9SGQwfbUlGnR6hTkT59MDICdy+ACxrHypTNK5+Y6t2'
+        '/Y3sIJSbjYIMbGk7HIzE8OiTBoY6c5yGX0L7RBnoA7l/bbBHWk7SIxRGpSILvbbkjdCj4hWe+7vbGOKF9XHiktCfgvkAqeSXSl5l'
+        'r9xa8y5I9RiqPAf3sd6R1j2sIb6rxq0DgcOamsIO40c4UyhrfqFuR7eC+BIKkiIGcpZuRaJOdC3GtCMH20VxDOowEzaFKhjUEU/d'
+        'S1Kn1UZB1tUnx85GG6RDoxoj2hKjDMkwqUmL4Ki2Eww6rCODueQ3GBboQF0YTbUq6BD5HgHu5rCdNEtqkRbl2izxWlxMF2BZzXYF'
+        'jjo1kMoptSbmZBP1ubk5bmUev1RDi/hLtoWF5kR7Y4n+krF2DGN/Fx0xWBfAvI/E5cMulTOP2QrO1tNHQfhF/SIs/QAGMqsKNef4'
+        '0ZuRvOmyT+goseyVruRW/pKONZVBpTFQyafKMBlKWVOcXjbEVw0r7iNNwDWIChgMvJQnCIJUNnvXt15+mo+rIiMyG5EfFZo1RYZZ'
+        'U2qQJeUq8g0rtbrKPWhEhrlQXtpUNM046BCtmt+mqKb2JkqV+6Dhgge2LO7G04MqD/mF0HmbqLYX9kZ9X+oWzuXDJVrYgzxbgBPK'
+        'sQbinpRSMHpRB7Lf4UufDBK/UCZGqWWisFFLOYQ0uK1qQd3FpF2h5Ejazcz/IkHyS9Yh01mMFKzFRSKAOvMOl3PrUwDQ0rFPCtNp'
+        'UPfi57Su+ZxWHOiymwX4VOqkP7xL1wZ56ISrcwQj7ENnhkZmORNYOdtt9h3veKCWK0FX5UyBKbhxkxuAZ4VUtVwM1qlyKir00FRt'
+        '9K30ofQaAdqk4U7zsqgB3s9GXi/YCdrkdQ39M7WIeqnJmJilgzjYHYyGeceh2hFRegBu5f5+exOuNmjS7xh11Lsa/v6EXNJ+Rjoy'
+        'rHHDyrbSsZoI0Wc08BTJ+IwDXOUIQWgSCc9qGmm9wdMxprnpY+RPpMT15tWg6FXqSwXSuC0qjJgUG2MPL8XDrmE9/hUSRThG0cgz'
+        'QgVfZrzZa4FWTb+puDGn0NiVkCeEDrawLaqI8PWWl/+gEUBG6MNJGfdEMFPmbtIQPFhuXOitSHUtXn7YaX+qNabxJ1JJTOkCSSf+'
+        'Jk5V6mxcER/cCQKesigoI0dmCEF/tkoJzDhCpq4wNlbL+P23TWY78lBhtVCgT/nVeL+/HfZMIT6rHrOP+hfi8YQpBkv4Fi2UkQUC'
+        'ED+gkFRCgfJAb0WLTFulLs+ElqD+kmCqeJ470Km4sSXCUNosjIMCxM6s6U6ENQ1EU258jD4MzQUwZzxTmGWxWJZZZKrs4D9VJJag'
+        'ke/+L6UvYyrJmooFGqsEFxjg01+ir46MbuxnJBdXPkj4/UV5wLGpx36/KbD/H1SEfjJpDnyrxdLppXRWUXyzGQ/eGfc0r3sOwaBN'
+        'D9DfPf7VNHNg3yxT3c/Zs5xzw/6aZ8LsHMzknx5NAVGxkjds0k00QWslOy2pO6uRmRqemjzDnF7KlOhjGPaCdgH24LzqLhKX3/3q'
+        'cfFaioIyposw0je3SdeOzTigl2gpgyaG5PcZyPXnTq4trG6oZFia0zDRp+RhXRL8QpPlKyKvnrLTc0nM4mXASuMT3saP/pvsZBJF'
+        'jCP6HWd9zN74xWT0INDDSQsaYdCwmbVvv3hFb/dPnW+/eqV7qqQ416gI/kUu/N+pAWIbaO/7nfDBoAAPcxPqZpfsBvn+gsX+OL8y'
+        '2SVWUJzBTanvK6lWKq/yrGMeiS5kzO7N45hJ60RIhgJEUIRkjRSpjItrsFKVfNO0il6YfrAJX9hcwI4yMnIXC0NiSqmO1Yow9alw'
+        '7KxLJUIRCGn4Cwwa8T477HshnVUJgyty/aqcvjIvgVBfcCCZOsufO3HgUipZHCNSmBTgfwoQRbxqB8/dYCch22jrewoh78U5FduI'
+        'UXowAUqoKz1Ylb3AMOj1ZmwYPKOy++0XqLhmvQSGaylXR+jNQnTY1OiGVh46x+Xl2VF92c8doLh63WYfT2el60XZ52FKU8SxyKTE'
+        'jENGbLk8Llg++egOF8z//d8zi2V9+MhoK5LReeah2yrzGtyHrXpo1UDlAWa8VBpzzcUvtU5QBC+VwqKsr8m8MnEOsCXjnxc36Y/9'
+        'n9Bz9gt1DzziA/gx6/UpszHTHJKZLxRlwRGHm+LV3zkc0IE/NR+ZjvKciafUsB2a+oSS8P1kF0gR8kAuz451LDfIxyig+Fb6F2o6'
+        'RdYLqPyEPw0dMBsRcPw9glM1LoWJutKyhnwVTmp8O9gksZRXSWrSnXoBB1ObRupq0aPOW86RKhgblp32hsneCzZSRX+p1AU7hdQW'
+        'ybk+dOQmshYiexoVlELNsQuedBVkTTtSEiGPyT4LDxsrNHwoqEOTNyoiD9PXZ4sO78lvNdZsPcmRyd0Q2XCIk2HBZH3Txwxz71PI'
+        'FC8w41PMLXVofyKSUrcTnHz2c+/3eZIRPV2jWUwRj2nM2RDPmzM2w+S9Pm9Y1mf+kyoGoRrBDeHbS/fRSNJMhBKSRxo6gPl04YWX'
+        'Y+HqRp1avjrDU/ptlA7HjlGJlMVQJVJ+vw6VyKLpa1HT5IwFzlLSSs2mtYzOfCarPkr99FTlsa8epSP/ARyKuAXzCXakQ9N+jZM3'
+        '48SL4vLaXFkU4zAixpHNlL3gSsqcg42Xbc22I78TCB8eBa3zCbHXkNslPKH0a/39Tf5e39LFfnRZ46HTSoy38FkTGUN7iDRNh8ry'
+        'wKW/1tqeY/s1Qhj8LKXtrnvMq1a/1oFfUTDkCIjG+9JxjnRztKNcTb4e8VXILfMzg+IENNH/Y/VUNsGMzf58RAvrPdyE0QX9WMZJ'
+        'XwNkR2azR8+a2WBj/RqXxVg9HSl+ysck05vNxE/XnqzGJ/F1ayNWzT2yauNrj1m2oHh/Vi1NK344hXvcm2Gi2C4DASsweKxpnauA'
+        'fcKbFbsJgJF8XwfyA30Yx6BcoyziXSPhNSBf69R/zaQbSiNeEMEvXKYYdhmnQ7iDghfz4xDKQCGUdMTHIZNBDcMwHP+mPZjwpn0a'
+        'Peh0hI4MFzqNW+mUchEQpIWawW1v+9WOjDQDH2X4ryZkKPoutFqtuddH+OTA4xTn7s5oOAwjwy014ODPibn5mKVYrDL5gmTBT2X4'
+        'TEHNZIpqADjVcYu592MOGizvfZ+tPcTn66BsLLN8hs4k9PnlkMhpjlUyxbE6lSP6eERqjnxtmpM55vQlE8y57eV54TeFWZ9NZyV5'
+        '3SdV7IYFyMxdEWTRX/7uyy/6VB54t8Mwgb0ByEB1ZTJAGATJW17ilcrCEEH5Voz8OOzt+aUB+plKfavmT5JqFNXAu/6g1AHqmQPq'
+        'qKxWR8SThoq3YSb7LRTvToPRpF/A9dT7W/lABbki7N+SHs2QlLugaqQVxmLsHSCJxBYIAj+EYkANAliIJtSIm25FGToohXZcC1Tq'
+        'HJ/hkd+5e/n23R/d2rx8587Vu3daG2ecqSwFK4XqBxX2z+IP2v4sGgPD9rfvYxhcAGMuAF1kiwjbJ2t94jrsWSh3t+fAIsSF3Qnd'
+        'T3tNtNInGsSejSBfkOV1YtVjPPTbgdebhUUcJmG1Dec2ZtOuisrbC6JkBAvMQT2zubA9O8FuNaJI4tlMWHg4XoDnPNiPTF4c4p8q'
+        'avkiyS27hUHRXsWzaMnmBWIOIm3Xx7NgpsERHnX8TLkovE8pZ+6tpocS9g8vwDuwU8loeDmO4ZYppa6xR1EvbpmAxiQTek9cS1Va'
+        '6GSUV3s+afXGYdSa07yFep13B34L2mqtDfwH8pCXxCFX7G7Q321h/jVstgQnsL9bU9ouLl3jLiWGA2yzVSpDVYyjtT/0wx1HFffZ'
+        '/ybP0C2n6SV5AqkmnMedYACIel+OpLxKscQl8imPRW+E3FoimdJQpwfmg0gCf7bD/hDm7pfTqqnnywdhdB9gVlzvOzD50gHfos2F'
+        'cYWmReN50AW8UeLlu4QLL10IHai9wD7jDS5y4cK9VaYvxAKXILM8HmvoUvNUWxKjKBvekgH79MXWMx6eGjFvyKCmjFljbuTH0J4o'
+        'KSsW5avl+Wm4Hbc2tMuhsusnt4R1q9ox3oICvCmMQWk6I0KeetwxhUA37o3LaBVQNKSWxbMvjk5b0eLZaKvqDQYhfPtXB0AL0oVD'
+        'Czs769zt+g4iHCfu+r2eE8SO14uwgKBK/Y6D4NAFAiYcxb19Z3vfoc5gHZy3QgcuKKjf61BjcN05qG0bdx3AFs7lW9cqGGIOgxdW'
+        'HEig0wkN/2zkx0m8SquDlfpOMKDKqJO3S762a2ecB8GgEz6obW7exCXdvHrz7u2fbF6+dWvz9tXLb/2Eb0xVCtV8cVuuoppkCc8s'
+        'f6EXsCZcy1WalFuW1kN2LGNurdzZjr892lVb62HZzMaupzaAHExPWgpulg/G3GEOsKfpC9/rTtSVbmSIqPkK7dSBOhVIPp0FXNRG'
+        'l2JlTsPv2wRMrQPMb6ZFgXpE4HAr0tS4Kavwz8NDJAEqAtqvdWRV+Zvzx6uwYhiQvST61SCTokmKUUoX0REct1Z2bIeHPDge0Hg1'
+        'N3bsSXXEjZhzOFCTELmFs5C1M9Mwxg0d3xz1S+yRUgx9oPz8YioKrORB53TgpN5GRAZUZHmd7pVB0qtx3tsk0Sq5/qD6ozsw2L73'
+        'MOiP+m9HTEG8FewGZMECVwSXHEg/mFl2kteEzlgJjSUrIckJY/S1faCRrXqePjWYOm7InYE3jLuhAJ+z6XpLdComLR4lWnq3JkXM'
+        'm76aa6Elqq6Kv0wuyzs0X7wlK5TzebRBle9Rtzw2EKqWn9l1FjXTDlekVXvLiMguF3nr3IEJJmOTTysI6D7eyvTI1Iey9pcGwv6+'
+        'tDxNAZltT6+HD5TtqQiGCzzHgaCMmxMpZqnOsDlVaaKnmxOobNXcsSWR/s4XSKly/JqQrTo6SblJ/RHV35zAC6iWji0peITmRN5B'
+        'NTdVacVZNI/hOVSzU9cgrqQ5gVdRTR5bEriYZiFno5qZXAojv0zggBKa0YQCnDRFEXkcJxZl/krr0cp4icRNTjxR4eOaHnYB/0xZ'
+        'ltk+fXksfCCnTS6zNxwcU6ABnMTkIg8CtCX1os7kYl6wGY+21euWNngLn9ruesnuMJlYhrnRyc0Qczq5FeBVJxYAEEk8BOfmccyz'
+        'Krm5E/Z6iKrjE9TpBff948vvw5KOtv1jyyXB/USfWEGxHa/tAz47viAnH1dMmQSn7DpcUEJ7dErnUuYV+Q6JA1kNtTUnr0is2qK0'
+        '9a3X4clKGLyQIlxWFRBHQXZK9JWaGeEv+Va6lb4Ws/zS2oDV0IlybbHZ9QxbTHZUJPuYdZdIz8jmv6Ox4DSO89+x6Cz26hhT60Z9'
+        'xVm8jgGpNEcb5HZR9HicNmO6UoZtlTFKMqEiF3m0d8qyR5BTInyhkzonEvqFohXDIGgr9YM5Yddw53HX8G/q/5+3KeMRBPlipJCv'
+        'onhc8S24oq1UkL2Kf46TZlP3yiKOfpHMXYm5NdjOx9bUysMQEp/ccmZMv7QypFOcPwFYYla0goV16Df9R1HYzyfshdzcLqEZp9mE'
+        'KU9TvocOni02Yt3GWq4VoWwtG1OPf+gqdLhGDsYFlH0oVaU+FfH3WM9T6lo63zxmK43f8YsAe2kXppbQhoyiUWDAQAsBaUGHneCx'
+        '6vs2x5HcVglFUSx5W9nhZbqzuEfBYGQ/wDKPT2e2rW1vlyNZmud2vgH/f8y5vejU6936cq+O0QAvdquN+nVM+hvDlU697tQb7y17'
+        'cMgdbBh+wp+9hewJJ42QV4/YD6c4qJnDnov7ayJqZHPfDvxep4SPapUd/FScZKCC/WCm5L/RyruicTtUBxVLid2pQKUtWqRzB9DA'
+        'WFgryOdhxoZ6nBCqLbwAoS+NCsqjgDbptDhL/lx35Rc60pWxentwE6K8y4/yjWqZh4e5fhQn9vA6v0CnwYQW52RoIe9hqS4DC3EL'
+        'qNoipK6Hh1hS6TOhFiAA0Bb7M9NGg1bxUtebANlPvKAXCz+Gwk0d18IVE0Wpuyqus9kajp3Cx8nlGOMcxCv6DCJMMaHxzBZKn3nY'
+        '0sVnuxsGbV/jiS/RkuQgnGql+klUCANpZ7bE+YHwaix0j4CFaCfoXJTWYrx2ieUZDgeFmkEtAwuWuDTLxaAjMVwepoglis8Je/hU'
+        'bDZmrMpeeZyJXLyHz4yiXfN1lUeJsQpxVvjuyYIuXCJztZh6d9flR9PMHkU9yMN/m27iP0wkVHLpN1FuGhe0uOX0g4Hm904AVzDA'
+        'CF6wvbCL+Vzv4fp6Y07+r0z+V/whhmPEOzW/2TgmuDi8P9d2y/bTDXcidKIzA0hQP5kI2OlPslySVbVd+LMMMRgMRxpA8ibDePDv'
+        'GP7qWzU+btBypCYKfYtdDewTGo0JVU6DQeN21+97GZUOKoWU+SZnl9ezKeTHyksk8qXsSfImlL5RRflWpJbZeseKufBqk7N2URsP'
+        '4U5rzXZnlPO6C9gtjhKAkERKbvkku3v0a6l9pMURd5hGEKrypb9Sjm6cH5ib/T0Q7SbseAC3OkMJwmgGkIEe+h1pFv2dowYwo+Pf'
+        'emNuxpHQmIIMrseGK0R16JQKhV3uvdQbICxW+WRrpEVbR5sbXC7U9HOmWLy/4IKpVRKDy4962uUT4ERivJOBkzJ+osBuj0mLlEaD'
+        'qwPMihmv/s+2OnBPZBanmyTDuDk7m9T6/ux+SKanA/KGri0JkBjWJTkRsKALkT/CnD9hv7wp6V1iD0ZksAMEZPkvBxnpmDT7GjZ6'
+        'Bn7mCzLNEGZmT48+yy1JIToWD8MUq2daXJxGzDx7ljJVwvnzIiXjVneinrngN/jJ+dxB6ovXhbtpNFC/XYMsFBXUktq5ILn2JNTQ'
+        'hSjpy4RxJxR6Gy5yEzKxV+HLbFIREiLIMDQW7TwanXAApjTxCng2uI78xMqgWTwIMxwaMhd2/1rU/czav/8qyyhZVPyohqHgbyzw'
+        'pvRgqgk/zFAIusLfduG6EYDhhZuCS/q8RT2OBkGyyQ6ceQR5H86zZsA/cXg0FwnSp7PWzfnz+rH42cgD1jfZL6/VU5MA4V39Bbb6'
+        '6pdoF5AZGkbm3iTzr8zQsur/23bgkb0WOOrmMsm+Zb8pQVbH5DzjZs6rWi9nwISuhQ/RsOKZDNmJ/JW19qVWfR2jtpFnK6I01757'
+        '8vcpFAnqVArGzMqTLYJPPEcguVZW7JO8kJskme1+Jj17GRM9qyEoc2oXcnKEjN+xLO719lHv8V06JyX2As1eMSsoLqkIj2AYbJ3C'
+        'qDNmxhXY8zUNA9HMDaoPlz43tJoNuc5XC/+YsYjxqBERK30P5sZ8n5gbYgXhnwyxspr32IZtRFsii4dDvDZ9ETdub0yInTVLW+Zb'
+        'FOaj6OmaRFWPpU5HJh0+Ohf453/QIgnJcOhWYeitcDjqodJxCcdcIBStWNXKoXyNMtBZrfxGvoMOuLxEKYtS0F97hT0GGZmmEyEq'
+        '1fXiHw1y8amptHYvpp5r1+akcAWu86u8xHBHUwVMApyzSX/Ti1mo1FHfmRpiQPrlbg5o1XA7KuCvAC6JJjUKAnXKPbjQsDGAchFs'
+        'a9Nad/UJuYKhLz4UZnHoUWursD9jVOtyuKKvswW1TtpaaeKsTi2JR31pmyBewagEG90MoUBKn8rnbbnUgGmqkKEscxzvuQM7EK/b'
+        '+ewH7Al7Rrsq7PXNR5XCC91RQRyIscmEoWJrVI6T6lDE2K/ImQ4ZvKfuHaSpj3DsoEWWLtwhjplUsIycWTWe35DxHU8gNEUd02du'
+        'JvBO3oCD8QFVXUff1gHAXTZaDxuFqZcSNBF6xAaFhmWTi26mv6Eni2wDKvLt0UfCVB8KKI8WbqHNpz4xpouZu5Ihr/R8yjG5Jpu4'
+        '05hwanqSYbHyS0DeLzIjBzphlIRSQbk1E+7sGNzW0sIkqkxCQLqg6mLK7AsOE26xordUnj9QFV40U9iPzLdQ+ZnJGsS9FnovMyih'
+        'vClv4EJ45GKOUVtCWjxqtyEfOiENUDcridarSI3jse01VL3SFJ63QteMeq7gDU8VFqLecOorTmNeBHGozzkLdfxepPSFZWdh/p36'
+        'Uua1agkyuvONG405Z3G+29CeqYoPuhyrOOn4+qjFldVcj1nCEhoN6AFPmU9htGaEIsrFOTXv/XW3mFVqpqwObSRQaET12AKgTj1Q'
+        'HZdNHhiqlGaHIMOfnWYIHDNAicYscd7UhaDHtTh+AVNvKcVrV7xw0x4AKaAWIKO8i2XkWvKJOlOAPj9Df7GGYyxdbcGKImsO7dYH'
+        'bE6M5b+kNXofJYePj/6V7t6n7JJQOPnVLu0PWQ9DvG3rVAV+WVz6mKL4CfbFNlkKUxS2Rwlr8NFjV1zwPrFYcZJrZECj6IiKqsqX'
+        'UZ5FNKnDivR//0z6zOFfkJHTFIG2+Qneguj4HX7tUoSPkZA2P+MA23xxxqE4Ba2ZxtKM0/WD3W7SmqkvzzgRlFkwUNqCU0dEdmPZ'
+        'acx1lzR8RqcA9e8VhVvJMyOR78XkCIKG/5KpDDoRQiPi2dG/kJX+c+XTmUwkLesjaOoK2TSTqynysveYnBw/fT0Ls2xfmJWChWng'
+        'wjTqcB90F/IrY/AElS2dEjXlRlywPN4qmHk4QKESelTRYI08MHPcEIpYc6rZt4OIBLaQXIcJt/f5b4TPD9nJLuFk8YJrL2C8JAAH'
+        '0s/ipCqkVFVafi12vF7ss424cI3MajApcjD84jxWkdutCwKETG41MBjB3XdvnnYl9CscrvxlZwW1UpacBlz18nv+bzJrAuliUeb3'
+        'GkuFszYHKqhuMV7rpE36rOu374ejZHO7F7bvixM1mZlycniHrXWt1Jitec3yWreLLnhgSfwImUQbLc9ZgoinrjRHgRxA4n32E8se'
+        'LJ9o7hcFH8JRMmVEYQw09/6rRzWl3cNPH3ZGQ0ytGqNl+v7McQpRVmJbtIGCrdJZcWubN/7hYUmXOOQkHoeHZ82VJoMvSC0SMmRl'
+        'j2K1coGP2X1UjjDZXvt//5//+vckYE6FsezET7LGFItUF4/n4ivr0W4N/4VGsGWd7U7dtIkL3uZIWVO+srqaMOytsnqLKJjBTxmJ'
+        '70TSkyJG4T4+rBDbpnvW0f07ZnQBv/vFb3KzsTiyyNkqaVZGrQ79YeOtjLwJ4MIUQqZZQhRpQE7NEPEc5FRAhah4bBOHpq1o4QNP'
+        'uKhTKYIiL2h4ozR1Kwm2APz+wFIF4WJF995qoC0jrOGnSH+yaOeFIAq+FJFp8i9Pw9NgAFjAiFxNCMed+nGYoFyYA3Cv0xFis7sh'
+        'gbky4mMzNs2mL92YN0fxvgR3M5WtTPNwN9nYbZbAxU3jUt56985dtCjq7DcP0nfgphpMJRz6EXkrarowA7ciH1aadTSfLoJpLcil'
+        'zlKQF8zs9qfxQ2V0y9Q+9NiwlvSWg1jM5DSscS6FBftBZiHpls7vF2og7JIB6P8qppzumFqF3NbJjEv1k27jn337YqSe5fhw87hH'
+        'HfEeu9zKqZb2cPY6FpsfsXEQ12CGr+1o5Nd0q2BNZ88dqF7scVvzq1UE5eKKJCg3wrZOGaT19cIxzLO3jwO+QnK3kv9w2AvaAfzs'
+        '+GXTJFVfUuFmAkk6uoOt4lm3XCEfEnqbrVZrBGu0g5HT1ktUbL0mzI5JKQ9Qbanc1Kt8vzPBAyo4FDi88XG7x/LYnIxYI26eZMXk'
+        'KB3PVTjZZqfN5xo6xa6neCvs4ePuFRJ9kKqSIqgiPx71ktbBePUcbOlGTqfpnks23Fc9HHdP+RpBfSGhZOn3algrNm3QXUGcDdMo'
+        'ydzVBqTca2nfGMdTz9vQGiSVqb8m5XlWmXLvad3mIGisTNi5vRzgx6PtfkDrcEVQ3qVj4Z34FRPeKUlMkL7XmZIHyv5Aj+Ws/Pxn'
+        '6fQj8oH2B3JF+LnJ75DT5s9wo1ObElfRbPIIknCdxFetCfuGwThx087CYtEA38NqeG0BxYgrKDXngEGZsKxlmqneKSya9gsApD2K'
+        'UZ1WT4x89NEme1yvmcixUDjJQkbSOnkk/OGmfsQtD0tqaSa90Rq7YvXtnpfcaf3qXjNlTAdG5jlWPbdXTA221CbZWcl7DE1cuHzA'
+        'f2uS52PsJxKJTr0exEkNiK+SK/TWABu8FmJQjqiIoOBl3RR5Betd8dptf4g+3eh0NHEoFSmy3RQQ2rRhpfFYBjLXD+ltOs2lzvEI'
+        'NMcQ2/DmpJUm3JlfaiZG9NWeGvkWT6dY9UQZzXR8qwIKh/GjbKGGoqWgl8NUL6RF2WLfCNfqOiBGrthVTVXjtNoIjH5PwA9yhQKG'
+        'XLQmjR55bOvud//8D3DjfveP/6KeCLsNLTsvC7RKiRVyBtjA520NdPR4pZw/lk8nWjfykUhGOUy7ML3aU3cvmBQw8N2X9FaiO3fW'
+        '5Dlff/uRNP/LhjJsahdM6oNfnzZeM2p4L1Jn+/IZQblKTmMoaV72DTNFzZpSyupliECY6HMRMEsPu8fxMTQhf/pepIv4DYzL8XFs'
+        'r2XqLcA40eaCjAutIwUECUEjCaGYwNKeUqUzWfVQhGeJHqJSQYN8HHJgZV1bvLfcg6Gl3WNf/RRwbdniyJHfyPdp4vycZsTNKOrG'
+        'VDcz+yMLcdZl/ZwjFWlQkm9ZdwoDCIZfd9hUiF919Is9BTa6djMPgo8055uaqDsTa4AiVFAk1CkHEz4Y0FiO82dKNdBbQTRinyJG'
+        'xNLMSfr+cK+pOm+Np7LHtQufCJa7FO1PjxbKp9uUcWXFvdoGp7CvQnE8Z/ntp4B4/vS7XP6f/gfv0mf6I7iOnvSnXHvsI2noitfK'
+        '1V5GkMuJZf5Ti9sR0Ad3w2FrbnwmJ4gJh/sYZelueKUXDLdDNGcQzq2kXzxUD3qPlIMEZZuStex576wqUU66+PZPfthQLllyycJc'
+        'Fhx4e8Gul4QR0AOis/PnhdNES17tQRQkPkX6NfwowsiclIGdWLGUDk3FowcSKvWdNvsD5260T17ofuxvvwcrVkUVJS8JgIhxgATp'
+        'oXM6Z9vvhQ9qzg9mx2ecsVwY4qlaygsre9+92vP75IEutYpcZeNBVrBSAxKpwJxdTmBdAbqAKsLXi3DQ23crrqoXJ/s9vzYM44Bg'
+        '190JHvod18gMh14bdbbdOTO95+8kLbe6Av8bPnRX1VCRBK0BpQoE1ZVu0OuwQafqkBSYS+nP5A6lQO+3UWxXmqtoM5Licdhi8roZ'
+        'DgNF/THRTAmqb/+h374S9vsesFQugp+ru7KTdpZEJDJfyA3kQQvrVnUzF2OLDUeIABnt+5fpW/iI05XCYVGF6zfJLXMq9c6fkpEl'
+        'MBZ1ACaJVoyrO0EPyHMATKZgOfVtSsy2zEXh8ABkuat6eXRg16oLmp3i88XpC4O939j3onY30+8dSpRnVXFLRhVgkixio+87HCRS'
+        'M4OhVvKmEplFwYpo5l4+UXf0duDKZ5lp6giWHuqgEJxqML9Uso8r6JA2eSYVERYsG7XoTtMf+2nJrAx3fDe87w8uXFiVrgmxILKT'
+        '5AWa2+iHHa+H+6UOxRQ9yrX5y8yT4wwqQwuB6MzWsAQCm2LICCug5z5doqDZbaakuwhPp/GcFpy/niL98sHkO4HvN3Y7KJCL5o5X'
+        'G47qOB0VR2sSESGPPuGn9OccJBXj2QCpokswymNy5Pta2yzYCbnlvZADYNTY1WkhvMR+tMc+GpSbTowcZfOYqfZQpI8L22T/T9U/'
+        'R9ucWk1CYD4Sd7J40IiWgJogRx/JIGwYOhelwo/12IMZZQhJZ2LcUNX0p0QN/l5yp7xdXxMHRUTgc2Qc4ePff2Xa+Qp28eiznJzt'
+        'jJOZInvMPEhf6AqWInX+hGcudaU6qbiJLadoXrim0feQHKoe04siqRW+yzlrLTDzMJX0Vk/QK76dlg9yb8CTkN3E9n6WEDLLv1FO'
+        'RJ/2TPWYKe63CUuH6J12yHiuO/UsxNMNLEzmkWqKWqwAb6nrTt4JIf8y9t7c5cw8WFAGF4O5+eeyUl69df0l5WFr7aEmXUzC3V0M'
+        'DaFs8CoPM13BUItk25PXRYpzywe2t4/CM90L971esl/FQ62fJZFeuJyyHnNvrhbtAZZPMBlv7l/rZAFDMIhE160L3u/aIAmRtSkd'
+        'bPtduBpD9E3ZD8Ok61ZIM61J7jMSd3zcaHAWis4znS7rxBz0ftz8dry9EG/k3MKIpy+4KnKemVPgHx/bbOY4vS3ST3WcMkGp0rFm'
+        'o1UV3IoyyI52G6q4O/YqchFOui5FHrsL1wu5WzfjKVy7iiyXS66oZay5y97mPzwd03So3ozbPJnapLJEbpJeGws0dI2CXKBiPcbu'
+        '8bSXQYNSZzrRSQmlA3JR0NTiY6JUSbh4v3X76o1rP7qB7nAfJiR/fuqkg2JJ2RdopiJCoqYPdqIBFNU23coo6jVpeuNy6kdbn6hG'
+        'oTzluPZHT7/5LQaETXXCWPYlCexspAOYq3BBjyYA6Eb+8jbALnHhbtl8iSzqIPt2BJRVOlt+piSyWJfwCdq5WEJln3BuZ032YTKp'
+        'r9c+GaFfdHechDH6n2ui4zPqSgLSi+Iu4B3sD3yU+xF0VHxMBRiSIjOMrEJpNV4FIUDE2CUOObsdtFEYiE9k5GREXHRlQ/5CgU4M'
+        'TlnyHV5Q7YW7IaBiQGlUynjhpchekF/dAV4YiAOO7IJuS2A1leTZvVASyUKRBAWxOlaanXX+2veHTuS3/WCYzEoXABznwuchxzCf'
+        'BOBg1UGGrOeEFCqs+qPb1zHUDTnLdoDA7PR8FD4GkRM+GDi0anHNPssHSuFcijF4kjR+jkdjmS8NKp2wPomb/igBTFohCW91J/I1'
+        'gScG8gD6wI9IeyzxeXI4tLxHxCIJKGpMQ5daUR7gTYzZow1OK+AapU3ZqGZQ6FZclPGxXBnmHflU7cdB0i1pDWCMmQoWhA8RMORY'
+        'SEVspwEooDuuqbTh4CjdHgFJ3/dZDsmlqZXDQ/6RPqNHXJI31qVgPIUDGQ0YHjqR/1Mm4tSoCjpVBkCqKkagweAFTtoGxj6ZcFBZ'
+        '1UxNX9dM09chBUW7OHGVo/VANVNt0JBJUj7LHW2yRkVZ6JXuwpyjMrEj+InEdlGh1YKMFsCRrGuGipAkDFdBd1+6KHFcaSzP0Z5N'
+        'WL/7/j5s58ACQJCDl+XVAcmGLZp/J11fXt4DroZIBP6+5e94qAJR/o9Y78xyHbNSJITPQhoQTRPXAXfonhL6pSQm/DDFx6aukLiA'
+        'J7XMRUTbQsp/oD8UiDTZ8MSzOwyHtEouxyIRONJLui0ljsNfSEDV4mEvQI0h0ivD14DSm2EI6z0o16AZVChjOlj6nvUirx9TPDK4'
+        'PHj9b1FaSbXNYFJWNWB7qXMSmzG9HLvrrs8WTLHbLG2I6DiSVGeCvyJPQiW1CPTaZAQMX5KlqyguCwuaPFBFsTYVV0VOr6B6dEI9'
+        '42d7BHWxGa/TDwbVdISyV3ZGLaJTaKnhcDRMf8qAUplq0FiaQj2onsScNH+IuErldfy3KZkPDTPw0iPDrdivzQBu0XXF8zSx3KrJ'
+        '3RjVZGLasGTeCltHyddlcsZz09srSeAekM7PaqHxDtnukJKR/t4LMHsGbvrbFxeaqMmJe01vncKjjHMjGATO5eGQWnS8HYBG564I'
+        '0OFwgJA9GHXseOhINugHP4c7RjyU1s7gex9c46iF1fdv++0QtdIIN1CoeF1zi/Juktd9kkQIUzggDAsaUBIeHRWVVyd150hFXMrh'
+        'qHziqRj+OBQZWGCnvSAOtgM4h/t3cFfwoAjKIqU0HdGeNxzSWsNfcc/Bl14MlyG7I6JDNqmi7rlIEa2E/gmUz5pOy6Vm+GfibV+D'
+        '3X/YqtY5wUIWoUIggPkwhCn5onsnxbAyruh2mCRhvwpJUAZmgSobfpS86cNi+wRCFchj9pwbGesTqbXxsRgAR7z5nj/PyUg/XmFX'
+        'N1LRlaecapISGGtHS6A4KmXAu1accxXo68NRQeLuXP3J1bc2b1y7eQ1DxN29cXm9hgoOCGOIhcrFBY1y3PxYY3xZXGASXZSOGgAi'
+        'mpzAQJfhYBD6extOjU8khj1HQKYeu00jTURuZWEO+9hYmas0FuYqC8tz99RZ6Pg9b1/dL0mWuJEtULHCs1IbjuJuiSqXOYxr4bUW'
+        '+/t+p5n0+bZETNDhGy5/oF0Z10crWp54ZSI/AUtc2KAqMLEZ0pgubINzjyGBU2TAIn9XBRSbhC8oCbUOLN2qPELAqdI8R1A8OCNx'
+        'Ev6BblxG2bcJQRO8uBgasRvg7/2y+FvLlWoB2hiMvJ5rhB2cBm3x2ZfKqBQEko/AfxTlcoaOtSRamCg5f77oipTPC4xK5GX8mu9h'
+        'XEqSQOUGZnbPadN1bmszpX/MdhW1plfaOAWFJki7//kJNWN9MEWuzEHuZsGcwnvllNTUqi2eKkDuVNcG6UJNG7VUimt0zajxdIg6'
+        '7twXQU8VFjtbFCz2/Hktvm4uUum4chDCZMnmAPGYjg+pB4UKlS7/BCT71rs3BIlwHUrjPULjMftgZQnGknAxlfHf/w80u8p9WGMB'
+        'AA=='
+    ),
+}
+_MINIAPP_EMBEDDED_ASSETS = {
+    name: gzip.decompress(base64.b64decode(payload))
+    for name, payload in _MINIAPP_EMBEDDED_ASSETS_GZIP_B64.items()
+}
+_MINIAPP_EMBEDDED_ASSET_CACHE = {}
+
+
 
 def _miniapp_prepare_asset_directory():
     """Safely prepare and repair Mini App assets from a folder, one ZIP, or split ZIPs.
@@ -16015,733 +16608,7 @@ _MINIAPP_WALLET_NOTIFY_LOCK = threading.Lock()
 _MINIAPP_WALLET_NOTIFY_PENDING = set()  # top-up IDs with a background admin notification in flight
 _MINIAPP_AI_LOCKS = {}
 _MINIAPP_STARS_RECONCILIATION_LOCK = threading.Lock()
-_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-brand-symbol.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r86.css?v=20261211-nexfai-r86-referrals">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r86.js?v=20261211-nexfai-r86-referrals" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(1);animation:none;will-change:auto}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n minTimeReady=true;\n finish();\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
-_MINIAPP_WALLET_EXTENSION_CSS = r'''.nxfw-root{--nxfw-purple:#7027ce;--nxfw-deep:#35105f;--nxfw-gold:#c6a15b;--nxfw-ink:#24212b;--nxfw-muted:#777080;color:var(--nxfw-ink);direction:rtl;text-align:right;padding:8px 0 24px;font-family:Tahoma,"Segoe UI",sans-serif;min-height:100%;}
-.nxfw-root *{box-sizing:border-box}.nxfw-root button,.nxfw-root input{font:inherit}.nxfw-head{display:flex;align-items:center;gap:12px;margin:4px 2px 18px;min-height:56px}.nxfw-head>div{flex:1;min-width:0}.nxfw-head h1{font-size:20px;line-height:1.55;margin:0;color:#39145e;font-weight:900}.nxfw-head small{display:block;color:#867b8d;font-size:11px;line-height:1.7;margin-top:1px}.nxfw-back{width:42px;height:42px;border-radius:15px;border:1px solid rgba(112,39,206,.16);background:linear-gradient(145deg,#fff,#f2e8ff);box-shadow:0 4px 12px rgba(67,22,105,.08);color:#54208c;font-size:27px;line-height:1;cursor:pointer}.nxfw-head-mark{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#8b38df,#421078);border:1px solid #e6c878;color:#f9e6aa;font-weight:900;display:grid;place-items:center;box-shadow:0 4px 14px #6824a52c}.nxfw-balance{position:relative;overflow:hidden;padding:20px;border-radius:24px;color:#fff;background:radial-gradient(circle at 85% 13%,rgba(229,183,255,.32),transparent 30%),linear-gradient(125deg,#2c064c 0%,#4f0e83 52%,#7924c9 100%);border:1.5px solid rgba(225,190,115,.92);box-shadow:0 14px 28px rgba(76,28,119,.18),inset 0 1px 0 rgba(255,255,255,.35);isolation:isolate}.nxfw-balance:before{content:"";position:absolute;inset:7px;border-radius:18px;border:1px solid rgba(240,213,154,.25);pointer-events:none}.nxfw-orbit{position:absolute;width:190px;height:190px;border:1px solid rgba(255,221,151,.17);border-radius:50%;left:-55px;bottom:-135px;box-shadow:0 0 0 14px rgba(255,255,255,.025),0 0 0 29px rgba(255,255,255,.02);z-index:-1}.nxfw-balance-top,.nxfw-balance-bottom{display:flex;justify-content:space-between;align-items:center;gap:10px}.nxfw-balance-top{font-size:12px;color:#f7eaff}.nxfw-balance-top span{display:flex;align-items:center;gap:7px}.nxfw-balance-top svg,.nxfw-balance-bottom svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}.nxfw-balance-top em{font-style:normal;font-size:10px;color:#f7dfad;border:1px solid #d5b66e70;padding:5px 8px;border-radius:30px;background:#ffffff0b}.nxfw-balance>strong{display:block;font-size:clamp(29px,8vw,39px);letter-spacing:.2px;margin:20px 0 14px;font-weight:900;direction:rtl}.nxfw-balance>strong small{font-size:13px;font-weight:700;color:#ead6ff}.nxfw-balance-bottom{font-size:10px;color:#e5d3f4}.nxfw-balance-bottom button{display:flex;align-items:center;gap:5px;border:1px solid #ffffff3b;background:#ffffff12;color:white;border-radius:10px;padding:7px 10px;font-size:10px}.nxfw-section-head{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:23px 2px 12px}.nxfw-section-head h2{margin:0;color:#3e155f;font-size:16px;font-weight:900}.nxfw-section-head p{margin:4px 0 0;color:#887d90;font-size:10px;line-height:1.7}.nxfw-section-mark{color:#d2b778;font-size:15px;font-weight:900;letter-spacing:1px}.nxfw-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.nxfw-method{position:relative;min-width:0;min-height:112px;display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;gap:5px 10px;align-items:center;text-align:right;padding:13px 11px;border-radius:17px;border:1px solid rgba(198,161,91,.38);background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(249,242,255,.94));box-shadow:0 5px 14px rgba(59,24,85,.07);color:var(--nxfw-ink);cursor:pointer;transition:transform .15s,box-shadow .15s}.nxfw-method:not(:disabled):active{transform:scale(.985)}.nxfw-method:disabled{cursor:not-allowed;opacity:.72;background:linear-gradient(145deg,#fff,#f7f4f8);border-color:#e8e0ec;box-shadow:none}.nxfw-method-icon{grid-row:1/3;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#6422a7;background:linear-gradient(145deg,#f6eaff,#e4ccff);border:1px solid #d9b8ff}.nxfw-method-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nxfw-method-copy{display:grid;gap:5px;min-width:0}.nxfw-method-copy b{font-size:12px;font-weight:900;color:#42106b}.nxfw-method-copy small{font-size:9px;color:#80758a;line-height:1.7}.nxfw-method-state{font-size:9px;color:#32846c;justify-self:start;grid-column:2}.nxfw-method.is-disabled .nxfw-method-state{color:#9a8d9f}.nxfw-chevron{position:absolute;left:10px;top:10px;color:#b9a2c9;font-size:21px;line-height:1}.nxfw-trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0;padding:13px 7px;border-radius:17px;background:linear-gradient(120deg,#f8ebff,#eee0fa);border:1px solid #dec4f1}.nxfw-trust>div{display:grid;justify-items:center;gap:5px;text-align:center;padding:0 4px}.nxfw-trust>div+div{border-right:1px solid #cdb3df}.nxfw-trust svg{width:20px;height:20px;stroke:#7027ce;fill:none;stroke-width:1.8}.nxfw-trust b{font-size:10px;color:#471875}.nxfw-trust small{font-size:8px;color:#82748f;line-height:1.6}.nxfw-list-head{align-items:center}.nxfw-list-head button{border:0;background:transparent;color:#6b25ad;font-size:10px;font-weight:800;cursor:pointer}.nxfw-list{border:1px solid #eee5f2;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(57,24,78,.04)}.nxfw-row{display:flex;align-items:center;gap:10px;padding:12px 11px;min-width:0}.nxfw-row+.nxfw-row{border-top:1px solid #f0eaf2}.nxfw-row-icon{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:#f1e7fc;color:#6c25ab}.nxfw-row-icon svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.nxfw-row-main{flex:1;min-width:0;display:grid;gap:4px}.nxfw-row-main b{font-size:11px;color:#382344;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nxfw-row-main small{font-size:9px;color:#918795;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nxfw-row>strong{font-size:11px;white-space:nowrap}.nxfw-row .positive{color:#27866d}.nxfw-row .negative{color:#c14e58}.nxfw-row-button{width:100%;border:0;background:#fff;text-align:right;cursor:pointer}.nxfw-pill{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;border-radius:30px;padding:5px 8px;font-size:9px;font-weight:800}.nxfw-pill.success{background:#e8f7ef;color:#287a5c}.nxfw-pill.waiting{background:#fff4db;color:#936315}.nxfw-pill.warning{background:#fff0d6;color:#a45d14}.nxfw-pill.danger{background:#ffeaec;color:#b33d4b}.nxfw-pill.muted{background:#f0edf1;color:#756c79}.nxfw-empty,.nxfw-note,.nxfw-muted{color:#897f8d;background:#faf7fb;border:1px dashed #e2d6e8;border-radius:13px;padding:14px;text-align:center;font-size:10px;line-height:1.9}.nxfw-footnote{font-size:9px;line-height:1.9;color:#85788b;padding:12px 4px 0;text-align:center}.nxfw-stepper{display:flex;align-items:center;justify-content:center;gap:7px;margin:2px 0 16px;color:#a79dab;font-size:9px}.nxfw-stepper i{width:20px;height:1px;background:#d8c8e1}.nxfw-stepper .done,.nxfw-stepper .current{color:#6721a9;font-weight:900}.nxfw-panel{padding:16px;margin:12px 0;border-radius:18px;background:linear-gradient(145deg,#fff,#fcf8ff);border:1px solid rgba(198,161,91,.28);box-shadow:0 6px 16px rgba(56,24,78,.055)}.nxfw-panel>h2{font-size:13px;margin:0 0 13px;color:#45136e}.nxfw-label{display:block;font-size:11px;font-weight:800;margin-bottom:8px;color:#4b2862}.nxfw-amount-input{display:flex;align-items:center;border:1.5px solid #d5b9e8;border-radius:14px;background:#fff;overflow:hidden}.nxfw-amount-input:focus-within{border-color:#8c42c7;box-shadow:0 0 0 3px #8c42c71b}.nxfw-amount-input input{flex:1;min-width:0;border:0;outline:0;background:transparent;padding:14px 12px;color:#34134f;font-size:18px;font-weight:900;direction:ltr;text-align:right}.nxfw-amount-input span{padding:0 12px;color:#806a8c;font-size:10px;border-right:1px solid #efe4f3}.nxfw-limits{display:flex;justify-content:space-between;gap:10px;margin:8px 1px 0;font-size:9px;color:#83778b}.nxfw-suggestions{margin:17px 0 5px}.nxfw-suggestions>b{display:block;font-size:10px;color:#51356b;margin-bottom:8px}.nxfw-suggestions>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.nxfw-suggestions button{border:1px solid #ddc9ec;border-radius:11px;background:#f8f0ff;color:#60229a;padding:10px;font-size:11px;font-weight:800}.nxfw-note{margin-top:13px}.nxfw-amount-summary{display:grid;grid-template-columns:1fr auto;gap:7px;align-items:center;margin:17px 0;padding:13px;border-radius:13px;background:#f6edff;border:1px solid #e4d1f1;color:#5a3b70;font-size:10px}.nxfw-amount-summary strong{font-size:14px;color:#41146b}.nxfw-amount-summary small{grid-column:1/3;color:#85758f;font-size:9px}.nxfw-primary{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;padding:12px;border:1px solid #e3c47c;border-radius:15px;color:#fff;font-size:12px;font-weight:900;background:linear-gradient(110deg,#3b0b64,#6415a5 60%,#7f29ce);box-shadow:0 7px 14px rgba(74,22,119,.16),inset 0 1px 0 #ffffff46;cursor:pointer}.nxfw-primary:disabled{opacity:.55;cursor:not-allowed;box-shadow:none}.nxfw-primary span{font-size:18px;color:#f7df9d}.nxfw-error-inline{font-size:10px;color:#b34a54;line-height:1.8}.nxfw-status-card{display:grid;justify-items:center;gap:10px;text-align:center;padding:20px;border-radius:20px;color:#fff;background:radial-gradient(circle at 80% 10%,#a65adb77,transparent 35%),linear-gradient(120deg,#310653,#6920a9);border:1px solid #d5b36c;box-shadow:0 10px 24px #42136b24}.nxfw-status-card strong{font-size:26px}.nxfw-status-card small{font-size:10px;color:#ead7f3}.nxfw-data-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #f0e9f2}.nxfw-data-row>div{display:grid;gap:6px;min-width:0}.nxfw-data-row small,.nxfw-copy-amount small{font-size:9px;color:#887e8e}.nxfw-data-row b{font-size:13px;color:#33154b;word-break:break-word}.nxfw-data-row button,.nxfw-conversion button,.nxfw-copy-amount button{flex:0 0 auto;width:34px;height:34px;border:1px solid #ddc6ef;border-radius:11px;background:#f4eaff;color:#6521a5;display:grid;place-items:center}.nxfw-data-row button svg,.nxfw-copy-amount button svg,.nxfw-conversion button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7}.nxfw-secure-tag{display:flex;align-items:center;gap:4px;color:#38806b;font-size:9px}.nxfw-secure-tag svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}.nxfw-copy-amount{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0 8px}.nxfw-copy-amount>div{display:grid;gap:6px}.nxfw-copy-amount b{font-size:24px;color:#4a1774}.nxfw-conversion{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:12px;background:#f8f0ff;color:#5b3e6e;font-size:10px}.nxfw-conversion b{color:#4a1674;font-size:13px}.nxfw-timer{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;padding:12px;border-radius:30px;background:#f2e6ff;border:1px solid #d9bbed;color:#531a86;font-size:11px}.nxfw-timer svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}.nxfw-timer.expired{background:#fff0e9;color:#a44d35;border-color:#efc5b7}.nxfw-warning{display:flex;align-items:flex-start;gap:11px;padding:13px;border-radius:14px;background:#fff4d9;border:1px solid #ebcf8b;color:#77541e;font-size:10px;line-height:1.9;margin:12px 0}.nxfw-warning b{white-space:nowrap;color:#80540e}.nxfw-upload{display:grid;justify-items:center;gap:8px;border:1.5px dashed #bd8cdc;border-radius:15px;padding:20px 12px;background:#fbf6ff;color:#65229e;cursor:pointer;text-align:center}.nxfw-upload svg{width:34px;height:34px;stroke:currentColor;fill:none;stroke-width:1.7}.nxfw-upload b{font-size:12px}.nxfw-upload small{font-size:9px;color:#897a91}.nxfw-preview-wrap{position:relative;display:grid;gap:8px;margin:12px 0}.nxfw-preview-wrap[hidden]{display:none}.nxfw-preview-wrap img{width:100%;max-height:230px;object-fit:contain;border-radius:12px;background:#f5f0f7;border:1px solid #e3d6e9}.nxfw-preview-wrap button{justify-self:start;border:0;background:#fff0f0;color:#ac3945;border-radius:9px;padding:7px 10px;font-size:10px}.nxfw-panel>.nxfw-primary{margin-top:12px}.nxfw-panel>.nxfw-muted{margin-top:10px;background:transparent;border:0;padding:4px}.nxfw-timeline{display:grid;gap:12px}.nxfw-timeline>div{position:relative;display:grid;grid-template-columns:12px 1fr;gap:4px 8px;align-items:center}.nxfw-timeline>div i{grid-row:1/3;width:9px;height:9px;border-radius:50%;background:#c9b9d1}.nxfw-timeline>div i.success{background:#3a9a75}.nxfw-timeline>div i.waiting{background:#d6a649}.nxfw-timeline>div i.danger{background:#c85661}.nxfw-timeline b{font-size:10px;color:#4b315e}.nxfw-timeline small{font-size:9px;color:#968a9a;line-height:1.7}.nxfw-bottom-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}.nxfw-secondary{border:1px solid #ddc9e8;border-radius:14px;background:#f7effc;color:#5c278c;font-size:11px;font-weight:800}.nxfw-bottom-actions .nxfw-primary{min-height:43px}.nxfw-tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;background:#f2e8f9;border-radius:13px;margin:4px 0 12px}.nxfw-tabs button{border:0;border-radius:10px;padding:10px;background:transparent;color:#806d89;font-size:10px;font-weight:800}.nxfw-tabs button.active{background:#fff;color:#5c1e93;box-shadow:0 2px 7px #42106415}.nxfw-search{display:flex;align-items:center;gap:7px;padding:6px;border:1px solid #e2d5e8;border-radius:12px;background:#fff}.nxfw-search span svg{width:19px;height:19px;stroke:#887693;fill:none;stroke-width:1.8}.nxfw-search input{flex:1;min-width:0;border:0;outline:0;font-size:10px;color:#3d2c49;padding:7px;background:transparent}.nxfw-search button{border:0;border-radius:9px;background:#6c24aa;color:#fff;padding:8px 11px;font-size:10px}.nxfw-filters{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}.nxfw-filters button{flex:0 0 auto;border:1px solid #e3d8e8;background:#fff;border-radius:30px;padding:7px 11px;color:#796b80;font-size:9px}.nxfw-filters button.active{background:#6a22a7;border-color:#6a22a7;color:#fff}.nxfw-history-summary{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0;padding:10px;border-radius:12px;background:#f7f0fc;color:#84778d;font-size:9px}.nxfw-history-summary b{color:#4b196f;font-size:10px;margin-left:10px}.nxfw-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0;color:#83778b;font-size:10px}.nxfw-pagination button{border:1px solid #e1d3e9;background:#fff;border-radius:10px;padding:8px 14px;color:#5f238f;font-size:10px}.nxfw-pagination button:disabled{opacity:.4}.nxfw-loading{display:grid;justify-items:center;gap:12px;padding:45px 10px;color:#897a92;font-size:11px}.nxfw-loading i{width:26px;height:26px;border:3px solid #e5d5ef;border-top-color:#7027ce;border-radius:50%;animation:nxfwspin .8s linear infinite}@keyframes nxfwspin{to{transform:rotate(360deg)}}.nxfw-error{margin:20px 0;padding:15px;border:1px solid #f0c7ca;border-radius:14px;background:#fff1f2;color:#a23643;font-size:11px;line-height:1.9}.nxfw-error button{display:block;margin-top:12px;border:0;border-radius:10px;padding:9px 14px;background:#6d24a9;color:#fff;font-size:10px}
-@media(max-width:360px){.nxfw-method{grid-template-columns:34px minmax(0,1fr);gap:5px 7px;padding:10px 8px;min-height:105px}.nxfw-method-icon{width:33px;height:33px}.nxfw-method-copy b{font-size:11px}.nxfw-method-copy small{font-size:8px}.nxfw-head h1{font-size:18px}.nxfw-balance{padding:16px}.nxfw-balance>strong{font-size:28px}.nxfw-trust b{font-size:9px}}
-@media(min-width:600px){.nxfw-root{max-width:680px;margin-inline:auto}.nxfw-method{min-height:120px;padding:16px}.nxfw-panel{padding:20px}.nxfw-balance{padding:24px}}
-@media(prefers-reduced-motion:reduce){.nxfw-loading i{animation:none}}
-
-.nxfw-status-card button{border:1px solid #ffffff50;border-radius:20px;padding:7px 13px;background:#ffffff16;color:#fff;font-size:9px;font-weight:800}
-
-/* R71 compact premium wallet + receipt details */
-.nxfw-root{padding:5px 0 16px;}
-.nxfw-head{margin:2px 2px 12px;min-height:48px;gap:9px}
-.nxfw-head h1{font-size:18px}
-.nxfw-head small{font-size:10px}
-.nxfw-balance{padding:15px 16px;border-radius:20px;box-shadow:0 9px 20px rgba(76,28,119,.14)}
-.nxfw-balance>strong{font-size:clamp(27px,7vw,35px);margin:13px 0 10px}
-.nxfw-section-head{margin:15px 2px 9px}
-.nxfw-section-head h2{font-size:14px}
-.nxfw-methods{gap:8px}
-.nxfw-method{min-height:83px;padding:9px 9px;border-radius:15px;gap:4px 8px;grid-template-columns:36px minmax(0,1fr)}
-.nxfw-method-icon{width:34px;height:34px;border-radius:11px}
-.nxfw-method-icon svg{width:20px;height:20px}
-.nxfw-method-copy b{font-size:11px}
-.nxfw-method-copy small{font-size:8px;line-height:1.55}
-.nxfw-method-state{font-size:8px}
-.nxfw-trust{margin:11px 0 10px;padding:9px 5px;border-radius:14px;gap:3px}
-.nxfw-trust>div{gap:3px}
-.nxfw-trust svg{width:18px;height:18px}
-.nxfw-trust b{font-size:9px}
-.nxfw-trust small{font-size:7px}
-.nxfw-panel{padding:13px;margin:9px 0;border-radius:16px}
-.nxfw-status-card{gap:7px;padding:13px 14px;border-radius:17px}
-.nxfw-status-card strong{font-size:23px}
-.nxfw-data-row{padding:8px 0}
-.nxfw-data-row>div{gap:4px}
-.nxfw-timer{margin:8px 0;padding:8px 12px;font-size:10px}
-.nxfw-warning{padding:9px 11px;margin:8px 0;border-radius:13px;font-size:9px;line-height:1.8}
-.nxfw-upload{padding:15px 10px;min-height:98px;border-radius:15px}
-.nxfw-preview-wrap img{max-height:120px}
-.nxfw-compact-primary{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;margin:10px 0 0;padding:10px 14px;border:1px solid #e6c779;border-radius:14px;background:linear-gradient(110deg,#3b0b64,#6415a5 60%,#7f29ce);color:#fff;font-size:12px;font-weight:900;box-shadow:0 6px 13px #4a16771f;cursor:pointer}
-.nxfw-last-case{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid #e8d9ef;border-radius:14px;background:linear-gradient(110deg,#fff,#fbf5ff);min-width:0}
-.nxfw-last-case .nxfw-row-icon{width:32px;height:32px;flex-basis:32px}
-.nxfw-last-case .nxfw-row-main{flex:1;min-width:0}
-.nxfw-last-case .nxfw-pill{font-size:8px;padding:4px 7px}
-.nxfw-quick-links{display:flex;justify-content:space-between;gap:8px;margin:8px 1px 0}
-.nxfw-quick-links button{border:0;background:transparent;color:#6423a3;font-size:9px;font-weight:900;padding:6px 2px;cursor:pointer}
-.nxfw-receipt-mini{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid #dfc7ec;border-radius:14px;background:linear-gradient(110deg,#fff,#fbf5ff);text-align:right;color:#3d1c58;cursor:pointer}
-.nxfw-receipt-mini img{width:49px;height:49px;flex:0 0 49px;object-fit:cover;border-radius:10px;border:1px solid #e4d2ec;background:#f4eafa}
-.nxfw-receipt-mini .receipt-placeholder{width:49px;height:49px;flex:0 0 49px;display:grid;place-items:center;border-radius:10px;background:#f2e7fb;color:#6b25ad;font-size:22px}
-.nxfw-receipt-mini .receipt-copy{flex:1;min-width:0;display:grid;gap:4px}
-.nxfw-receipt-mini b{font-size:10px}
-.nxfw-receipt-mini small{font-size:8px;color:#8b7b92;line-height:1.6}
-.nxfw-receipt-mini em{font-size:9px;color:#7027ce;font-style:normal;font-weight:900;white-space:nowrap}
-.nxfw-receipt-success{padding:11px 12px;margin:9px 0;border-radius:14px;border:1px solid #cfe8d8;background:linear-gradient(110deg,#f3fff7,#f8fff9);color:#27694e;font-size:10px;line-height:1.9}
-.nxfw-receipt-success b{display:block;font-size:11px;margin-bottom:3px}
-.nxfw-receipt-lightbox{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(20,9,30,.88);backdrop-filter:blur(8px)}
-.nxfw-receipt-lightbox[hidden]{display:none!important}
-.nxfw-receipt-lightbox img{max-width:100%;max-height:82vh;object-fit:contain;border-radius:13px;box-shadow:0 12px 40px #0008;background:#fff}
-.nxfw-receipt-lightbox button{position:absolute;top:max(22px,env(safe-area-inset-top));left:18px;width:40px;height:40px;border:1px solid #ffffff70;border-radius:50%;background:#ffffff20;color:#fff;font-size:22px}
-.nxfw-loading-compact{display:grid;grid-template-columns:1fr;gap:10px;padding:12px 0}
-.nxfw-loading-compact i{height:104px;border-radius:18px;background:linear-gradient(100deg,#f4edf8,#fff,#f4edf8);background-size:200% 100%;animation:nxfw-shimmer 1.15s linear infinite}
-.nxfw-loading-compact i:nth-child(2){height:76px}
-@keyframes nxfw-shimmer{to{background-position:-200% 0}}
-@media(max-width:380px){.nxfw-method{min-height:78px;padding:8px 7px;grid-template-columns:32px minmax(0,1fr)}.nxfw-method-icon{width:30px;height:30px}.nxfw-balance{padding:13px}.nxfw-receipt-mini{gap:7px;padding:8px}}
-
-
-/* R79 — reference-led NEXFAI wallet home. Scoped to the wallet dashboard only. */
-.nxfw-wallet-home{padding:7px 0 30px;}
-.nxfw-wallet-home .nxfw-balance{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:center;gap:0;direction:ltr;min-height:188px;padding:13px 12px 12px;border-radius:26px;border:1.6px solid #d5aa5a;background:radial-gradient(ellipse at 87% 20%,rgba(191,103,255,.34),transparent 36%),radial-gradient(ellipse at 8% 95%,rgba(111,38,194,.36),transparent 38%),linear-gradient(112deg,#35075f 0%,#4a0b7a 45%,#791ac3 100%);box-shadow:0 12px 26px rgba(63,17,101,.18),inset 0 1px 0 rgba(255,255,255,.45);isolation:isolate;}
-.nxfw-wallet-home .nxfw-balance:before{inset:7px;border-radius:20px;border:1px solid rgba(244,215,164,.28);}
-.nxfw-wallet-home .nxfw-balance:after{content:"";position:absolute;z-index:-1;left:-9%;right:-8%;bottom:-35px;height:76px;border-top:1px solid rgba(232,190,255,.28);border-radius:50%;transform:rotate(-5deg);box-shadow:0 -8px 0 -7px rgba(240,205,255,.16),0 -17px 0 -16px rgba(240,205,255,.12);pointer-events:none;}
-.nxfw-wallet-home .nxfw-orbit{width:160px;height:160px;left:-66px;bottom:-126px;border-color:rgba(255,221,151,.14);}
-.nxfw-hero-copy{grid-column:1;grid-row:1;z-index:2;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;direction:rtl;text-align:left;padding:6px 3px 6px 0;color:#fff;}
-.nxfw-hero-label{display:flex;align-items:center;gap:9px;color:#fff7ff;font-size:clamp(10px,2.9vw,13px);font-weight:700;line-height:1.5;white-space:nowrap;}
-.nxfw-hero-wallet-icon{width:39px;height:39px;flex:0 0 39px;border:1.5px solid #e6bf6e;border-radius:50%;display:grid;place-items:center;color:#f8d888;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 4px rgba(255,255,255,.04);}
-.nxfw-hero-wallet-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;}
-.nxfw-hero-value{display:block;max-width:100%;margin:0;color:#fff;font-size:clamp(24px,6.7vw,37px);line-height:1.16;font-weight:950;letter-spacing:-.4px;direction:ltr;text-align:left;white-space:nowrap;text-shadow:0 2px 12px rgba(25,2,47,.18);font-variant-numeric:tabular-nums;}
-.nxfw-hero-unit{display:flex;align-items:center;gap:9px;color:#fff;font-size:clamp(16px,4.2vw,21px);font-weight:900;line-height:1.15;}
-.nxfw-iran-flag{width:25px;height:25px;flex:0 0 25px;overflow:hidden;border-radius:50%;display:grid;grid-template-rows:repeat(3,1fr);border:1px solid rgba(255,255,255,.65);box-shadow:0 1px 5px #21053655;}
-.nxfw-iran-flag i:nth-child(1){background:#239b56}.nxfw-iran-flag i:nth-child(2){background:#fff;position:relative}.nxfw-iran-flag i:nth-child(3){background:#da3542}
-.nxfw-hero-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:3px;}
-.nxfw-account-status{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(231,180,255,.52);border-radius:30px;background:rgba(255,255,255,.075);color:#fff;font-size:10px;font-weight:800;white-space:nowrap;}
-.nxfw-account-status i{width:9px;height:9px;border-radius:50%;background:#20d35a;box-shadow:0 0 0 3px rgba(32,211,90,.16);}
-.nxfw-hero-actions button{display:inline-flex;align-items:center;gap:4px;padding:6px 8px;border:1px solid rgba(255,255,255,.23);border-radius:10px;background:rgba(255,255,255,.07);color:#fff;font-size:9px;white-space:nowrap;}
-.nxfw-hero-actions button svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;}
-.nxfw-hero-art{grid-column:2;grid-row:1;z-index:1;align-self:stretch;min-width:0;min-height:150px;display:grid;place-items:center;margin-left:-7px;pointer-events:none;}
-.nxfw-hero-art img{display:block;width:100%;height:auto;max-height:194px;object-fit:contain;filter:drop-shadow(0 9px 16px rgba(24,2,48,.26));}
-.nxfw-payment-heading{position:relative;display:flex;justify-content:center;align-items:center;text-align:center;margin:21px 0 12px;padding:0 5px;}
-.nxfw-payment-heading:before,.nxfw-payment-heading:after{content:"";height:1.5px;flex:1;max-width:28%;background:linear-gradient(90deg,transparent,#d5a84e);}
-.nxfw-payment-heading:after{background:linear-gradient(90deg,#d5a84e,transparent);}
-.nxfw-payment-heading>div{flex:0 0 auto;min-width:0;padding:0 10px;}
-.nxfw-payment-heading h2{margin:0;color:#46116f;font-size:clamp(15px,4.3vw,19px);font-weight:950;line-height:1.45;}
-.nxfw-payment-heading p{margin:3px 0 0;color:#6f5f76;font-size:clamp(10px,2.9vw,12px);line-height:1.65;}
-.nxfw-wallet-home .nxfw-section-mark{display:none;}
-.nxfw-wallet-home .nxfw-methods{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 13px;direction:rtl;}
-.nxfw-wallet-home .nxfw-method{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:0;min-height:139px;padding:13px 9px 11px;border:1px solid rgba(192,148,91,.38);border-radius:23px;background:linear-gradient(145deg,#fffdfa 0%,#fff5ec 58%,#fdf1ff 100%);box-shadow:0 4px 11px rgba(73,40,69,.075);text-align:center;color:#45146f;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;}
-.nxfw-wallet-home .nxfw-method:not(:disabled):active{transform:translateY(1px) scale(.99);}
-.nxfw-wallet-home .nxfw-method.is-selected{border:2px solid #c99637;background:linear-gradient(145deg,#fff9ff 0%,#f7e9ff 100%);box-shadow:0 0 0 2px rgba(220,177,93,.13),0 6px 16px rgba(111,40,160,.12),inset 0 0 0 1px rgba(255,255,255,.8);}
-.nxfw-wallet-home .nxfw-method.is-disabled{opacity:1;border-color:#e3dce5;background:linear-gradient(145deg,#fff 0%,#f6f2f7 100%);box-shadow:0 3px 9px rgba(45,29,53,.035);}
-.nxfw-wallet-home .nxfw-method-icon{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;border:0;border-radius:18px;background:radial-gradient(circle at 30% 20%,#fff 0%,#f4e3ff 46%,#dfc4f6 100%);color:#7122b1;box-shadow:0 3px 8px rgba(75,26,125,.09),inset 0 1px 0 #fff;}
-.nxfw-wallet-home .nxfw-method-icon svg{width:39px;height:39px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px rgba(71,12,105,.12));}
-.nxfw-wallet-home .nxfw-method[data-method="ton"] .nxfw-method-icon{border-radius:50%;background:radial-gradient(circle at 30% 20%,#20c6ff,#0085db 74%);color:#fff;box-shadow:0 4px 9px rgba(0,130,220,.2);}
-.nxfw-wallet-home .nxfw-method[data-method="ton"] .nxfw-method-icon svg{width:34px;height:34px;stroke-width:2.1;}
-.nxfw-wallet-home .nxfw-method-copy{display:grid;justify-items:center;gap:3px;width:100%;min-width:0;margin-top:0;}
-.nxfw-wallet-home .nxfw-method-copy b{font-size:clamp(11px,3.2vw,14px);line-height:1.45;color:#46146f;font-weight:950;white-space:normal;}
-.nxfw-wallet-home .nxfw-method-copy small{display:-webkit-box;max-width:100%;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:clamp(8px,2.5vw,10px);line-height:1.55;color:#796b7f;white-space:normal;text-overflow:ellipsis;}
-.nxfw-wallet-home .nxfw-method-state{position:static;display:block;grid-column:auto;margin-top:1px;font-size:8px;line-height:1.3;color:#31856b;}
-.nxfw-wallet-home .nxfw-method.is-disabled .nxfw-method-state{color:#948a99;}
-.nxfw-method-indicator{position:absolute;top:10px;left:10px;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;border:1px solid #d9bce9;background:#f6eafa;color:#7223ad;font-size:19px;line-height:1;}
-.nxfw-method-indicator b{font-weight:900;transform:translateY(-1px);}
-.nxfw-method.is-selected .nxfw-method-indicator{border-color:transparent;background:linear-gradient(145deg,#8a20d8,#5a0ca2);color:#fff;box-shadow:0 3px 8px rgba(86,12,145,.2);font-size:16px;}
-.nxfw-method.is-disabled .nxfw-method-indicator{border-color:#e4dfe8;background:#f4f1f5;color:#b9adbF;font-size:17px;}
-.nxfw-wallet-home .nxfw-trust{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:17px 0 15px;padding:10px 5px;border:1px solid #dcbbe9;border-radius:22px;background:linear-gradient(105deg,#f8e9ff 0%,#f1defb 48%,#f7e8ff 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.8);}
-.nxfw-wallet-home .nxfw-trust>div{display:grid;justify-items:center;align-content:center;gap:4px;min-width:0;padding:0 3px;text-align:center;}
-.nxfw-wallet-home .nxfw-trust>div+div{border-right:1px solid #cdb3df;}
-.nxfw-wallet-home .nxfw-trust svg{width:25px;height:25px;stroke:#7020b1;stroke-width:1.9;}
-.nxfw-wallet-home .nxfw-trust b{font-size:clamp(9px,2.75vw,11px);line-height:1.4;color:#4a1774;font-weight:950;}
-.nxfw-wallet-home .nxfw-trust small{font-size:clamp(7px,2.2vw,9px);line-height:1.45;color:#897a91;}
-.nxfw-wallet-home .nxfw-continue{position:relative;display:flex;align-items:center;justify-content:center;gap:13px;width:100%;min-height:60px;margin:0 0 15px;padding:10px 18px;border:2px solid #d4a449;border-radius:999px;background:linear-gradient(105deg,#320653 0%,#5a0b91 53%,#7414b6 100%);box-shadow:0 7px 17px rgba(77,18,124,.2),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(25,3,44,.18);color:#fff;font-size:clamp(15px,4vw,18px);}
-.nxfw-wallet-home .nxfw-continue:before{content:"";position:absolute;inset:4px;border:1px solid rgba(244,213,147,.38);border-radius:999px;pointer-events:none;}
-.nxfw-wallet-home .nxfw-continue:disabled{opacity:.52;filter:saturate(.6);}
-.nxfw-wallet-home .nxfw-continue-icon{display:grid;place-items:center;color:#f5d17c;}
-.nxfw-wallet-home .nxfw-continue-icon svg{width:28px;height:28px;stroke:currentColor;stroke-width:1.8;fill:none;}
-.nxfw-wallet-home .nxfw-continue b{font-size:inherit;font-weight:950;}
-.nxfw-wallet-home .nxfw-continue-arrow{display:grid;place-items:center;line-height:1;color:#fff;}.nxfw-wallet-home .nxfw-continue-arrow svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;}
-.nxfw-no-method-note{margin:-7px 0 13px;text-align:center;color:#8a707d;font-size:9px;line-height:1.7;}
-.nxfw-track-card{display:flex;align-items:center;gap:11px;width:100%;min-width:0;padding:12px 13px;border:1.5px solid #d7a94c;border-radius:21px;background:linear-gradient(110deg,#fffaf4 0%,#fff4ed 54%,#fff9ff 100%);box-shadow:0 4px 11px rgba(91,53,64,.07),inset 0 1px 0 rgba(255,255,255,.9);color:#45146f;text-align:right;cursor:pointer;}
-.nxfw-track-card:active{transform:translateY(1px);}
-.nxfw-track-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid #c99744;border-radius:50%;background:radial-gradient(circle at 35% 20%,#fff,#f0d8ff 70%);color:#7023ae;box-shadow:0 2px 7px rgba(75,30,103,.12);}
-.nxfw-track-icon svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
-.nxfw-track-copy{display:grid;gap:3px;flex:1;min-width:0;}
-.nxfw-track-copy b{font-size:clamp(10px,3vw,13px);font-weight:950;line-height:1.55;color:#4a176f;}
-.nxfw-track-copy small{font-size:clamp(8px,2.4vw,10px);line-height:1.55;color:#785b87;}
-.nxfw-track-copy em{font-size:8px;line-height:1.5;color:#8a7b90;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.nxfw-track-copy .nxfw-pill{display:inline-flex;margin-right:3px;padding:2px 6px;font-size:8px;vertical-align:middle;}
-.nxfw-track-arrow{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:50%;background:#f1ddff;border:1px solid #d8b8ec;color:#6d20ab;font-size:24px;line-height:1;}
-.nxfw-wallet-home .nxfw-footnote{padding:9px 5px 0;font-size:8px;line-height:1.7;color:#9a8d9f;}
-@media(max-width:380px){
- .nxfw-wallet-home{padding-top:5px;padding-bottom:26px;}
- .nxfw-wallet-home .nxfw-balance{min-height:166px;grid-template-columns:minmax(0,1.07fr) minmax(0,.93fr);padding:10px 9px;border-radius:23px;}
- .nxfw-hero-copy{gap:6px;padding-right:2px;}
- .nxfw-hero-label{font-size:10px;gap:6px;}
- .nxfw-hero-wallet-icon{width:34px;height:34px;flex-basis:34px;}
- .nxfw-hero-value{font-size:clamp(22px,6.3vw,29px);}
- .nxfw-hero-unit{font-size:16px;}
- .nxfw-iran-flag{width:22px;height:22px;flex-basis:22px;}
- .nxfw-hero-actions{gap:5px;}
- .nxfw-account-status{font-size:8px;padding:5px 7px;}
- .nxfw-hero-actions button{font-size:8px;padding:5px 6px;}
- .nxfw-hero-art{min-height:140px;margin-left:-5px;}
- .nxfw-hero-art img{max-height:164px;}
- .nxfw-payment-heading{margin:18px 0 10px;}
- .nxfw-wallet-home .nxfw-methods{gap:10px;}
- .nxfw-wallet-home .nxfw-method{min-height:128px;padding:10px 7px 9px;border-radius:19px;gap:4px;}
- .nxfw-wallet-home .nxfw-method-icon{width:51px;height:51px;flex-basis:51px;border-radius:15px;}
- .nxfw-wallet-home .nxfw-method-icon svg{width:34px;height:34px;}
- .nxfw-method-indicator{top:8px;left:8px;width:24px;height:24px;font-size:16px;}
- .nxfw-wallet-home .nxfw-trust{margin:14px 0 12px;padding:8px 3px;border-radius:18px;}
- .nxfw-wallet-home .nxfw-trust svg{width:22px;height:22px;}
- .nxfw-wallet-home .nxfw-continue{min-height:55px;margin-bottom:12px;}
- .nxfw-track-card{gap:8px;padding:10px 9px;border-radius:18px;}
- .nxfw-track-icon{width:42px;height:42px;flex-basis:42px;}
- .nxfw-track-icon svg{width:25px;height:25px;}
- .nxfw-track-arrow{width:25px;height:25px;flex-basis:25px;}
-}
-@media(prefers-reduced-motion:reduce){.nxfw-wallet-home .nxfw-method,.nxfw-track-card{transition:none;}}
-
-/* R80 — reference-locked card-to-card payment detail. Scoped to this page only. */
-.nxfw-payment-detail{position:relative;isolation:isolate;min-height:100%;padding:2px 0 calc(24px + env(safe-area-inset-bottom));color:#45146f;}
-.nxfw-payment-detail:before{content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;background:radial-gradient(ellipse at 2% 5%,rgba(211,159,255,.20),transparent 29%),radial-gradient(ellipse at 98% 43%,rgba(227,178,255,.18),transparent 27%),linear-gradient(180deg,#fffaf6 0%,#fff9f5 62%,#fff6fb 100%);}
-.nxfw-payment-detail:after{content:"";position:absolute;z-index:-1;pointer-events:none;left:2%;right:2%;bottom:22px;height:135px;border-radius:50% 50% 0 0/72% 72% 0 0;border-top:2px solid rgba(167,76,226,.34);box-shadow:0 -10px 0 -8px rgba(212,159,255,.56),0 -22px 0 -20px rgba(207,151,255,.38),0 -34px 0 -32px rgba(212,159,255,.25);background:radial-gradient(ellipse at 18% 100%,rgba(104,23,176,.17),transparent 45%),radial-gradient(ellipse at 88% 100%,rgba(128,26,203,.16),transparent 45%);}
-.nxfw-payment-detail .nxfw-payment-heading{display:grid;grid-template-columns:42px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:3px 8px;margin:0 2px 9px;direction:ltr;}
-.nxfw-payment-detail .nxfw-payment-heading:before,.nxfw-payment-detail .nxfw-payment-heading:after{display:none!important;}
-.nxfw-payment-title{grid-column:2;grid-row:1;}
-.nxfw-payment-meta{grid-column:2;grid-row:2;display:flex;align-items:center;justify-self:center;gap:7px;direction:rtl;}
-.nxfw-payment-meta small{max-width:none;font-size:8px;}
-.nxfw-payment-detail .nxfw-payment-heading .nxfw-back{width:40px;height:40px;border-radius:50%;font-size:26px;border-color:#e2c5ef;background:linear-gradient(145deg,#fff,#f1e1fb);box-shadow:0 4px 12px rgba(83,28,131,.11);}
-.nxfw-payment-title{justify-self:center;display:flex;align-items:center;gap:9px;max-width:100%;padding:7px 18px;border:1px solid #d7a9ef;border-radius:999px;background:linear-gradient(110deg,#f6e5ff,#fff8ff 55%,#edd5ff);box-shadow:0 4px 11px rgba(100,30,151,.10),inset 0 1px 0 #fff;direction:rtl;text-align:center;}
-.nxfw-payment-title-icon{width:34px;height:29px;display:grid;place-items:center;flex:0 0 34px;border-radius:9px;background:linear-gradient(145deg,#8c24d2,#4a087f);color:#ffe8a8;box-shadow:0 2px 7px rgba(65,7,111,.18);}
-.nxfw-payment-title-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;}
-.nxfw-payment-title b{font-size:clamp(13px,3.8vw,17px);font-weight:950;line-height:1.5;color:#48116f;white-space:nowrap;}
-.nxfw-payment-meta{display:flex;align-items:center;justify-self:center;gap:7px;min-width:0;direction:rtl;}
-.nxfw-payment-meta .nxfw-pill{font-size:8px;padding:4px 7px;}
-.nxfw-payment-meta small{max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#887994;font-size:8px;}
-.nxfw-bank-card{position:relative;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);direction:ltr;align-items:center;isolation:isolate;overflow:hidden;width:100%;height:clamp(128px,34vw,150px);margin:0 0 9px;padding:12px 13px;border:1.7px solid #dcb15b;border-radius:25px;background:radial-gradient(ellipse at 89% 19%,rgba(211,132,255,.46),transparent 34%),radial-gradient(ellipse at 4% 100%,rgba(99,28,157,.42),transparent 40%),linear-gradient(112deg,#31054f 0%,#4a0878 44%,#7414b6 100%);box-shadow:0 10px 23px rgba(72,20,108,.20),inset 0 1px 0 rgba(255,255,255,.5);}
-.nxfw-bank-card:before{content:"";position:absolute;z-index:0;inset:6px;border:1px solid rgba(248,218,156,.36);border-radius:19px;pointer-events:none;}
-.nxfw-bank-card:after{content:"";position:absolute;z-index:0;left:-8%;right:-9%;bottom:-56px;height:100px;border-top:1px solid rgba(255,225,164,.36);border-radius:50%;transform:rotate(-7deg);box-shadow:0 -10px 0 -9px rgba(241,201,255,.18),0 -20px 0 -19px rgba(241,201,255,.12);pointer-events:none;}
-.nxfw-bank-copy{position:relative;z-index:2;grid-column:1;display:grid;align-content:center;gap:5px;min-width:0;direction:rtl;text-align:left;color:#fff;padding:1px 2px 1px 0;}
-.nxfw-bank-title{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-width:0;margin-bottom:1px;color:#fff8ff;}
-.nxfw-bank-title-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid rgba(229,190,255,.40);border-radius:12px;background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.06));box-shadow:0 3px 9px rgba(22,0,42,.16);color:#f6d582;}
-.nxfw-bank-title-icon svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.8;}
-.nxfw-bank-title-copy{display:grid;gap:1px;min-width:0;}
-.nxfw-bank-title-copy b{font-size:clamp(12px,3.5vw,16px);font-weight:950;line-height:1.45;white-space:nowrap;}
-.nxfw-bank-title-copy small{color:#f0d7ff;font-size:8px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.nxfw-card-caption{display:block;color:#ecd9fa;font-size:10px;line-height:1.35;margin-top:1px;}
-.nxfw-card-number-row{display:flex;align-items:center;justify-content:flex-start;gap:6px;min-width:0;}
-.nxfw-card-number{display:block;min-width:0;overflow:hidden;color:#fff;font-size:clamp(12px,3.55vw,16px);font-weight:950;line-height:1.35;letter-spacing:.2px;white-space:nowrap;text-overflow:clip;font-variant-numeric:tabular-nums;text-shadow:0 2px 8px rgba(22,0,39,.2);}
-.nxfw-bank-copy .nxfw-copy-button{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.28);border-radius:11px;background:linear-gradient(145deg,#8e2cda,#520b91);box-shadow:0 3px 8px rgba(22,0,42,.2);color:#fff;cursor:pointer;}
-.nxfw-bank-copy .nxfw-copy-button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;}
-.nxfw-bank-owner{display:flex;align-items:center;gap:6px;min-width:0;margin-top:1px;color:#fff0c1;font-size:10px;font-weight:800;line-height:1.4;}
-.nxfw-bank-owner svg{width:17px;height:17px;flex:0 0 17px;stroke:#f6d67e;fill:none;stroke-width:1.9;}
-.nxfw-bank-art{position:absolute;z-index:1;right:-2%;top:-9%;width:51%;height:118%;display:grid;place-items:center;pointer-events:none;}
-.nxfw-bank-art img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 7px 13px rgba(20,0,38,.32));}
-.nxfw-amount-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);direction:ltr;align-items:stretch;gap:0;margin:0 0 8px;padding:8px 8px;border:1px solid #d7a9ed;border-radius:22px;background:linear-gradient(110deg,#f7e9fc 0%,#fff9ff 48%,#f1ddfa 100%);box-shadow:0 5px 13px rgba(88,31,132,.10),inset 0 1px 0 #fff;}
-.nxfw-amount-cell{display:grid;align-content:center;justify-items:center;gap:5px;min-width:0;padding:1px 8px;direction:rtl;text-align:center;color:#47136f;}
-.nxfw-amount-cell+.nxfw-amount-cell{border-left:1.5px solid #b88ad0;}
-.nxfw-amount-cell small{font-size:clamp(9px,2.7vw,12px);font-weight:750;line-height:1.45;color:#512078;}
-.nxfw-amount-value{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;width:100%;white-space:nowrap;}
-.nxfw-amount-value b{font-size:clamp(19px,5.6vw,27px);font-weight:950;line-height:1.2;color:#3e0c68;font-variant-numeric:tabular-nums;}
-.nxfw-amount-value em{font-size:11px;font-style:normal;font-weight:850;color:#4e2670;}
-.nxfw-amount-copy{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border:1px solid #dfbdf0;border-radius:11px;background:linear-gradient(145deg,#fff,#eddafa);color:#60169a;box-shadow:0 3px 7px rgba(86,28,134,.10);cursor:pointer;}
-.nxfw-amount-copy svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;}
-.nxfw-payment-timer{display:flex;align-items:center;justify-content:center;gap:8px;min-height:38px;margin:7px 0 8px;padding:6px 13px;border:1px solid #d1a4ec;border-radius:999px;background:linear-gradient(105deg,#f0d8fb,#fff8ff 52%,#efd7fb);box-shadow:0 4px 10px rgba(95,29,149,.10),inset 0 1px 0 #fff;color:#47116f;font-size:clamp(11px,3.2vw,14px);font-weight:850;}
-.nxfw-payment-timer svg{width:23px;height:23px;flex:0 0 23px;stroke:currentColor;fill:none;stroke-width:1.9;}
-.nxfw-payment-timer b{font-weight:900;}
-.nxfw-payment-timer strong{font-variant-numeric:tabular-nums;white-space:nowrap;}
-.nxfw-payment-timer.expired{border-color:#e4b7a0;background:linear-gradient(105deg,#fff0e8,#fffaf7);color:#99542e;}
-.nxfw-payment-warning{display:flex;align-items:center;gap:11px;margin:7px 0 9px;padding:8px 11px;border:1px solid #e6c46f;border-radius:18px;background:linear-gradient(105deg,#fff0c8 0%,#fff8e4 54%,#fff0c8 100%);box-shadow:0 4px 10px rgba(167,117,28,.08),inset 0 1px 0 #fff;direction:rtl;color:#60411b;}
-.nxfw-payment-warning-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#ffeeb7,#f3cf70);border:1px solid #d7aa41;color:#9b6b18;box-shadow:0 3px 7px rgba(144,99,21,.14);}
-.nxfw-payment-warning-icon svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.9;}
-.nxfw-payment-warning-copy{display:grid;gap:2px;min-width:0;}
-.nxfw-payment-warning-copy b{font-size:clamp(12px,3.5vw,15px);font-weight:950;line-height:1.45;color:#6b4615;}
-.nxfw-payment-warning-copy span{font-size:clamp(9px,2.7vw,11px);font-weight:700;line-height:1.65;color:#745321;}
-.nxfw-receipt-zone{margin:0;}
-.nxfw-upload-frame{position:relative;display:grid;place-items:center;width:100%;height:clamp(108px,28vw,126px);min-height:108px;overflow:hidden;border:1.6px dashed #b76bdd;border-radius:22px;background:radial-gradient(ellipse at 50% 0%,rgba(224,180,255,.34),transparent 58%),linear-gradient(125deg,#faf0ff,#fffaff 55%,#f7eaff);box-shadow:inset 0 1px 0 #fff,0 3px 8px rgba(112,38,163,.045);}
-.nxfw-upload-frame .nxfw-upload-input{position:absolute;z-index:1;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;}
-.nxfw-upload-guide{position:absolute;z-index:0;inset:0;display:grid;place-content:center;justify-items:center;gap:3px;text-align:center;color:#4d0e7e;pointer-events:none;}
-.nxfw-upload-guide[hidden],.nxfw-upload-preview[hidden],.nxfw-upload-remove[hidden]{display:none!important;}
-.nxfw-upload-icon{width:52px;height:42px;display:grid;place-items:center;border-radius:18px;background:linear-gradient(145deg,#f2dfff,#e5c4fa);color:#6412a5;}
-.nxfw-upload-icon svg{width:34px;height:34px;stroke:currentColor;fill:none;stroke-width:1.9;}
-.nxfw-upload-guide b{font-size:clamp(13px,3.8vw,17px);font-weight:950;line-height:1.45;}
-.nxfw-upload-guide small{font-size:9px;color:#8a7a93;line-height:1.45;}
-.nxfw-upload-preview{position:absolute;inset:0;width:100%;height:100%;display:block;padding:7px;object-fit:contain;border-radius:17px;background:linear-gradient(145deg,#f7edff,#fff);}
-.nxfw-upload-remove{position:absolute;z-index:3;top:8px;left:8px;width:30px;height:30px;display:grid;place-items:center;border:1px solid #d7b4e8;border-radius:50%;background:rgba(255,255,255,.94);color:#6b239d;box-shadow:0 3px 8px rgba(48,12,76,.18);font-size:20px;line-height:1;cursor:pointer;}
-.nxfw-payment-submit{position:relative;display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:56px;margin:11px 0 0;padding:11px 18px;border:2px solid #d5a548;border-radius:999px;background:linear-gradient(105deg,#310552 0%,#5b0b91 52%,#7615b9 100%);box-shadow:0 7px 16px rgba(75,16,119,.20),inset 0 1px 0 rgba(255,255,255,.52),inset 0 -3px 0 rgba(26,3,44,.20);color:#fff;font-size:clamp(15px,4.2vw,18px);font-weight:950;cursor:pointer;}
-.nxfw-payment-submit:before{content:"";position:absolute;inset:4px;border:1px solid rgba(250,220,159,.38);border-radius:999px;pointer-events:none;}
-.nxfw-payment-submit:disabled{opacity:.52;filter:saturate(.62);cursor:not-allowed;}
-.nxfw-payment-submit-icon{display:grid;place-items:center;color:#f8d77f;}
-.nxfw-payment-submit-icon svg{width:27px;height:27px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
-.nxfw-payment-submit.is-loading{cursor:progress;}
-.nxfw-payment-spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.35);border-top-color:#ffe29a;border-radius:50%;animation:nxfw-payment-spin .75s linear infinite;}
-@keyframes nxfw-payment-spin{to{transform:rotate(360deg)}}
-.nxfw-payment-note{margin:8px 3px 0;text-align:center;color:#817287;font-size:9px;line-height:1.8;}
-.nxfw-payment-detail .nxfw-receipt-success{margin:11px 0;padding:12px 14px;border-radius:17px;font-size:10px;line-height:1.85;}
-.nxfw-payment-detail .nxfw-receipt-success b{font-size:12px;}
-.nxfw-payment-detail .nxfw-receipt-mini{margin:0 0 10px;}
-.nxfw-payment-detail .nxfw-panel.nxfw-history-panel{margin-top:12px;padding:12px 14px;border-radius:17px;}
-.nxfw-payment-detail .nxfw-bottom-actions{display:flex;justify-content:center;margin:10px 0 0;}
-.nxfw-payment-detail .nxfw-bottom-actions .nxfw-secondary{min-width:180px;border-radius:999px;background:linear-gradient(110deg,#f8eaff,#fff);border:1px solid #dfc5ee;color:#572078;}
-@media(max-width:370px){
- .nxfw-payment-detail .nxfw-payment-heading{grid-template-columns:36px minmax(0,1fr);gap:4px 5px;margin-bottom:11px;}
- .nxfw-payment-detail .nxfw-payment-heading .nxfw-back{width:36px;height:36px;}
- .nxfw-payment-title{gap:6px;padding:6px 11px;}
- .nxfw-payment-title b{font-size:12px;}
- .nxfw-payment-meta small{max-width:none;font-size:7px;}
- .nxfw-bank-card{height:130px;padding:10px;border-radius:22px;grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr);}
- .nxfw-bank-art{width:49%;right:-3%;}
- .nxfw-bank-title-icon{width:30px;height:30px;flex-basis:30px;}
- .nxfw-card-number{font-size:11px;}
- .nxfw-bank-copy .nxfw-copy-button{width:30px;height:30px;flex-basis:30px;}
- .nxfw-bank-owner{font-size:9px;}
- .nxfw-amount-panel{padding:8px 5px;border-radius:18px;}
- .nxfw-amount-cell{padding-inline:5px;}
- .nxfw-amount-value b{font-size:18px;}
- .nxfw-amount-copy{width:29px;height:29px;flex-basis:29px;}
- .nxfw-upload-frame{height:108px;}
- .nxfw-payment-submit{min-height:52px;font-size:14px;}
-}
-@media(min-width:600px){.nxfw-payment-detail{max-width:680px;margin-inline:auto;padding-inline:0;}.nxfw-bank-card{height:175px;}.nxfw-upload-frame{height:150px;}}
-@media(prefers-reduced-motion:reduce){.nxfw-payment-spinner{animation:none}.nxfw-payment-detail:after{box-shadow:none}}
-
-/* R81 — exact comparison pass: inherit the shared NEXFAI home canvas. */
-.nxfw-payment-detail{
-  position:relative;
-  isolation:isolate;
-  min-height:100%;
-  padding:3px 0 24px;
-  color:#45146f;
-  background:transparent!important;
-}
-.nxfw-payment-detail::before,
-.nxfw-payment-detail::after{content:none!important;display:none!important;}
-
-/* Heading: balanced three-column title row, metadata on its own clean line. */
-.nxfw-payment-detail .nxfw-payment-heading{
-  display:grid;
-  grid-template-columns:42px minmax(0,1fr) 42px;
-  grid-template-rows:40px 22px;
-  align-items:center;
-  gap:5px 8px;
-  margin:2px 0 10px;
-  direction:ltr;
-}
-.nxfw-payment-detail .nxfw-payment-heading .nxfw-back{
-  grid-column:1;grid-row:1;
-  width:40px;height:40px;flex:0 0 40px;
-  border-radius:50%;font-size:25px;
-  border:1px solid #e0c3ef;
-  background:linear-gradient(145deg,#fff,#f3e7fb);
-  box-shadow:0 3px 10px rgba(83,28,131,.10);
-}
-.nxfw-payment-detail .nxfw-payment-heading::after{
-  content:""!important;display:block!important;
-  grid-column:3;grid-row:1;width:40px;height:40px;
-}
-.nxfw-payment-detail .nxfw-payment-title{
-  grid-column:2;grid-row:1;justify-self:center;
-  display:flex;align-items:center;justify-content:center;
-  gap:8px;max-width:100%;min-height:38px;
-  padding:5px 14px;border:1px solid #d7b1e9;border-radius:999px;
-  background:linear-gradient(110deg,#f6e8fc,#fff 52%,#f0e0fa);
-  box-shadow:0 3px 9px rgba(100,30,151,.08),inset 0 1px 0 #fff;
-  direction:rtl;text-align:center;
-}
-.nxfw-payment-title-icon{width:31px;height:29px;flex:0 0 31px;border-radius:9px;}
-.nxfw-payment-title-icon svg{width:21px;height:21px;}
-.nxfw-payment-title b{font-size:clamp(14px,3.7vw,17px);line-height:1.45;white-space:nowrap;}
-.nxfw-payment-detail .nxfw-payment-meta{
-  grid-column:1/4;grid-row:2;justify-self:center;
-  width:100%;min-width:0;display:flex;flex-direction:row;
-  align-items:center;justify-content:center;flex-wrap:nowrap;
-  gap:8px;direction:rtl;
-}
-.nxfw-payment-meta .nxfw-pill{flex:0 0 auto;font-size:9px;padding:4px 8px;}
-.nxfw-payment-meta small{
-  display:block;min-width:0;max-width:min(62vw,245px);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  color:#81748a;font-size:9px;line-height:1.5;
-}
-
-/* Bank card: no clipped owner row; card number and copy button share one LTR line. */
-.nxfw-payment-detail .nxfw-bank-card{
-  display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,.82fr);
-  align-items:center;direction:ltr;isolation:isolate;
-  width:100%;height:clamp(146px,39vw,160px);
-  margin:0 0 9px;padding:11px 13px;
-  overflow:hidden;border:1.6px solid #dcb15b;border-radius:23px;
-  background:radial-gradient(ellipse at 87% 18%,rgba(211,132,255,.38),transparent 35%),
-    radial-gradient(ellipse at 4% 100%,rgba(99,28,157,.35),transparent 42%),
-    linear-gradient(112deg,#31054f 0%,#4a0878 48%,#7114ad 100%);
-  box-shadow:0 7px 17px rgba(72,20,108,.16),inset 0 1px 0 rgba(255,255,255,.42);
-}
-.nxfw-bank-card:before{inset:5px;border-radius:18px;border-color:rgba(248,218,156,.30);}
-.nxfw-bank-card:after{left:-8%;right:-9%;bottom:-60px;opacity:.65;}
-.nxfw-payment-detail .nxfw-bank-copy{
-  grid-column:1;position:relative;z-index:2;
-  display:flex;flex-direction:column;align-items:stretch;justify-content:center;
-  gap:3px;width:100%;min-width:0;padding:0 2px;
-  direction:rtl;text-align:right;color:#fff;
-}
-.nxfw-payment-detail .nxfw-bank-title{
-  display:flex;align-items:center;justify-content:flex-start;
-  gap:7px;min-width:0;min-height:30px;margin:0 0 1px;direction:rtl;
-}
-.nxfw-bank-title-icon{width:30px;height:30px;flex:0 0 30px;border-radius:10px;}
-.nxfw-bank-title-icon svg{width:20px;height:20px;}
-.nxfw-bank-title-copy{display:grid;gap:0;min-width:0;}
-.nxfw-bank-title-copy b{font-size:14px;line-height:1.4;white-space:nowrap;}
-.nxfw-bank-title-copy small{font-size:9px;line-height:1.3;}
-.nxfw-card-caption{margin:0;color:#ead8f7;font-size:9px;line-height:1.35;}
-.nxfw-payment-detail .nxfw-card-number-row{
-  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
-  gap:5px;width:100%;min-width:0;direction:ltr;
-}
-.nxfw-payment-detail .nxfw-card-number{
-  flex:1 1 0;width:0;min-width:0;display:block;overflow:hidden;
-  color:#fff;font-size:clamp(11px,3.2vw,14px);font-weight:950;
-  line-height:1.4;letter-spacing:0;white-space:nowrap;
-  text-align:left;text-overflow:clip;direction:ltr;
-  font-variant-numeric:tabular-nums;
-}
-.nxfw-payment-detail .nxfw-bank-copy .nxfw-copy-button{
-  width:31px;height:31px;flex:0 0 31px;
-  border-radius:10px;display:grid;place-items:center;
-}
-.nxfw-bank-copy .nxfw-copy-button svg{width:20px;height:20px;}
-.nxfw-payment-detail .nxfw-bank-owner{
-  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;
-  gap:5px;width:100%;min-width:0;margin:1px 0 0;
-  color:#fff0c1;font-size:clamp(9px,2.7vw,10.5px);
-  line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  direction:rtl;text-align:right;
-}
-.nxfw-bank-owner svg{width:15px;height:15px;flex:0 0 15px;}
-.nxfw-payment-detail .nxfw-bank-art{
-  position:absolute;z-index:1;right:-1%;top:0;
-  width:44%;height:100%;display:grid;place-items:center;
-  pointer-events:none;
-}
-.nxfw-bank-art img{width:100%;height:100%;object-fit:contain;transform:scale(1.04);}
-
-/* Amounts: equal columns, controlled numerals, no collisions at narrow widths. */
-.nxfw-payment-detail .nxfw-amount-panel{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-  align-items:stretch;gap:0;direction:ltr;
-  min-height:75px;margin:0 0 8px;padding:8px 6px;
-  border:1px solid #d8b7e9;border-radius:20px;
-  background:linear-gradient(110deg,#f7e9fc 0%,#fffaff 49%,#f2e2f9 100%);
-  box-shadow:0 4px 11px rgba(88,31,132,.08),inset 0 1px 0 #fff;
-}
-.nxfw-payment-detail .nxfw-amount-cell{
-  display:grid;align-content:center;justify-items:center;gap:4px;
-  min-width:0;padding:1px 5px;direction:rtl;text-align:center;
-}
-.nxfw-payment-detail .nxfw-amount-cell+.nxfw-amount-cell{border-left:1px solid #c5a2d8;}
-.nxfw-payment-detail .nxfw-amount-cell small{
-  font-size:clamp(9px,2.6vw,11px);font-weight:800;line-height:1.4;
-  color:#512078;white-space:nowrap;
-}
-.nxfw-payment-detail .nxfw-amount-value{
-  display:flex;align-items:center;justify-content:center;
-  gap:5px;width:100%;min-width:0;white-space:nowrap;direction:rtl;
-}
-.nxfw-payment-detail .nxfw-amount-value b{
-  min-width:0;font-size:clamp(15px,4.7vw,21px);font-weight:950;
-  line-height:1.25;color:#3e0c68;font-variant-numeric:tabular-nums;
-}
-.nxfw-payment-detail .nxfw-amount-value em{font-size:10px;flex:0 0 auto;}
-.nxfw-payment-detail .nxfw-amount-copy{width:29px;height:29px;flex:0 0 29px;border-radius:10px;}
-.nxfw-payment-detail .nxfw-amount-copy svg{width:19px;height:19px;}
-
-/* Timer and warning follow one shared alignment grid. */
-.nxfw-payment-detail .nxfw-payment-timer{
-  display:flex;align-items:center;justify-content:center;gap:8px;
-  width:min(82%,420px);min-height:40px;margin:8px auto 9px;padding:6px 12px;
-  border:1px solid #d4b0e7;border-radius:999px;
-  background:linear-gradient(105deg,#f2e1fa,#fffaff 52%,#f0def9);
-  box-shadow:0 3px 9px rgba(95,29,149,.08),inset 0 1px 0 #fff;
-  color:#47116f;font-size:clamp(11px,3.1vw,13px);font-weight:850;
-  direction:rtl;white-space:nowrap;
-}
-.nxfw-payment-timer svg{width:21px;height:21px;flex:0 0 21px;}
-.nxfw-payment-timer strong{direction:ltr;font-size:inherit;}
-.nxfw-payment-detail .nxfw-payment-warning{
-  display:flex;align-items:center;gap:10px;
-  min-height:57px;margin:7px 0 9px;padding:8px 10px;
-  border:1px solid #e4c36e;border-radius:17px;
-  background:linear-gradient(105deg,#fff2ce 0%,#fff9e8 54%,#fff2ce 100%);
-  box-shadow:0 3px 8px rgba(167,117,28,.07),inset 0 1px 0 #fff;
-  direction:rtl;
-}
-.nxfw-payment-warning-icon{width:36px;height:36px;flex:0 0 36px;border-radius:11px;}
-.nxfw-payment-warning-icon svg{width:23px;height:23px;}
-.nxfw-payment-warning-copy{display:grid;gap:1px;min-width:0;text-align:right;}
-.nxfw-payment-warning-copy b{font-size:13px;line-height:1.4;}
-.nxfw-payment-warning-copy span{font-size:10px;line-height:1.55;}
-
-/* Upload: fixed-height frame; only its inner content changes after selection. */
-.nxfw-payment-detail .nxfw-receipt-zone{display:grid;gap:0;margin:0;}
-.nxfw-payment-detail .nxfw-upload-frame{
-  position:relative;display:grid;place-items:center;
-  width:100%;height:clamp(96px,25vw,112px);min-height:96px;
-  margin:0;overflow:hidden;border:1.6px dashed #b76bdd;border-radius:21px;
-  background:linear-gradient(125deg,rgba(248,237,253,.92),rgba(255,252,255,.94) 55%,rgba(247,235,252,.92));
-  box-shadow:inset 0 1px 0 #fff,0 2px 7px rgba(112,38,163,.04);
-}
-.nxfw-payment-detail .nxfw-upload-guide{padding:6px 10px;gap:2px;}
-.nxfw-upload-icon{width:43px;height:34px;border-radius:14px;}
-.nxfw-upload-icon svg{width:28px;height:28px;}
-.nxfw-payment-detail .nxfw-upload-guide b{font-size:14px;line-height:1.4;}
-.nxfw-payment-detail .nxfw-upload-guide small{
-  display:block;max-width:100%;font-size:8.5px;line-height:1.45;
-  white-space:normal;text-align:center;
-}
-.nxfw-payment-detail .nxfw-upload-preview{
-  position:absolute;inset:0;width:100%;height:100%;padding:6px;
-  object-fit:contain;border-radius:16px;background:transparent;
-}
-.nxfw-payment-detail .nxfw-upload-remove{top:6px;left:6px;width:27px;height:27px;}
-.nxfw-payment-detail .nxfw-payment-submit{
-  width:100%;min-height:54px;margin:9px 0 0;padding:10px 16px;
-  border:2px solid #d4a449;border-radius:999px;
-  background:linear-gradient(105deg,#310552 0%,#5b0b91 52%,#7615b9 100%);
-  box-shadow:0 5px 12px rgba(75,16,119,.16),inset 0 1px 0 rgba(255,255,255,.48);
-  font-size:clamp(14px,4vw,17px);line-height:1.45;
-}
-.nxfw-payment-submit-icon svg{width:24px;height:24px;}
-.nxfw-payment-detail .nxfw-payment-note{
-  margin:7px 4px 0;padding:0 2px;
-  color:#817287;font-size:8.5px;line-height:1.7;text-align:center;
-}
-.nxfw-payment-detail .nxfw-receipt-success{margin:10px 0;padding:11px 13px;font-size:10px;line-height:1.8;}
-.nxfw-payment-detail .nxfw-bottom-actions{margin:10px 0 0;}
-
-@media(max-width:370px){
-  .nxfw-payment-detail .nxfw-payment-heading{grid-template-columns:36px minmax(0,1fr) 36px;gap:4px 6px;}
-  .nxfw-payment-detail .nxfw-payment-heading .nxfw-back{width:36px;height:36px;}
-  .nxfw-payment-detail .nxfw-payment-heading::after{width:36px;height:36px;}
-  .nxfw-payment-title{gap:5px;padding:5px 10px;}
-  .nxfw-payment-title b{font-size:13px;}
-  .nxfw-payment-meta{gap:6px;}
-  .nxfw-payment-meta small{max-width:58vw;font-size:8px;}
-  .nxfw-bank-card{height:146px;padding:9px 10px;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);}
-  .nxfw-bank-art{width:42%;right:-1%;}
-  .nxfw-card-number{font-size:10.5px;}
-  .nxfw-payment-detail .nxfw-bank-copy .nxfw-copy-button{width:28px;height:28px;flex-basis:28px;}
-  .nxfw-payment-detail .nxfw-bank-owner{font-size:8.5px;}
-  .nxfw-payment-detail .nxfw-amount-value b{font-size:15px;}
-  .nxfw-payment-detail .nxfw-amount-value em{font-size:9px;}
-  .nxfw-payment-detail .nxfw-amount-copy{width:26px;height:26px;flex-basis:26px;}
-  .nxfw-payment-detail .nxfw-payment-timer{width:86%;}
-  .nxfw-payment-detail .nxfw-upload-frame{height:96px;}
-}
-@media(min-width:600px){
-  .nxfw-payment-detail{max-width:680px;margin-inline:auto;padding-inline:0;}
-  .nxfw-bank-card{height:174px;}
-  .nxfw-payment-detail .nxfw-upload-frame{height:134px;}
-}
-
-/* R81 final micro-adjustments: invisible balancing cell and legible disabled CTA. */
-.nxfw-payment-detail .nxfw-payment-heading::after{
-  visibility:hidden!important;border:0!important;background:none!important;
-  box-shadow:none!important;opacity:0!important;
-}
-.nxfw-payment-detail .nxfw-bank-card{height:clamp(138px,36vw,150px);}
-.nxfw-payment-detail .nxfw-card-number{font-size:clamp(11.5px,3.7vw,15px);}
-.nxfw-payment-detail .nxfw-payment-timer{width:min(72%,420px);}
-.nxfw-payment-detail .nxfw-payment-submit:disabled{
-  opacity:.82;filter:none;
-  background:linear-gradient(105deg,#310552 0%,#5b0b91 52%,#7615b9 100%);
-  color:#fff;
-}
-@media(max-width:370px){
-  .nxfw-payment-detail .nxfw-bank-card{height:138px;}
-  .nxfw-payment-detail .nxfw-card-number{font-size:11px;}
-  .nxfw-payment-detail .nxfw-payment-timer{width:78%;}
-}
-
-/* The shared header still has its support control; prevent the duplicate floating
-   support bubble from covering the receipt frame or submit CTA on this screen only. */
-body:has(.nxfw-payment-detail) .nxf-global-support{display:none!important;}
-.nxfw-payment-detail .nxfw-bank-art{width:42%;right:-1%;}
-'''
-_MINIAPP_WALLET_EXTENSION_JS = r'''(()=>{'use strict';
-if(window.__NXFAI_WALLET_EXTENSION_R82)return;
-window.__NXFAI_WALLET_EXTENSION_R82=true;
-const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>Array.from(r.querySelectorAll(s));
-const state={wallet:null,walletPromise:null,walletLoadedAt:0,requestKey:'',selectedMethod:null,selectedFile:null,selectedDataUrl:'',selectedPreviewUrl:'',selectedMime:'',renderToken:0,toastTimer:null,expiryTimer:null,lastRoute:'',historyPage:1,historyType:'transactions',historyFilter:'ALL',historyQuery:'',historyData:null,receiptNotifyQueued:true,receiptSubmitting:false,receiptExpired:false};
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fa=v=>{const n=Number(v||0);return Number.isFinite(n)?new Intl.NumberFormat('fa-IR').format(n):'—'};
-const money=v=>`${fa(v)} تومان`;
-const latinNumber=v=>{const n=Number(v||0);return Number.isFinite(n)?new Intl.NumberFormat('en-US').format(n):'—'};
-const cardDigits=v=>digits(v).replace(/\D/g,'').slice(0,16);
-const formatCardNumber=v=>{const n=cardDigits(v);return n?n.replace(/(\d{4})(?=\d)/g,'$1 ').trim():'شماره کارت در تنظیمات ثبت نشده'};
-const digits=v=>String(v??'').replace(/[۰-۹]/g,c=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c))).replace(/[٠-٩]/g,c=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)));
-const parseAmount=v=>{const s=digits(v).replace(/[٬,\s]/g,'');return /^[0-9]{1,18}$/.test(s)?Number(s):NaN};
-const dateText=v=>{if(!v)return '—';const d=new Date(v);return Number.isNaN(d.getTime())?String(v):new Intl.DateTimeFormat('fa-IR',{dateStyle:'medium',timeStyle:'short'}).format(d)};
-function initData(){try{return window.__SEYED_MINIAPP_TMA?.getInitData?.()||window.Telegram?.WebApp?.initData||''}catch(_){return ''}}
-async function api(path,options={}){const headers={'Accept':'application/json'};const token=initData();if(token)headers['X-Telegram-Init-Data']=token;if(options.body!==undefined)headers['Content-Type']='application/json';const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),18000);try{const res=await fetch(path,{method:options.method||'GET',headers,body:options.body===undefined?undefined:JSON.stringify(options.body),credentials:'same-origin',cache:'no-store',signal:ctl.signal});let data={};try{data=await res.json()}catch(_){}if(!res.ok||data.ok===false)throw new Error(data.error||`خطای سرور (${res.status})`);return data}catch(e){if(e?.name==='AbortError')throw new Error('پاسخ سرور در زمان مجاز دریافت نشد؛ دوباره تلاش کنید.');throw e}finally{clearTimeout(timer)}}
-async function getWallet(force=false){if(!force&&state.wallet&&Date.now()-state.walletLoadedAt<45000)return state.wallet;if(state.walletPromise)return state.walletPromise;state.walletPromise=api('/api/miniapp/wallet').then(d=>{state.wallet=d;state.walletLoadedAt=Date.now();return d}).finally(()=>{state.walletPromise=null});return state.walletPromise}
-function warmWallet(){if(!initData())return;getWallet(false).catch(()=>{})}
-
-function toast(msg){let el=$('#nxf-toast');if(!el){el=document.createElement('div');el.id='nxf-toast';el.className='nxf-toast';document.body.appendChild(el)}el.textContent=String(msg||'');el.classList.add('show');clearTimeout(state.toastTimer);state.toastTimer=setTimeout(()=>el.classList.remove('show'),3000)}
-function isWalletPath(){return /^\/miniapp\/(wallet|wallet-topup|wallet-transactions|wallet-requests)\/?$/.test(location.pathname)}
-function activeNav(page){$$('.nxf-nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page))}
-function pathFor(page,params={}){const q=new URLSearchParams();Object.entries(params).forEach(([k,v])=>{if(v!==undefined&&v!==null&&String(v)!=='')q.set(k,String(v))});return `/miniapp/${page}${q.toString()?'?'+q.toString():''}`}
-function go(page,params={},replace=false){const url=pathFor(page,params);try{history[replace?'replaceState':'pushState']({nxfWallet:true,page,params},'',url)}catch(_){}renderRoute()}
-function goHome(){try{history.pushState({page:'home'},'','/miniapp/home');window.dispatchEvent(new PopStateEvent('popstate'))}catch(_){location.href='/miniapp/home'}}
-function header(title,subtitle=''){return `<div class="nxfw-head"><button class="nxfw-back" data-nxfw-action="back" aria-label="بازگشت">‹</button><div><h1>${esc(title)}</h1>${subtitle?`<small>${esc(subtitle)}</small>`:''}</div><span class="nxfw-head-mark">N</span></div>`}
-function svg(name){
- if(name==='wallet-card')return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="nxfWalletCardFace" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9c50e6"/><stop offset=".52" stop-color="#6820a9"/><stop offset="1" stop-color="#3f0b70"/></linearGradient><linearGradient id="nxfWalletCardGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b5"/><stop offset=".48" stop-color="#d7a64d"/><stop offset="1" stop-color="#9f6b22"/></linearGradient><filter id="nxfWalletCardShadow" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="1" stdDeviation=".7" flood-color="#3a0c62" flood-opacity=".32"/></filter></defs><rect x="2.6" y="5" width="18.8" height="14" rx="2.6" fill="url(#nxfWalletCardFace)" stroke="#4b1679" stroke-width=".75" filter="url(#nxfWalletCardShadow)"/><path d="M3 9.2h18" stroke="url(#nxfWalletCardGold)" stroke-width="1.7"/><rect x="5.1" y="12.2" width="3.6" height="2.7" rx=".6" fill="url(#nxfWalletCardGold)"/><path d="M13.2 14h5.2" stroke="#f8e9c2" stroke-width="1.1" stroke-linecap="round"/><circle cx="18" cy="16.5" r=".65" fill="#e9c16e"/></svg>`;
- if(name==='wallet-globe')return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="nxfWalletGlobeStroke" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9d5be0"/><stop offset=".56" stop-color="#6720a8"/><stop offset="1" stop-color="#3d0c72"/></linearGradient></defs><circle cx="12" cy="12" r="9.1" fill="#f7edff" fill-opacity=".42" stroke="url(#nxfWalletGlobeStroke)" stroke-width="1.65"/><path d="M2.9 12h18.2M12 2.9c3.1 3.2 3.1 15 0 18.2M12 2.9c-3.1 3.2-3.1 15 0 18.2M5.2 6.1c4.2 1.8 9.4 1.8 13.6 0M5.2 17.9c4.2-1.8 9.4-1.8 13.6 0" fill="none" stroke="url(#nxfWalletGlobeStroke)" stroke-width="1.15" stroke-linecap="round"/></svg>`;
- if(name==='wallet-gift')return `<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="nxfWalletGiftBox" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a24de5"/><stop offset=".55" stop-color="#6c20ac"/><stop offset="1" stop-color="#421078"/></linearGradient><linearGradient id="nxfWalletGiftRibbon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b7"/><stop offset=".52" stop-color="#d7a64b"/><stop offset="1" stop-color="#98621e"/></linearGradient></defs><path d="M4 10h16v10.1a1.7 1.7 0 0 1-1.7 1.7H5.7A1.7 1.7 0 0 1 4 20.1Z" fill="url(#nxfWalletGiftBox)" stroke="#4d167c" stroke-width=".8"/><path d="M3 7.3h18v4H3z" fill="url(#nxfWalletGiftRibbon)" stroke="#a4742f" stroke-width=".7"/><path d="M12 7.2v14.4" stroke="#f8dfa0" stroke-width="1.7"/><path d="M12 7.2C6.5 7.2 5.5 2.3 8.7 2.3c2 0 3.1 2.4 3.3 4.9Zm0 0c5.5 0 6.5-4.9 3.3-4.9-2 0-3.1 2.4-3.3 4.9Z" fill="url(#nxfWalletGiftRibbon)" stroke="#a4742f" stroke-width=".65"/></svg>`;
- if(name==='wallet-ton')return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.5 8.6 4.8L12 21.5 3.4 7.3 12 2.5Z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M3.5 7.3h17M12 2.7v18.5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/></svg>`;
- const paths={wallet:'<rect x="3" y="6" width="18" height="15" rx="3"/><path d="M4 9h16M16 14h.01"/>',card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M3 9h18M7 15h4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',ton:'<path d="m12 2 9 5-9 15L3 7l9-5Z"/><path d="M3 7h18M12 2v20"/>',gift:'<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M2 7h20v4H2zM12 7v14M12 7C7 7 6 2 9 2c2 0 3 2 3 5Zm0 0c5 0 6-5 3-5-2 0-3 2-3 5Z"/>',shield:'<path d="M12 2 20 5v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="m8 12 2.5 2.5L16 9"/>',bolt:'<path d="m13 2-9 12h7l-1 8 10-13h-7z"/>',headset:'<path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="12" width="4" height="7" rx="2"/><rect x="17" y="12" width="4" height="7" rx="2"/>',copy:'<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h1"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5"/><path d="M4 16v4h16v-4"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>','search-chart':'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5M7 13v-2m4 2V8m4 5V6"/>'};return `<svg viewBox="0 0 24 24" aria-hidden="true">${paths[name]||paths.wallet}</svg>`}
-function statusInfo(status){const s=String(status||'UNKNOWN').toUpperCase();const map={PAID:['موفق','success'],WAITING_RECEIPT:['در انتظار رسید','waiting'],REVIEW:['در انتظار بررسی','waiting'],PENDING:['در انتظار پرداخت','waiting'],CREATING:['در حال ایجاد','waiting'],VERIFYING:['در حال بررسی','waiting'],DELAYED:['در انتظار بررسی تکمیلی','waiting'],NEEDS_INFORMATION:['نیازمند اطلاعات تکمیلی','warning'],APPEALED:['در حال بررسی اعتراض','waiting'],REJECTED:['رد شده','danger'],FAILED:['ناموفق','danger'],EXPIRED:['منقضی شده','danger'],CANCELED:['لغو شده','muted'],CANCELLED:['لغو شده','muted']};return map[s]||[s==='UNKNOWN'?'نامشخص':s,'muted']}
-function loading(title='کیف پول'){const v=$('#view');if(v)v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header(title)}<div class="nxfw-loading"><i></i><span>در حال دریافت اطلاعات از سرور…</span></div></section>`}
-function errPage(title,error){const v=$('#view');if(v)v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header(title)}<div class="nxfw-error">${esc(error?.message||error||'خطای نامشخص')}<button data-nxfw-action="refresh">تلاش دوباره</button></div></section>`}
-function walletHome(d){
- state.wallet=d;
- const v=$('#view');
- if(!v)return;
- const methods=d.payment_methods||{};
- const raw={
-  card_to_card:methods.card_to_card||{enabled:!!d.destination?.configured},
-  online:methods.online||{enabled:false,reason:'درگاه آنلاین کیف پول فعال نیست.'},
-  ton:methods.ton||{enabled:false,reason:'تأیید پرداخت شبکه TON در Backend فعال نیست.'},
-  gift:methods.gift||{enabled:false,reason:'شارژ هدیه کیف پول در Backend موجود نیست.'}
- };
- // Only card-to-card currently has a complete, verified Mini App checkout path.
- // Do not expose a server flag as selectable until its front-end flow exists too.
- const capabilities={
-  card_to_card:{...raw.card_to_card,enabled:!!raw.card_to_card.enabled},
-  online:{...raw.online,enabled:false,reason:raw.online.reason||'مسیر درگاه آنلاین هنوز به Mini App متصل نشده است.'},
-  ton:{...raw.ton,enabled:false,reason:raw.ton.reason||'تأیید پرداخت TON در Backend فعال نیست.'},
-  gift:{...raw.gift,enabled:false,reason:raw.gift.reason||'مسیر شارژ هدیه در Backend موجود نیست.'}
- };
- const enabledIds=Object.keys(capabilities).filter(id=>capabilities[id].enabled);
- if(!enabledIds.includes(state.selectedMethod))state.selectedMethod=enabledIds.includes('card_to_card')?'card_to_card':(enabledIds[0]||null);
- const latest=(d.topups||[])[0]||null;
- const tx=(d.transactions||[])[0]||null;
- const [lastLabel,lastClass]=latest?statusInfo(latest.status):['بدون درخواست','muted'];
- const latestSummary=latest?`<em>آخرین درخواست: ${esc(latest.public_code||'درخواست شارژ')} · <i class="nxfw-pill ${lastClass}">${lastLabel}</i></em>`:tx?`<em>آخرین تراکنش: ${esc(tx.reason||tx.kind||'تراکنش')} · ${money(Math.abs(Number(tx.amount)||0))}</em>`:'';
- const method=(id,title,sub,ico)=>{
-  const cap=capabilities[id],isSelected=state.selectedMethod===id,isEnabled=!!cap.enabled;
-  const detail=isEnabled?sub:(id==='online'?'درگاه آنلاین متصل نیست':id==='ton'?'تأیید پرداخت TON فعال نیست':'زیرساخت هدیه فعال نیست');
-  const accessibleReason=cap.reason||detail;
-  return `<button type="button" class="nxfw-method ${isSelected?'is-selected':''} ${isEnabled?'':'is-disabled'}" data-nxfw-action="select-method" data-method="${id}" ${isEnabled?'':'disabled'} aria-pressed="${isSelected?'true':'false'}" title="${esc(accessibleReason)}"><span class="nxfw-method-indicator" aria-hidden="true">${isSelected?'<b>✓</b>':isEnabled?'<b>›</b>':'<b>×</b>'}</span><span class="nxfw-method-icon">${svg(ico)}</span><span class="nxfw-method-copy"><b>${title}</b><small>${esc(detail)}</small></span><span class="nxfw-method-state">${isEnabled?(isSelected?'انتخاب‌شده':'فعال'):'غیرفعال'}</span></button>`;
- };
- const canContinue=state.selectedMethod==='card_to_card'&&!!capabilities.card_to_card.enabled;
- v.innerHTML=`<section class="nxfw-root nxfw-wallet-home" data-nxfw-root>
-  <div class="nxfw-balance" aria-label="موجودی کیف پول">
-   <div class="nxfw-hero-copy">
-    <div class="nxfw-hero-label"><span>موجودی کیف پول شما</span><span class="nxfw-hero-wallet-icon">${svg('wallet')}</span></div>
-    <strong class="nxfw-hero-value">${fa(d.balance)}</strong>
-    <div class="nxfw-hero-unit"><span>تومان</span><span class="nxfw-iran-flag" aria-label="ایران"><i></i><i></i><i></i></span></div>
-    <div class="nxfw-hero-actions"><button type="button" data-nxfw-action="copy" data-copy="${Number(d.balance)||0}" aria-label="کپی موجودی">${svg('copy')} کپی</button><span class="nxfw-account-status"><i></i> حساب متصل</span></div>
-   </div>
-   <div class="nxfw-hero-art" aria-hidden="true"><img src="/miniapp/assets/icons/special/nexfai-wallet-hero.webp?v=wallet-hero-r1" alt="" decoding="async" fetchpriority="high"></div>
-   <div class="nxfw-orbit" aria-hidden="true"></div>
-  </div>
-  <div class="nxfw-section-head nxfw-payment-heading"><div><h2>انتخاب روش پرداخت</h2><p>لطفاً روش مورد نظر خود را انتخاب کنید</p></div></div>
-  <div class="nxfw-methods nxfw-method-grid">
-   ${method('online','پرداخت آنلاین','پرداخت از درگاه امن','wallet-globe')}
-   ${method('card_to_card','کارت به کارت','پرداخت با کارت بانکی','wallet-card')}
-   ${method('gift','پرداخت هدیه','ارسال هدیه و اعتبار','wallet-gift')}
-   ${method('ton','TON','پرداخت با شبکه TON','wallet-ton')}
-  </div>
-  <div class="nxfw-trust nxfw-trust-reference">
-   <div>${svg('headset')}<b>پشتیبانی</b><small>همراه شما</small></div>
-   <div>${svg('bolt')}<b>پیگیری سریع</b><small>وضعیت شفاف</small></div>
-   <div>${svg('shield')}<b>پرداخت امن</b><small>ثبت پس از بررسی</small></div>
-  </div>
-  <button type="button" class="nxfw-primary nxfw-continue" data-nxfw-action="continue-payment" ${canContinue?'':'disabled'}><span class="nxfw-continue-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></span><b>ادامه و پرداخت</b><span class="nxfw-continue-icon">${svg('wallet')}</span></button>
-  ${enabledIds.length?'':'<p class="nxfw-no-method-note">در حال حاضر روش فعالی برای شارژ کیف پول در دسترس نیست.</p>'}
-  <button type="button" class="nxfw-track-card" data-nxfw-action="track-payments">
-   <span class="nxfw-track-icon">${svg('search-chart')}</span>
-   <span class="nxfw-track-copy"><b>پیگیری تراکنش‌ها و وضعیت پرداخت</b><small>مشاهده وضعیت پرداخت‌های اخیر و پیگیری درخواست‌ها</small>${latestSummary}</span>
-   <span class="nxfw-track-arrow">‹</span>
-  </button>
-  <div class="nxfw-footnote">موجودی فقط پس از ثبت تراکنش معتبر یا تأیید پرداخت توسط مدیریت تغییر می‌کند.</div>
- </section>`;
-}
-async function loadWallet(){const d=await api('/api/miniapp/wallet');walletHome(d)}
-async function renderMethods(){const d=state.wallet||await api('/api/miniapp/wallet');if(location.pathname.split('/').filter(Boolean).pop()!=='wallet-topup')return;state.wallet=d;const v=$('#view');if(!v)return;const m=d.payment_methods||{};v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header('روش پرداخت','یک روش فعال را برای شارژ انتخاب کنید')}<div class="nxfw-panel"><div class="nxfw-methods">${[['card_to_card','کارت‌به‌کارت','واریز بانکی و ارسال رسید','card'],['online','پرداخت آنلاین','درگاه پرداخت','globe'],['ton','پرداخت با TON','شبکه TON','ton'],['gift','پرداخت هدیه','اعتبار هدیه','gift']].map(([id,title,sub,ico])=>{const cap=m[id]||{enabled:id==='card_to_card'&&!!d.destination?.configured};return `<button class="nxfw-method ${cap.enabled?'':'is-disabled'}" data-nxfw-action="method" data-method="${id}" ${cap.enabled?'':'disabled'}><span class="nxfw-method-icon">${svg(ico)}</span><span class="nxfw-method-copy"><b>${title}</b><small>${esc(cap.enabled?sub:(cap.reason||'این روش در Backend فعال نیست'))}</small></span><span class="nxfw-method-state">${cap.enabled?'فعال':'غیرفعال'}</span><span class="nxfw-chevron">‹</span></button>`}).join('')}</div></div></section>`}
-function amountMarkup(d){const min=Number(d.limits?.minimum_topup||10000),max=Number(d.limits?.maximum_topup||0),suggestions=Array.isArray(d.suggested_amounts_toman)?d.suggested_amounts_toman:[];const m=(d.payment_methods||{}).card_to_card||{enabled:!!d.destination?.configured};const v=$('#view');v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header('مبلغ شارژ کیف پول','روش پرداخت: کارت‌به‌کارت')}<div class="nxfw-stepper"><span class="done">۱ · روش پرداخت</span><i></i><span class="current">۲ · مبلغ</span><i></i><span>۳ · پرداخت</span></div><div class="nxfw-panel"><label class="nxfw-label" for="nxfw-amount">مبلغ موردنظر (تومان)</label><div class="nxfw-amount-input"><input id="nxfw-amount" inputmode="numeric" autocomplete="off" placeholder="مبلغ را به تومان وارد کنید"><span>تومان</span></div><div class="nxfw-limits">حداقل ${fa(min)} تومان <span>حداکثر ${fa(max)} تومان</span></div>${suggestions.length?`<div class="nxfw-suggestions"><b>مبلغ‌های پیشنهادی</b><div>${suggestions.map(a=>`<button type="button" data-nxfw-action="suggest" data-amount="${Number(a)}">${fa(a)}</button>`).join('')}</div></div>`:'<div class="nxfw-note">مبلغ‌های پیشنهادی در تنظیمات سرور تعریف نشده‌اند؛ مبلغ دلخواه را وارد کنید.</div>'}<div class="nxfw-amount-summary"><span>مبلغ قابل پرداخت</span><strong id="nxfw-amount-preview">—</strong><small>معادل ریالی: <b id="nxfw-rial-preview">—</b></small></div><button class="nxfw-primary" data-nxfw-action="continue-amount" ${m.enabled?'':'disabled'}>ادامه و نمایش اطلاعات کارت <span>←</span></button>${m.enabled?'':'<p class="nxfw-error-inline">اطلاعات کارت مقصد در تنظیمات سرور کامل نیست؛ این روش تا زمان تکمیل تنظیمات غیرفعال است.</p>'}</div><div class="nxfw-footnote">مبلغ در سرور دوباره اعتبارسنجی می‌شود. هیچ مبلغی از این صفحه مستقیماً به موجودی اضافه نخواهد شد.</div></section>`;const input=$('#nxfw-amount');const update=()=>{const a=parseAmount(input?.value);$('#nxfw-amount-preview').textContent=Number.isFinite(a)&&a>0?money(a):'—';$('#nxfw-rial-preview').textContent=Number.isFinite(a)&&a>0?`${fa(a*10)} ریال`:'—'};input?.addEventListener('input',update);update()}
-async function renderAmount(){const d=state.wallet||await api('/api/miniapp/wallet');if(location.pathname.split('/').filter(Boolean).pop()!=='wallet-topup')return;state.wallet=d;amountMarkup(d)}
-function copyValue(value){const s=String(value??'');if(!s){toast('مقداری برای کپی وجود ندارد.');return}if(navigator.clipboard?.writeText){navigator.clipboard.writeText(s).then(()=>toast('کپی شد.')).catch(()=>fallbackCopy(s))}else fallbackCopy(s)}
-function fallbackCopy(s){const el=document.createElement('textarea');el.value=s;el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}el.remove();toast(ok?'کپی شد.':'امکان کپی خودکار وجود ندارد؛ متن را دستی انتخاب کنید.')}
-function randomRequestId(){try{return crypto.randomUUID().replace(/-/g,'')}catch(_){return `${Date.now().toString(36)}${Math.random().toString(36).slice(2,18)}`}}
-async function createTopup(){const input=$('#nxfw-amount'),amount=parseAmount(input?.value);const d=state.wallet||await api('/api/miniapp/wallet');if(!Number.isFinite(amount)||amount<=0)throw new Error('مبلغ معتبر وارد کنید.');const min=Number(d.limits?.minimum_topup||10000),max=Number(d.limits?.maximum_topup||0);if(amount<min||amount>max)throw new Error(`مبلغ باید بین ${fa(min)} تا ${fa(max)} تومان باشد.`);if(!d.destination?.configured)throw new Error('اطلاعات کارت مقصد در تنظیمات سرور کامل نیست.');if(!state.requestKey)state.requestKey=randomRequestId();const result=await api('/api/miniapp/wallet/manual-topups',{method:'POST',body:{amount_toman:amount,client_request_id:state.requestKey,expected_card_number:d.destination.card_number,expected_card_owner:d.destination.card_owner}});if(!result.topup?.id)throw new Error('پاسخ ساخت درخواست شارژ معتبر نیست.');state.requestKey='';if(state.selectedPreviewUrl)URL.revokeObjectURL(state.selectedPreviewUrl);state.selectedDataUrl='';state.selectedFile=null;state.selectedPreviewUrl='';state.selectedMime='';go('wallet-topup',{topup_id:result.topup.id})}
-function countdown(expires){const node=$('#nxfw-countdown');if(!node)return;const left=Date.parse(expires)-Date.now();if(!Number.isFinite(left)){node.textContent='مهلت طبق تنظیمات سرور';return}if(left<=0){state.receiptExpired=true;node.textContent='مهلت پرداخت به پایان رسیده؛ وضعیت را به‌روزرسانی کنید.';node.closest('.nxfw-payment-timer')?.classList.add('expired');const submit=$('[data-nxfw-action="submit-receipt"]');if(submit){submit.disabled=true;submit.textContent='مهلت پرداخت پایان یافته'}return}state.receiptExpired=false;const sec=Math.ceil(left/1000),m=Math.floor(sec/60),s=sec%60;node.textContent=`${latinNumber(m)}:${latinNumber(s).padStart(2,'0')}`}
-async function renderDetail(id){const token=++state.renderToken;const cached=state.detailCache?.[String(id)];if(!cached){const v=$('#view');if(v)v.innerHTML=`<section class="nxfw-root nxfw-payment-detail" data-nxfw-root><div class="nxfw-loading-compact"><i></i><i></i></div></section>`}const d=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}?include_receipt=0&include_receipt_thumb=1`);if(token!==state.renderToken||!isWalletPath())return;state.detailCache=state.detailCache||{};state.detailCache[String(id)]=d;const t=d.topup||{},[label,cls]=statusInfo(t.status);const status=String(t.status||'').toUpperCase();const canUpload=['WAITING_RECEIPT','NEEDS_INFORMATION','APPEALED','DELAYED'].includes(status);const v=$('#view');const timeline=(t.history||[]).slice(-4);const hasReceipt=!!(t.receipt_thumb_base64||t.receipt_file_id||t.receipt_submitted_at);const timeLabel=t.receipt_submitted_at?dateText(t.receipt_submitted_at):'رسید ثبت شده';const cardRaw=cardDigits(t.card_number);const cardDisplay=formatCardNumber(t.card_number);const receiptBlock=hasReceipt?`<button class="nxfw-receipt-mini" data-nxfw-action="view-receipt" data-id="${Number(id)}">${t.receipt_thumb_base64?`<img src="data:image/jpeg;base64,${t.receipt_thumb_base64}" alt="پیش‌نمایش رسید">`:`<span class="receipt-placeholder">▧</span>`}<span class="receipt-copy"><b>رسید پرداخت شما ثبت شده است</b><small>${esc(timeLabel)} · برای مشاهده تصویر لمس کنید</small></span><em>مشاهده ‹</em></button>`:'';const receiptPanel=canUpload?`<div class="nxfw-receipt-zone"><div class="nxfw-upload-frame" id="nxfw-upload-frame"><input id="nxfw-receipt-file" class="nxfw-upload-input" type="file" accept="image/jpeg,image/png,image/webp" aria-label="انتخاب یا جایگزینی تصویر رسید"><div class="nxfw-upload-guide" data-upload-guide ${(state.selectedPreviewUrl||state.selectedDataUrl)?'hidden':''}><span class="nxfw-upload-icon">${svg('upload')}</span><b>بارگذاری رسید پرداخت</b><small>تصویر رسید را انتخاب کنید · JPG، PNG یا WebP · حداکثر ۱۰ مگابایت</small></div><img id="nxfw-preview" class="nxfw-upload-preview" src="${state.selectedPreviewUrl||state.selectedDataUrl||''}" alt="" ${state.selectedPreviewUrl||state.selectedDataUrl?'':'hidden'}><button type="button" class="nxfw-upload-remove" data-nxfw-action="clear-file" aria-label="حذف تصویر رسید" ${(state.selectedFile||state.selectedDataUrl)?'':'hidden'}>×</button></div><button class="nxfw-payment-submit" data-nxfw-action="submit-receipt" ${(state.selectedFile||state.selectedDataUrl)?'':'disabled'}><span>ارسال رسید برای بررسی</span><i class="nxfw-payment-submit-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10.8 13.2M21 3l-6.5 18-3.7-7.8L3 9.5 21 3Z"/></svg></i></button><p class="nxfw-payment-note">ارسال رسید به‌معنی تأیید پرداخت نیست؛ موجودی فقط پس از بررسی و تأیید مدیریت افزایش می‌یابد.</p></div>`:(status==='REVIEW'?`<div class="nxfw-receipt-success"><b>رسید شما با موفقیت دریافت شد</b>درخواست شارژ ثبت شده و برای مدیریت در صف بررسی قرار دارد. موجودی تا زمان تأیید پرداخت تغییری نمی‌کند.${state.receiptNotifyQueued===false?`<br><button class="nxfw-quick-links" data-nxfw-action="notify-retry" data-id="${Number(id)}">ارسال مجدد اعلان به مدیریت</button>`:''}</div>`:status==='PAID'?`<div class="nxfw-receipt-success"><b>پرداخت تأیید شده است</b>پرداخت توسط مدیریت تأیید شده و موجودی کیف پول به‌روزرسانی شده است.</div>`:status==='REJECTED'?`<div class="nxfw-payment-warning"><span class="nxfw-payment-warning-copy"><b>درخواست تأیید نشد</b><span>${esc(t.reject_reason||'برای راهنمایی بیشتر با پشتیبانی تماس بگیرید.')}</span></span></div>`:`<div class="nxfw-panel"><p class="nxfw-muted">${status==='EXPIRED'?'مهلت درخواست به پایان رسیده است. برای پرداخت، درخواست جدید بسازید.':esc(t.reject_reason||'برای این درخواست امکان ارسال رسید جدید وجود ندارد.')}</p></div>`);v.innerHTML=`<section class="nxfw-root nxfw-payment-detail" data-nxfw-root><div class="nxfw-payment-heading"><button class="nxfw-back" data-nxfw-action="back" aria-label="بازگشت">‹</button><div class="nxfw-payment-title"><span class="nxfw-payment-title-icon">${svg('card')}</span><b>پرداخت به کارت</b></div><div class="nxfw-payment-meta"><span class="nxfw-pill ${cls}">${label}</span><small>کد پیگیری: ${esc(t.public_code||`#${id}`)}</small></div></div><div class="nxfw-bank-card"><div class="nxfw-bank-copy"><div class="nxfw-bank-title"><span class="nxfw-bank-title-icon">${svg('wallet-card')}</span><span class="nxfw-bank-title-copy"><b>بانک مقصد</b>${t.bank_name?`<small>${esc(t.bank_name)}</small>`:''}</span></div><small class="nxfw-card-caption">شماره کارت</small><div class="nxfw-card-number-row"><b class="nxfw-card-number" dir="ltr">${esc(cardDisplay)}</b><button class="nxfw-copy-button" data-nxfw-action="copy" data-copy="${esc(cardRaw)}" aria-label="کپی شماره کارت" ${cardRaw?'':'disabled'}>${svg('copy')}</button></div><div class="nxfw-bank-owner"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.3"/><path d="M5.2 20c.7-3.5 3.2-5.3 6.8-5.3s6.1 1.8 6.8 5.3"/></svg><span>به نام ${esc(t.card_owner||'نام صاحب کارت ثبت نشده')}</span></div></div><div class="nxfw-bank-art" aria-hidden="true"><img src="/miniapp/assets/icons/special/nexfai-payment-card.webp?v=20261210-r82" alt="" decoding="async"></div></div><div class="nxfw-amount-panel"><div class="nxfw-amount-cell"><small>مبلغ به تومان (تخمینی)</small><div class="nxfw-amount-value"><b>${latinNumber(t.amount_toman)}</b><em>تومان</em></div></div><div class="nxfw-amount-cell"><small>مبلغ به ریال (قابل کپی)</small><div class="nxfw-amount-value"><button class="nxfw-amount-copy" data-nxfw-action="copy" data-copy="${Number(t.amount_rial)||0}" aria-label="کپی مبلغ ریالی">${svg('copy')}</button><b>${latinNumber(t.amount_rial)}</b><em>ریال</em></div></div></div>${status==='WAITING_RECEIPT'?`<div class="nxfw-payment-timer">${svg('clock')}<b>مهلت پرداخت:</b><strong id="nxfw-countdown">در حال محاسبه مهلت…</strong></div>`:''}<div class="nxfw-payment-warning"><span class="nxfw-payment-warning-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 22 20a1.1 1.1 0 0 1-.95 1.65H2.95A1.1 1.1 0 0 1 2 20Z" style="fill:#f5ce61;stroke:#b78020;stroke-width:1.1"/><path d="M12 8v5.3" style="fill:none;stroke:#745018;stroke-width:2.1;stroke-linecap:round"/><circle cx="12" cy="17" r="1" style="fill:#745018"/></svg></span><span class="nxfw-payment-warning-copy"><b>توجه مهم:</b><span>مبلغ را دقیقاً به شماره کارت بالا واریز کنید.</span></span></div>${receiptBlock}${receiptPanel}${timeline.length?`<div class="nxfw-panel nxfw-history-panel"><h2>آخرین وضعیت‌ها</h2><div class="nxfw-timeline">${timeline.map(h=>{const [sl,sc]=statusInfo(h.new_status);return `<div><i class="${sc}"></i><b>${sl}</b><small>${esc(dateText(h.changed_at))}${h.reason?` · ${esc(h.reason)}`:''}</small></div>`}).join('')}</div></div>`:''}<div class="nxfw-bottom-actions"><button class="nxfw-secondary" data-nxfw-action="history" data-type="requests">پیگیری همه درخواست‌ها</button>${status==='EXPIRED'||status==='REJECTED'||status==='CANCELED'?'<button class="nxfw-primary" data-nxfw-action="new-topup">درخواست جدید</button>':''}</div><div class="nxfw-receipt-lightbox" id="nxfw-receipt-lightbox" hidden><button type="button" data-nxfw-action="close-receipt" aria-label="بستن">×</button><img id="nxfw-receipt-full" alt="تصویر کامل رسید"></div></section>`;if(state.expiryTimer)clearInterval(state.expiryTimer);state.receiptExpired=false;if(t.expires_at&&status==='WAITING_RECEIPT'){countdown(t.expires_at);state.expiryTimer=setInterval(()=>countdown(t.expires_at),1000)}}async function openReceipt(id){const box=$('#nxfw-receipt-lightbox'),img=$('#nxfw-receipt-full');if(!box||!img)return;const d=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}?include_receipt=1`);const t=d.topup||{};if(!t.receipt_base64)throw new Error('تصویر رسید در دسترس نیست.');img.src=`data:${t.receipt_media_type||'image/jpeg'};base64,${t.receipt_base64}`;box.hidden=false}
-async function detectReceiptMime(file){
- const header=new Uint8Array(await file.slice(0,16).arrayBuffer());
- if(header.length>=3&&header[0]===0xff&&header[1]===0xd8&&header[2]===0xff)return 'image/jpeg';
- if(header.length>=8&&header[0]===0x89&&header[1]===0x50&&header[2]===0x4e&&header[3]===0x47&&header[4]===0x0d&&header[5]===0x0a&&header[6]===0x1a&&header[7]===0x0a)return 'image/png';
- if(header.length>=12&&String.fromCharCode(...header.slice(0,4))==='RIFF'&&String.fromCharCode(...header.slice(8,12))==='WEBP')return 'image/webp';
- throw new Error('فایل انتخاب‌شده تصویر JPG، PNG یا WebP معتبر نیست.');
-}
-async function fileToDataUrl(file,mime){
- if(!file||!file.size)throw new Error('فایل رسید خالی است.');
- if(file.size>10*1024*1024)throw new Error('حجم رسید باید حداکثر ۱۰ مگابایت باشد.');
- const detected=mime||await detectReceiptMime(file);
- return await new Promise((resolve,reject)=>{
-  const reader=new FileReader();
-  reader.onload=()=>{const result=String(reader.result||'');const comma=result.indexOf(',');if(comma<0)return reject(new Error('خواندن تصویر رسید ناموفق بود.'));resolve(`data:${detected};base64,${result.slice(comma+1)}`)};
-  reader.onerror=()=>reject(new Error('خواندن تصویر رسید ناموفق بود.'));
-  reader.readAsDataURL(file);
- });
-}
-async function submitReceipt(){
- if(state.receiptSubmitting)return;
- const id=new URLSearchParams(location.search).get('topup_id');
- if(!id)throw new Error('شناسه درخواست معتبر نیست.');
- if(state.receiptExpired)throw new Error('مهلت پرداخت این درخواست پایان یافته است؛ درخواست جدیدی ایجاد کنید.');
- if(!state.selectedFile&&!state.selectedDataUrl)throw new Error('ابتدا تصویر رسید را انتخاب کنید.');
- const btn=$('[data-nxfw-action="submit-receipt"]'),originalButton=btn?btn.innerHTML:'';
- state.receiptSubmitting=true;
- if(btn){btn.disabled=true;btn.classList.add('is-loading');btn.innerHTML='<span>در حال ارسال امن رسید…</span><i class="nxfw-payment-spinner" aria-hidden="true"></i>'}
- try{
-  if(!state.selectedDataUrl&&state.selectedFile)state.selectedDataUrl=await fileToDataUrl(state.selectedFile,state.selectedMime);
-  const mime=state.selectedMime||state.selectedDataUrl.slice(5,state.selectedDataUrl.indexOf(';'))||'image/jpeg';
-  const r=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}/receipt`,{method:'POST',body:{image_base64:state.selectedDataUrl,mime_type:mime}});
-  state.selectedDataUrl='';state.selectedFile=null;state.selectedMime='';
-  if(state.selectedPreviewUrl){URL.revokeObjectURL(state.selectedPreviewUrl);state.selectedPreviewUrl=''}
-  if(state.detailCache)delete state.detailCache[String(id)];
-  state.historyPage=1;state.historyFilter='ALL';state.historyQuery='';
-  toast('رسید با موفقیت ثبت شد؛ وضعیت درخواست را از بخش پیگیری درخواست‌ها دنبال کنید.');
-  go('wallet-requests');
- }catch(e){if(btn){btn.disabled=false;btn.classList.remove('is-loading');btn.innerHTML=originalButton}throw e}
- finally{state.receiptSubmitting=false}
-}
-async function renderHistory(type='transactions'){state.historyType=type;const v=$('#view');loading(type==='requests'?'پیگیری درخواست‌ها':'تاریخچه تراکنش‌ها');const token=++state.renderToken;const query=state.historyQuery||'';const filter=state.historyFilter||'ALL';const page=state.historyPage||1;const d=await api(`/api/miniapp/wallet/history?type=${encodeURIComponent(type)}&page=${page}&limit=20&filter=${encodeURIComponent(filter)}&q=${encodeURIComponent(query)}`);if(token!==state.renderToken||!isWalletPath())return;state.historyData=d;const items=d.items||[];const isReq=type==='requests';const filters=isReq?[['ALL','همه'],['IN_PROGRESS','در جریان'],['PAID','موفق'],['REJECTED','ردشده'],['CLOSED','بسته‌شده']]:[['ALL','همه'],['DEPOSIT','واریز'],['PURCHASE','خرید'],['TRANSFER','انتقال'],['OUTGOING','خروجی']];v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header(isReq?'پیگیری درخواست‌ها':'تاریخچه تراکنش‌ها','سوابق از دیتابیس کیف پول دریافت می‌شوند')}<div class="nxfw-tabs"><button data-nxfw-action="history" data-type="transactions" class="${isReq?'':'active'}">تراکنش‌ها</button><button data-nxfw-action="history" data-type="requests" class="${isReq?'active':''}">درخواست‌های شارژ</button></div><div class="nxfw-search"><span>${svg('search')}</span><input id="nxfw-history-search" value="${esc(query)}" placeholder="جست‌وجو با کد، مبلغ یا شناسه"><button data-nxfw-action="search-history">جست‌وجو</button></div><div class="nxfw-filters">${filters.map(([k,l])=>`<button data-nxfw-action="filter" data-filter="${k}" class="${filter===k?'active':''}">${l}</button>`).join('')}</div><div class="nxfw-history-summary"><span>تعداد موارد</span><b>${fa(d.total||0)}</b>${isReq?'':`<span>مجموع شارژ موفق</span><b>${money(d.summary?.total_deposited_toman||0)}</b>`}</div>${items.length?`<div class="nxfw-list">${items.map(x=>{if(isReq){const [label,cls]=statusInfo(x.status);return `<button class="nxfw-row nxfw-row-button" data-nxfw-action="detail" data-id="${Number(x.id)}"><span class="nxfw-row-icon">${svg('clock')}</span><span class="nxfw-row-main"><b>${esc(x.public_code||`#${x.id}`)}</b><small>${money(x.amount_toman)} · ${esc(dateText(x.created_at))}</small></span><span class="nxfw-pill ${cls}">${label}</span></button>`}const amount=Number(x.amount)||0;return `<div class="nxfw-row"><span class="nxfw-row-icon">${svg('wallet')}</span><span class="nxfw-row-main"><b>${esc(x.reason||x.kind||'تراکنش')}</b><small>#${fa(x.id)} · ${esc(dateText(x.created_at))}</small></span><strong class="${amount>=0?'positive':'negative'}">${amount>=0?'+':'−'}${fa(Math.abs(amount))}</strong></div>`}).join('')}</div>`:'<div class="nxfw-empty">موردی با این فیلتر پیدا نشد.</div>'}<div class="nxfw-pagination"><button data-nxfw-action="history-page" data-page="${Math.max(1,page-1)}" ${page<=1?'disabled':''}>قبلی</button><span>صفحه ${fa(page)} از ${fa(d.pages||1)}</span><button data-nxfw-action="history-page" data-page="${Math.min(Number(d.pages||1),page+1)}" ${!d.has_more?'disabled':''}>بعدی</button></div></section>`}
-async function renderRoute(){const pathname=location.pathname;const page=pathname.split('/').filter(Boolean).pop()||'home';if(!['wallet','wallet-topup','wallet-transactions','wallet-requests'].includes(page))return;const token=++state.renderToken;if(state.expiryTimer){clearInterval(state.expiryTimer);state.expiryTimer=null}activeNav(page==='wallet'?'wallet':'');try{if(page==='wallet'){if(state.wallet){walletHome(state.wallet);getWallet(true).then(d=>{if(token===state.renderToken&&location.pathname.endsWith('/wallet'))walletHome(d)}).catch(()=>{});return}const v=$('#view');if(v)v.innerHTML=`<section class="nxfw-root" data-nxfw-root>${header('کیف پول','در حال آماده‌سازی امن کیف پول')}<div class="nxfw-loading-compact"><i></i><i></i></div></section>`;const d=await getWallet(false);if(token===state.renderToken&&isWalletPath())walletHome(d);return}if(page==='wallet-transactions'||page==='wallet-requests'){state.historyPage=1;state.historyQuery=new URLSearchParams(location.search).get('q')||'';state.historyFilter=new URLSearchParams(location.search).get('filter')||'ALL';await renderHistory(page==='wallet-requests'?'requests':'transactions');return}const params=new URLSearchParams(location.search);const id=params.get('topup_id');if(id){if(!/^[1-9][0-9]{0,17}$/.test(id))throw new Error('شناسه درخواست معتبر نیست.');await renderDetail(id);return}const step=params.get('step')||'methods';if(step==='amount')await renderAmount();else await renderMethods()}catch(e){if(token===state.renderToken&&isWalletPath())errPage('کیف پول',e)}}
-function goBack(){const page=location.pathname.split('/').pop();if(page==='wallet-topup'){go('wallet')}else if(page==='wallet-requests'||page==='wallet-transactions'){go('wallet')}else goHome()}
-async function action(el){const a=el.dataset.nxfwAction;try{if(a==='back'){goBack();return}if(a==='refresh'){renderRoute();return}if(a==='select-method'){const id=el.dataset.method;const cap=state.wallet?.payment_methods?.[id];if(id!=='card_to_card'||!cap?.enabled){toast(cap?.reason||'این روش پرداخت در حال حاضر فعال نیست.');return}state.selectedMethod=id;walletHome(state.wallet);return}if(a==='continue-payment'){if(state.selectedMethod==='card_to_card'&&state.wallet?.payment_methods?.card_to_card?.enabled){state.requestKey='';go('wallet-topup',{step:'amount',method:'card_to_card'});return}toast('روش پرداخت انتخاب‌شده در حال حاضر قابل اجرا نیست.');return}if(a==='track-payments'){state.historyPage=1;state.historyFilter='ALL';state.historyQuery='';go('wallet-requests');return}if(a==='method'){if(el.dataset.method==='card_to_card'){state.requestKey='';go('wallet-topup',{step:'amount',method:'card_to_card'})}else toast('این روش در Backend فعلی فعال نیست.');return}if(a==='suggest'){const input=$('#nxfw-amount');if(input){input.value=String(el.dataset.amount||'');input.dispatchEvent(new Event('input',{bubbles:true}))}return}if(a==='continue-amount'){await createTopup();return}if(a==='copy'){copyValue(el.dataset.copy||'');return}if(a==='history'){state.historyPage=1;state.historyFilter='ALL';state.historyQuery='';go(el.dataset.type==='requests'?'wallet-requests':'wallet-transactions');return}if(a==='detail'){go('wallet-topup',{topup_id:el.dataset.id});return}if(a==='new-topup'){state.requestKey='';go('wallet-topup',{step:'amount',method:'card_to_card'});return}if(a==='clear-file'){if(state.selectedPreviewUrl)URL.revokeObjectURL(state.selectedPreviewUrl);state.selectedPreviewUrl='';state.selectedFile=null;state.selectedMime='';state.selectedDataUrl='';const input=$('#nxfw-receipt-file');if(input)input.value='';const frame=$('#nxfw-upload-frame'),preview=$('#nxfw-preview'),guide=$('[data-upload-guide]'),remove=$('.nxfw-upload-remove');if(frame)frame.classList.remove('has-image');if(preview){preview.onerror=null;preview.removeAttribute('src');preview.hidden=true}if(guide)guide.hidden=false;if(remove)remove.hidden=true;const submit=$('[data-nxfw-action="submit-receipt"]');if(submit)submit.disabled=true;return}if(a==='submit-receipt'){await submitReceipt();return}if(a==='view-receipt'){await openReceipt(el.dataset.id);return}if(a==='close-receipt'){const box=$('#nxfw-receipt-lightbox');if(box)box.hidden=true;return}if(a==='notify-retry'){const id=el.dataset.id||new URLSearchParams(location.search).get('topup_id');const r=await api(`/api/miniapp/wallet/manual-topups/${encodeURIComponent(id)}/notify-retry`,{method:'POST',body:{}});state.receiptNotifyQueued=true;toast(r.message||'اعلان برای مدیریت دوباره ارسال شد.');await renderDetail(id);return}if(a==='search-history'){state.historyQuery=$('#nxfw-history-search')?.value?.trim()||'';state.historyPage=1;await renderHistory(state.historyType);return}if(a==='filter'){state.historyFilter=el.dataset.filter||'ALL';state.historyPage=1;await renderHistory(state.historyType);return}if(a==='history-page'){state.historyPage=Number(el.dataset.page)||1;await renderHistory(state.historyType);return}}catch(e){toast(e?.message||'عملیات انجام نشد.')}}
-document.addEventListener('click',event=>{const nav=event.target.closest('[data-page="wallet"]');if(nav){event.preventDefault();event.stopImmediatePropagation();go('wallet');return}const el=event.target.closest('[data-nxfw-action]');if(el){event.preventDefault();event.stopImmediatePropagation();action(el)}},true);
-document.addEventListener('change',async event=>{
- if(event.target?.id!=='nxfw-receipt-file')return;
- const input=event.target,file=input.files?.[0];if(!file)return;
- try{
-  if(file.size>10*1024*1024)throw new Error('حجم رسید باید حداکثر ۱۰ مگابایت باشد.');
-  const mime=await detectReceiptMime(file);
-  const dataUrl=await new Promise((resolve,reject)=>{
-   const reader=new FileReader();
-   reader.onload=()=>{const value=String(reader.result||'');if(!value.startsWith('data:image/'))return reject(new Error('خواندن تصویر رسید انجام نشد.'));resolve(value)};
-   reader.onerror=()=>reject(new Error('خواندن فایل رسید ناموفق بود؛ دوباره انتخاب کنید.'));
-   reader.onabort=()=>reject(new Error('خواندن فایل رسید لغو شد.'));
-   reader.readAsDataURL(file);
-  });
-  const frame=$('#nxfw-upload-frame'),preview=$('#nxfw-preview'),guide=$('[data-upload-guide]'),remove=$('.nxfw-upload-remove');
-  if(!preview||!frame)throw new Error('بخش نمایش رسید در دسترس نیست؛ صفحه را تازه‌سازی کنید.');
-  // Decode the actual local file before accepting it. Data URLs are more reliable
-  // than temporary blob URLs inside Telegram Android WebView.
-  await new Promise((resolve,reject)=>{
-   const probe=new Image();
-   probe.onload=()=>probe.naturalWidth>0&&probe.naturalHeight>0?resolve():reject(new Error('تصویر انتخاب‌شده قابل خواندن نیست؛ فایل JPG، PNG یا WebP دیگری انتخاب کنید.'));
-   probe.onerror=()=>reject(new Error('تصویر انتخاب‌شده قابل نمایش نیست؛ فایل تصویر سالم دیگری انتخاب کنید.'));
-   probe.src=dataUrl;
-  });
-  if(state.selectedPreviewUrl&&state.selectedPreviewUrl.startsWith('blob:'))URL.revokeObjectURL(state.selectedPreviewUrl);
-  state.selectedFile=file;state.selectedDataUrl=dataUrl;state.selectedMime=mime;state.selectedPreviewUrl=dataUrl;
-  preview.onerror=null;preview.alt='پیش‌نمایش رسید پرداخت';preview.src=dataUrl;preview.hidden=false;
-  frame.classList.add('has-image');
-  if(guide)guide.hidden=true;if(remove)remove.hidden=false;
-  const submit=$('[data-nxfw-action="submit-receipt"]');if(submit)submit.disabled=!!state.receiptExpired||state.receiptSubmitting;
- }catch(e){input.value='';toast(e?.message||'انتخاب تصویر رسید ناموفق بود.')}
-},true);
-window.addEventListener('popstate',()=>{if(isWalletPath())setTimeout(renderRoute,0)},true);
-const app=$('#app');if(app){const observer=new MutationObserver(()=>{if(!isWalletPath())return;const view=$('#view');if(!view)return;const root=$('[data-nxfw-root]',view);if(!root)setTimeout(renderRoute,0)});observer.observe(app,{childList:true,subtree:true})}
-window.addEventListener('seyed:tma-ready',warmWallet,{once:true});window.addEventListener('seyed:tma-sdk-ready',warmWallet,{once:true});window.addEventListener('nxf:app-ready',warmWallet,{once:true});if(initData())warmWallet();
-if(isWalletPath())renderRoute();
-})();
-'''
-_MINIAPP_WALLET_EXTENSION_TAG = ('<style id="nxfai-wallet-r82-style">' + _MINIAPP_WALLET_EXTENSION_CSS + '</style>'
-    '<script id="nxfai-wallet-r82-extension">' + _MINIAPP_WALLET_EXTENSION_JS + '</script>')
+_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-brand-symbol.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r88.css?v=20261211-nexfai-r89-embedded">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r88.js?v=20261211-nexfai-r89-embedded" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 1500ms linear forwards;will-change:transform}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n const reduced=!!(window.matchMedia&&window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches);\n if(reduced){minTimeReady=true;finish()}\n else window.setTimeout(()=>{minTimeReady=true;finish()},1500);\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
 _MINIAPP_HTML = _MINIAPP_HTML.replace('</body>', _MINIAPP_WALLET_EXTENSION_TAG + '</body>', 1)
 
 _MINIAPP_HTML_BYTES = _MINIAPP_HTML.encode("utf-8")
@@ -19240,7 +19107,7 @@ def _miniapp_send_html(handler):
         ("Cache-Control", cache_policy),
         ("Vary", "Accept-Encoding"),
         ("ETag", etag),
-        ("X-SEYED-MiniApp-Build", "2026.12.10-nexfai-r79-wallet-reference"),
+        ("X-SEYED-MiniApp-Build", "2026.12.11-nexfai-r89-embedded-miniapp"),
         ("X-Content-Type-Options", "nosniff"),
         ("Referrer-Policy", "no-referrer"),
         ("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org https://t.me; base-uri 'none'; form-action 'self'"),
@@ -19278,6 +19145,61 @@ def _miniapp_cached_asset_bytes(asset_path, mtime_ns, file_size):
     return payload, etag, gzip_payload, gzip_etag, brotli_payload, brotli_etag
 
 
+def _miniapp_send_embedded_asset_cache(relative):
+    """Build and retain compressed representations for one embedded asset."""
+    cached = _MINIAPP_EMBEDDED_ASSET_CACHE.get(relative)
+    if cached is None:
+        payload = _MINIAPP_EMBEDDED_ASSETS[relative]
+        etag = '"' + hashlib.sha256(payload).hexdigest() + '"'
+        gzip_payload = gzip.compress(payload, compresslevel=5, mtime=0)
+        gzip_etag = '"' + hashlib.sha256(gzip_payload).hexdigest() + '"'
+        brotli_payload = _miniapp_brotli.compress(payload, quality=5) if _miniapp_brotli else None
+        brotli_etag = '"' + hashlib.sha256(brotli_payload).hexdigest() + '"' if brotli_payload else None
+        cached = (payload, etag, gzip_payload, gzip_etag, brotli_payload, brotli_etag)
+        _MINIAPP_EMBEDDED_ASSET_CACHE[relative] = cached
+    return cached
+
+
+def _miniapp_send_embedded_asset(handler, relative):
+    """Serve an immutable CSS/JS asset embedded in bot.py with negotiated compression."""
+    cached = _miniapp_send_embedded_asset_cache(relative)
+    payload, etag, gzip_payload, gzip_etag, brotli_payload, brotli_etag = cached
+    accept = handler.headers.get("Accept-Encoding", "")
+    br_q = _miniapp_encoding_quality(accept, "br") if brotli_payload else 0.0
+    gzip_q = _miniapp_encoding_quality(accept, "gzip")
+    if br_q > 0 and br_q >= gzip_q:
+        response, response_etag, encoding = brotli_payload, brotli_etag, "br"
+    elif gzip_q > 0:
+        response, response_etag, encoding = gzip_payload, gzip_etag, "gzip"
+    else:
+        response, response_etag, encoding = payload, etag, None
+    if _miniapp_etag_matches(handler.headers.get("If-None-Match", ""), response_etag):
+        handler.send_response(304)
+        handler.send_header("ETag", response_etag)
+        handler.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        handler.send_header("Vary", "Accept-Encoding")
+        if encoding:
+            handler.send_header("Content-Encoding", encoding)
+        handler.send_header("X-Content-Type-Options", "nosniff")
+        handler.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        handler.end_headers()
+        return
+    suffix = Path(relative).suffix.lower()
+    content_type = "text/css; charset=utf-8" if suffix == ".css" else "text/javascript; charset=utf-8"
+    handler.send_response(200)
+    handler.send_header("Content-Type", content_type)
+    handler.send_header("Content-Length", str(len(response)))
+    handler.send_header("Cache-Control", "public, max-age=31536000, immutable")
+    handler.send_header("ETag", response_etag)
+    handler.send_header("Vary", "Accept-Encoding")
+    if encoding:
+        handler.send_header("Content-Encoding", encoding)
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.send_header("Cross-Origin-Resource-Policy", "same-origin")
+    handler.end_headers()
+    handler.wfile.write(response)
+
+
 def _miniapp_send_asset_file(handler, route):
     """Serve public Mini App images and versioned static code assets safely."""
     prefix = "/miniapp/assets/"
@@ -19296,6 +19218,8 @@ def _miniapp_send_asset_file(handler, route):
             or not re.fullmatch(r"[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)*", relative)
             or any(part in {".", ".."} for part in relative.split("/"))):
         return handler._send(404, {"ok": False})
+    if relative in _MINIAPP_EMBEDDED_ASSETS:
+        return _miniapp_send_embedded_asset(handler, relative)
     asset_root = _MINIAPP_ASSET_ROOT.resolve()
     try:
         asset_path = asset_root.joinpath(*relative.split("/")).resolve(strict=True)
@@ -19350,13 +19274,20 @@ def _miniapp_send_asset_file(handler, route):
 
 
 def _miniapp_warm_static_text_assets():
-    """Compress versioned Mini App CSS/JS once during startup, not on first tap."""
+    """Precompress embedded Mini App CSS/JS and any optional disk text assets."""
     started = time.perf_counter()
     warmed = 0
     try:
+        # Embedded CSS/JS is the authoritative production bundle. Warm it now so
+        # the first Mini App visit does not pay the one-time compression cost.
+        for relative in _MINIAPP_EMBEDDED_ASSETS:
+            _miniapp_send_embedded_asset_cache(relative)
+            warmed += 1
         text_root = _MINIAPP_ASSET_ROOT / "miniapp"
         if not text_root.is_dir():
-            return 0
+            if warmed:
+                logger.info("Mini App embedded assets precompressed: count=%s duration_ms=%.1f", warmed, (time.perf_counter() - started) * 1000)
+            return warmed
         for asset_path in text_root.glob("miniapp-services.*"):
             if asset_path.suffix.lower() not in {".css", ".js"} or not asset_path.is_file():
                 continue
@@ -24319,6 +24250,8 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
                 missing_assets = []
                 for reference in shell_refs:
                     relative = urlsplit(reference).path.removeprefix("/miniapp/assets/")
+                    if relative in _MINIAPP_EMBEDDED_ASSETS:
+                        continue
                     candidate = (_MINIAPP_ASSET_ROOT / relative).resolve()
                     try:
                         candidate.relative_to(_MINIAPP_ASSET_ROOT.resolve())
@@ -24336,7 +24269,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
                     "schema_ready": database_ready, "missing_tables": missing,
                     "assets_ready": assets_ready, "missing_assets": missing_assets,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
-                    "build": "2026.12.10-nexfai-r83-orders",
+                    "build": "2026.12.11-nexfai-r89-embedded-miniapp",
                 })
             except Exception:
                 logger.exception("Mini App readiness probe failed")
