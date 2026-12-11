@@ -41,23 +41,12 @@ if "_MINIAPP_EMBEDDED_ASSETS_GZIP_B64" in source:
 if "subprocess.run(" in source:
     raise SystemExit("External subprocess execution remains in bot.py.")
 
-static_paths = [
-    "miniapp/miniapp-services.nexfai-r88.css",
-    "miniapp/miniapp-services.nexfai-r88.js",
-    "miniapp/payment-guide.webp",
-]
-asset_root = root / "veltra_assets"
-for relative in static_paths:
-    path = asset_root / relative
-    if not path.is_file() or path.stat().st_size <= 0:
-        raise SystemExit(f"Required static asset is missing: {relative}")
-js_payloads = [asset_root / "miniapp/miniapp-services.nexfai-r88.js"]
-
 archive_path = root / "veltra_assets.zip"
 with zipfile.ZipFile(archive_path) as archive:
     bad_member = archive.testzip()
     if bad_member:
         raise SystemExit(f"Corrupt asset ZIP member: {bad_member}")
+    names = set(archive.namelist())
     manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
     entries = manifest.get("files") if isinstance(manifest, dict) else None
     if not isinstance(entries, list) or not entries:
@@ -72,10 +61,21 @@ with zipfile.ZipFile(archive_path) as archive:
         expected = str(entry.get("sha256") or "").lower()
         if expected and hashlib.sha256(data).hexdigest() != expected:
             raise SystemExit(f"Asset SHA-256 mismatch: {rel}")
+    static_paths = [
+        "miniapp/miniapp-services.nexfai-r95.css",
+        "miniapp/miniapp-services.nexfai-r95.js",
+        "miniapp/payment-guide.webp",
+    ]
+    for relative in static_paths:
+        if relative not in names:
+            raise SystemExit(f"Required static asset is missing from ZIP: {relative}")
+    js_path = work / "miniapp-services.nexfai-r95.js"
+    js_path.write_bytes(archive.read(static_paths[1]))
 
 print(f"Python AST checks passed ({len(python_files)} modules).")
-print(f"Standalone Mini App JavaScript found ({len(js_payloads)} file(s)).")
+print("Standalone Mini App JavaScript found (R95).")
 print(f"Asset archive and manifest verified ({len(entries)} assets).")
+
 PY
 
 "$PYTHON_BIN" -m py_compile \
@@ -85,7 +85,7 @@ PY
   "$ROOT_DIR/veltra_research.py"
 
 if command -v node >/dev/null 2>&1; then
-  node --check "$ROOT_DIR/veltra_assets/miniapp/miniapp-services.nexfai-r88.js"
+  node --check "$WORK_DIR/miniapp-services.nexfai-r95.js"
   echo "JavaScript syntax checks passed."
 else
   echo "Node.js not installed; JavaScript syntax check skipped." >&2

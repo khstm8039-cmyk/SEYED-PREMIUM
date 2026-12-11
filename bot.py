@@ -1,6 +1,6 @@
 """NEXFAI 💎 | NEXFAI Telegram storefront — single-file application.
 
-Build: 2026.12.11-nexfai-static-assets-r92
+Build: 2026.12.11-nexfai-account-r95
 All application Python logic and Mini App CSS/JavaScript are embedded in this file.
 Image assets and the SQLite database remain external; secrets use environment variables.
 """
@@ -1468,8 +1468,8 @@ def validate_coupon_for_order(con, code, user_id, price, category, product_name=
         discount = min(discount, cap)
     is_loyalty_points_code = clean_code.startswith("LP-")
     if is_loyalty_points_code:
-        # Points vouchers use the member's current VIP share of verified product
-        # profit. The internal profit basis/rate is never returned to the customer.
+        # Points vouchers use the member's share of the common 30% reward pool.
+        # The internal profit basis/rate is never returned to the customer.
         config = _customer_loyalty_get_config(con)
         profit = _customer_loyalty_verified_point_discount_profit(
             con, category, product_name, original_price, quantity=quantity
@@ -1484,23 +1484,51 @@ def validate_coupon_for_order(con, code, user_id, price, category, product_name=
         except (TypeError, ValueError, AttributeError):
             profit_share_percent = 20
         point_value = int(config.get("points", {}).get("value_toman", 100) or 100)
-        profit_discount_cap = (int(profit) * profit_share_percent) // 100
+        common_reward_budget = _customer_reward_budget_toman(profit)
+        # Reserve the expected point liability of this order before allocating
+        # the redemption discount. This prevents customer discount + newly earned
+        # points + referral commission from exceeding the 30% shared budget.
+        expected_points = ((original_price // 1000000) * 200) * point_value
+        discount_headroom = _customer_reward_budget_remaining_toman(profit, expected_points)
+        profit_discount_cap = (common_reward_budget * profit_share_percent) // 100
+        profit_discount_cap = min(profit_discount_cap, discount_headroom)
         profit_discount_cap = (profit_discount_cap // point_value) * point_value
         discount = min(discount, profit_discount_cap)
         discount = (discount // point_value) * point_value
         if discount <= 0:
             return {"ok": False, "reason": "⛔ با توجه به شرایط این سفارش، مبلغ تخفیف قابل استفاده کافی نیست."}
     else:
-        # Preserve the existing 4.5% order ceiling for ordinary promotional
-        # coupons. Loyalty point vouchers follow the separate VIP-profit policy.
+        # Preserve the existing 4.5% order ceiling as an additional limit,
+        # but all customer discounts still consume the same per-order reward
+        # pool as referral commissions. This prevents ordinary coupons from
+        # bypassing the 30% reward budget / 70% owner floor.
         order_discount_limit = (original_price * 45000) // 1000000
         discount = min(discount, order_discount_limit)
         if discount <= 0:
             return {"ok": False, "reason": "❌ مبلغ سفارش برای اعمال این کد تخفیف کافی نیست."}
-        # Keep the existing safety rules for non-loyalty coupons unchanged.
-        profit = _customer_coupon_verified_profit(con, category, product_name, original_price)
+        profit = _customer_coupon_verified_profit(con, category, product_name, original_price, quantity=quantity)
         if profit is None or profit <= 0:
             return {"ok": False, "reason": "⛔ تخفیف فعال نشد؛ هزینه تأمین و سود واقعی این محصول در سامانه ثبت یا تأیید نشده است."}
+        config = _customer_loyalty_get_config(con)
+        common_reward_budget = _customer_reward_budget_toman(profit)
+        expected_points = ((original_price // 1000000) * 200) * int(
+            (config.get("points", {}).get("value_toman", 100)) or 100
+        )
+        vip = _customer_loyalty_vip_snapshot(con, int(user_id), config)
+        tier_key = str(vip.get("tier_key") or "regular")
+        tier_rates = config.get("vip", {}).get("profit_discount_percent", {})
+        try:
+            profit_share_percent = max(0, min(100, int(tier_rates.get(tier_key, 20))))
+        except (TypeError, ValueError, AttributeError):
+            profit_share_percent = 20
+        tier_discount_cap = (common_reward_budget * profit_share_percent) // 100
+        discount = min(
+            discount,
+            _customer_reward_budget_remaining_toman(profit, expected_points),
+            tier_discount_cap,
+        )
+        if discount <= 0:
+            return {"ok": False, "reason": "⛔ برای این سفارش بودجه پاداش قابل استفاده باقی نمانده است."}
         if discount > profit:
             return {"ok": False, "reason": "⛔ تخفیف از سود خالص قابل‌استفاده این سفارش بیشتر است؛ برای حفظ سود، این کد اعمال نشد."}
 
@@ -12284,8 +12312,8 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 text_value += (f"\n<b>هزینه تمام‌شده مبنای تخفیف VIP:</b> {int(vip_cost):,} تومان/واحد\n<b>سود قابل‌تخفیف VIP:</b> {vip_profit:,} تومان/واحد" if vip_cost is not None and vip_profit is not None else "\n<b>هزینه تمام‌شده مبنای تخفیف VIP:</b> <b>ثبت نشده</b>؛ تا ثبت این هزینه، تخفیف امتیازی این محصول غیرفعال می‌ماند.")
                 configured_profit = row["referral_profit_toman"]
                 text_value += (f"\nسود خالص تنظیم‌شده برای پورسانت هر سفارش: <b>{int(configured_profit):,} تومان</b>" if configured_profit is not None else "\nسود خالص مستقیم: <b>تنظیم نشده</b>؛ محاسبه از تفاضل قیمت فروش و هزینه‌ها انجام می‌شود.")
-                text_value += ("\n\n<b>پورسانت دعوت دوستان:</b> درصدهای ۵٪ تا ۹٪ فقط به سیستم مستقل دعوت و پورسانت مربوط است؛ این تنظیم را با تخفیف امتیازی مشتریان مخلوط نکن."
-                               "\n<b>تخفیف امتیازی VIP:</b> برنز ۲۰٪، نقره‌ای ۲۲٪، طلایی ۲۵٪، پلاتینیوم ۳۰٪ و الماس ۳۵٪ از سود قابل‌تخفیف همین محصول. "
+                text_value += ("\n\n<b>بودجه مشترک پاداش هر سفارش:</b> حداکثر ۳۰٪ سود خالص اولیه؛ حداقل ۷۰٪ برای مالک محفوظ می‌ماند. تخفیف امتیازی و پورسانت معرف از همین بودجه مشترک محاسبه می‌شوند. "
+                               "\n<b>سهم تخفیف VIP از بودجه پاداش:</b> برنز ۲۰٪، نقره‌ای ۲۲٪، طلایی ۲۵٪، پلاتینیوم ۳۰٪ و الماس ۳۵٪؛ این درصدها درصدی از بودجه ۳۰٪ هستند، نه درصدی از کل سود محصول. "
                                "برای فعال‌شدن تخفیف امتیازی، هزینه تمام‌شده واقعی هر واحد را در فیلد مستقل «هزینه تمام‌شده VIP» وارد کن؛ مبلغ باید شامل خرید، کارمزد و تمام هزینه‌های مستقیم باشد. "
                                "این فیلد مستقل از خوراک قیمت‌گذاری خودکار است. قیمت فروش در هر سفارش از قیمت فعال فروشگاه خوانده می‌شود و اطلاعات هزینه/سود فقط در مدیریت قابل مشاهده است.")
                 keyboard = [
@@ -15813,8 +15841,8 @@ _MINIAPP_ASSET_ROOT = Path(os.getenv("VELTRA_ASSETS_DIR", str(Path(__file__).res
 # Mini App source assets are stored as ordinary, inspectable files in veltra_assets/miniapp.
 # This avoids embedding compressed program source inside bot.py and keeps the UI unchanged.
 _MINIAPP_STATIC_SOURCE_ASSETS = (
-    "miniapp/miniapp-services.nexfai-r88.css",
-    "miniapp/miniapp-services.nexfai-r88.js",
+    "miniapp/miniapp-services.nexfai-r95.css",
+    "miniapp/miniapp-services.nexfai-r95.js",
 )
 _MINIAPP_EMBEDDED_ASSET_CACHE = {}
 
@@ -16079,7 +16107,7 @@ _MINIAPP_WALLET_NOTIFY_PENDING = set()  # top-up IDs with a background admin not
 _MINIAPP_AI_LOCKS = {}
 _MINIAPP_STARS_RECONCILIATION_LOCK = threading.Lock()
 _MINIAPP_WALLET_EXTENSION_TAG = ""  # Optional extension; no wallet HTML fragment is shipped in this release.
-_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r88.css?v=20261211-nexfai-static-r92">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r88.js?v=20261211-nexfai-static-r92" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 1500ms linear forwards;will-change:transform}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n const reduced=!!(window.matchMedia&&window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches);\n if(reduced){minTimeReady=true;finish()}\n else window.setTimeout(()=>{minTimeReady=true;finish()},1500);\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
+_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r95.css?v=20261211-nexfai-account-r95">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r95.js?v=20261211-nexfai-account-r95" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 1500ms linear forwards;will-change:transform}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n const reduced=!!(window.matchMedia&&window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches);\n if(reduced){minTimeReady=true;finish()}\n else window.setTimeout(()=>{minTimeReady=true;finish()},1500);\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
 _MINIAPP_HTML = _MINIAPP_HTML.replace('</body>', _MINIAPP_WALLET_EXTENSION_TAG + '</body>', 1)
 
 _MINIAPP_HTML_BYTES = _MINIAPP_HTML.encode("utf-8")
@@ -18516,7 +18544,7 @@ def _miniapp_send_html(handler):
         ("Cache-Control", cache_policy),
         ("Vary", "Accept-Encoding"),
         ("ETag", etag),
-        ("X-SEYED-MiniApp-Build", "2026.12.11-nexfai-static-assets-r92"),
+        ("X-SEYED-MiniApp-Build", "2026.12.11-nexfai-account-r95"),
         ("X-Content-Type-Options", "nosniff"),
         ("Referrer-Policy", "no-referrer"),
         ("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org https://t.me; base-uri 'none'; form-action 'self'"),
@@ -19247,20 +19275,44 @@ _CUSTOMER_DELIVERED_STATUSES = {
     "DELIVERED", "FULFILLED", "COMPLETE", "COMPLETED",
     "تحویل‌شده", "تحویل شده", "تکمیل شد", "تکمیل‌شده",
 }
+_CUSTOMER_REWARD_BUDGET_PERCENT = 30
+_CUSTOMER_OWNER_FLOOR_PERCENT = 70
+
+
+def _customer_reward_budget_toman(baseline_net_profit_toman):
+    """Return the immutable 30% per-order reward budget, rounded down to Toman."""
+    try:
+        profit = max(0, int(baseline_net_profit_toman or 0))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    return (profit * _CUSTOMER_REWARD_BUDGET_PERCENT) // 100
+
+
+def _customer_reward_budget_remaining_toman(baseline_net_profit_toman, committed_reward_toman):
+    """Return the reward budget remaining after customer discounts already granted."""
+    try:
+        committed = max(0, int(committed_reward_toman or 0))
+    except (TypeError, ValueError, OverflowError):
+        committed = 0
+    return max(0, _customer_reward_budget_toman(baseline_net_profit_toman) - committed)
 
 
 def _customer_loyalty_default_config():
     """Immutable commercial rules plus a small set of operational preferences."""
     return {
         "enabled": True,
-        "policy_version": 3,
+        "policy_version": 4,
         "effective_from": "",
+        "reward_budget": {
+            "profit_share_percent": _CUSTOMER_REWARD_BUDGET_PERCENT,
+            "owner_floor_percent": _CUSTOMER_OWNER_FLOOR_PERCENT,
+        },
         "earn": {"points_per_million_toman": 200},
         "points": {
             "value_toman": 100,
-            "minimum_redeem_points": 200,
+            "minimum_redeem_points": 1,
             "minimum_order_toman": 500000,
-            "discount_per_million_toman": 45000,
+            "discount_per_million_toman": 20000,
             "expiry_days": 365,
             "coupon_valid_days": 30,
         },
@@ -19311,14 +19363,19 @@ def _customer_loyalty_merge_config(raw):
         defaults["offers"].update(raw["offers"])
     if "enabled" in raw:
         defaults["enabled"] = bool(raw["enabled"])
-    defaults["policy_version"] = 3
+    defaults["policy_version"] = 4
     defaults["effective_from"] = str(raw.get("effective_from") or "")
+    # The reward pool and protected owner share are immutable commercial rules.
+    defaults["reward_budget"] = {
+        "profit_share_percent": _CUSTOMER_REWARD_BUDGET_PERCENT,
+        "owner_floor_percent": _CUSTOMER_OWNER_FLOOR_PERCENT,
+    }
     # Fixed customer-loyalty economics. Legacy settings cannot override these values.
     defaults["earn"] = {"points_per_million_toman": 200}
     defaults["points"]["value_toman"] = 100
-    defaults["points"]["discount_per_million_toman"] = 45000
+    defaults["points"]["discount_per_million_toman"] = 20000
     p = defaults["points"]
-    p["minimum_redeem_points"] = min(1000000, max(1, int(p.get("minimum_redeem_points", 200))))
+    p["minimum_redeem_points"] = 1  # Any positive points balance may be redeemed; legacy 200-point minimum is retired.
     p["minimum_order_toman"] = min(MAX_WALLET_AMOUNT_TOMAN, max(0, int(p.get("minimum_order_toman", 500000))))
     p["expiry_days"] = min(730, max(30, int(p.get("expiry_days", 365))))
     p["coupon_valid_days"] = min(30, max(1, int(p.get("coupon_valid_days", 30))))
@@ -19401,6 +19458,13 @@ def _customer_loyalty_ensure_schema(con):
         created_at TEXT NOT NULL, expires_at TEXT NOT NULL,
         used_order_id INTEGER, used_at TEXT NOT NULL DEFAULT ''
     )""")
+    # Additive-only migration: if a used voucher's order is later refunded,
+    # restore its consumed points exactly once without rewriting old history.
+    redemption_columns = {str(r[1]) for r in con.execute("PRAGMA table_info(customer_points_redemptions)").fetchall()}
+    if "points_restored" not in redemption_columns:
+        con.execute("ALTER TABLE customer_points_redemptions ADD COLUMN points_restored INTEGER NOT NULL DEFAULT 0")
+    if "restored_at" not in redemption_columns:
+        con.execute("ALTER TABLE customer_points_redemptions ADD COLUMN restored_at TEXT NOT NULL DEFAULT ''")
     con.execute("CREATE INDEX IF NOT EXISTS idx_points_redemptions_user ON customer_points_redemptions(user_id,status,id DESC)")
     con.execute("""CREATE TABLE IF NOT EXISTS customer_offer_campaigns (
         id INTEGER PRIMARY KEY AUTOINCREMENT, campaign_key TEXT NOT NULL UNIQUE,
@@ -19457,7 +19521,7 @@ def _customer_loyalty_get_config(con):
     # silently re-awarded under the new, more generous fixed-rate policy.
     if not raw.get("effective_from"):
         raw["effective_from"] = iran_timestamp_now()
-        raw["policy_version"] = 3
+        raw["policy_version"] = 4
         con.execute("UPDATE customer_loyalty_config SET config_json=?,updated_at=?,updated_by=NULL WHERE id=1",
                     (json.dumps(raw, ensure_ascii=False, separators=(",", ":")), iran_timestamp_now()))
     return _customer_loyalty_merge_config(raw)
@@ -19507,8 +19571,8 @@ def _customer_loyalty_lifetime_points(con, user_id):
         "SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status IN ('ACTIVE','EXPIRED')",
         (uid,),
     ).fetchone()[0] or 0)
-    # The referral ledger remains independent; only ACTIVE, non-revoked awards
-    # contribute to VIP qualification. Referral awards do not become redeemable.
+    # Keep the referral ledger physically separate for auditability, but include
+    # ACTIVE, non-revoked awards in the one customer-facing points balance.
     bonus_table = con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='referral_bonus_points_ledger'").fetchone()
     referral_points = 0
     if bonus_table:
@@ -19597,7 +19661,7 @@ def _customer_loyalty_vip_snapshot(con, user_id, config=None):
     }
 
 def _customer_loyalty_vip_public_snapshot(snapshot):
-    """Expose cumulative points and membership thresholds without internal finance data."""
+    """Expose current membership and progress without publishing the internal cumulative balance."""
     snapshot = snapshot if isinstance(snapshot, dict) else {}
     tier_order = tuple(_CUSTOMER_VIP_TIER_ORDER)
     current_key = str(snapshot.get("tier_key") or "regular")
@@ -19626,7 +19690,7 @@ def _customer_loyalty_vip_public_snapshot(snapshot):
             "old_tier": str(item.get("old_tier") or ""),
             "new_tier": str(item.get("new_tier") or ""),
             "changed_at": str(item.get("changed_at") or ""),
-            "reason": "سطح عضویت بر اساس امتیاز معتبر تجمعی به‌روزرسانی شد.",
+            "reason": "سطح عضویت بر اساس امتیازهای معتبر شما به‌روزرسانی شد.",
         })
     next_key = str(snapshot.get("next_tier_key") or "")
     if next_key not in tier_order:
@@ -19636,7 +19700,6 @@ def _customer_loyalty_vip_public_snapshot(snapshot):
         "tier_name": str(snapshot.get("tier_name") or _CUSTOMER_VIP_TIER_LABELS.get(current_key) or "برنز"),
         "tier_since": str(snapshot.get("tier_since") or ""),
         "membership_joined_at": str(snapshot.get("membership_joined_at") or ""),
-        "lifetime_points": max(0, int(snapshot.get("lifetime_points") or 0)),
         "next_tier_key": next_key,
         "next_tier_name": str(snapshot.get("next_tier_name") or ""),
         "next_threshold_points": max(0, int(snapshot.get("next_threshold_points") or 0)),
@@ -19651,7 +19714,8 @@ def _customer_loyalty_public_user_summary(summary):
     """Remove internal revenue/profit values from the customer-facing points ledger."""
     summary = dict(summary or {})
     allowed_ledger_fields = (
-        "order_id", "reward_toman", "points", "tier_key", "created_at", "expires_at", "status"
+        "order_id", "points", "tier_key", "created_at", "expires_at", "status",
+        "activity_type", "reason",
     )
     summary["ledger"] = [
         {key: row.get(key) for key in allowed_ledger_fields if key in row}
@@ -19660,35 +19724,64 @@ def _customer_loyalty_public_user_summary(summary):
     return summary
 
 def _customer_loyalty_finalize_redemptions(con, user_id=None):
-    where = "r.status='ISSUED'"
+    """Reconcile reservations and restore consumed points on later refunds."""
+    where = "(r.status='ISSUED' OR (r.status='USED' AND COALESCE(r.points_restored,0)=0))"
     params = []
     if user_id is not None:
         where += " AND r.user_id=?"
         params.append(int(user_id))
-    rows = con.execute("""SELECT r.id,r.user_id,r.points_reserved,r.coupon_code,r.expires_at,
-        cu.order_id,cu.discount_amount,cu.status AS coupon_status,
-        o.payment_verified_at,o.status AS order_status
+    rows = con.execute("""SELECT r.id,r.user_id,r.points_reserved,r.points_used,r.status AS redemption_status,
+        r.coupon_code,r.expires_at,COALESCE(cu.order_id,o.id) AS order_id,
+        COALESCE(cu.discount_amount,o.coupon_discount,0) AS discount_amount,
+        o.payment_verified_at,o.status AS order_status,o.delivered_at
         FROM customer_points_redemptions r
         LEFT JOIN coupon_usage cu ON UPPER(cu.code)=UPPER(r.coupon_code) AND cu.user_id=r.user_id
-        LEFT JOIN orders o ON o.id=cu.order_id AND o.user_id=r.user_id
+        LEFT JOIN orders o ON o.id=COALESCE(cu.order_id,(
+            SELECT o2.id FROM orders o2 WHERE o2.user_id=r.user_id
+              AND UPPER(COALESCE(o2.coupon_code,''))=UPPER(r.coupon_code)
+            ORDER BY o2.id DESC LIMIT 1
+        )) AND o.user_id=r.user_id
         WHERE """ + where + " ORDER BY r.id", tuple(params)).fetchall()
     now_text = utc_now().isoformat(timespec="seconds")
+    delivered_statuses = {str(value).strip().lower() for value in _CUSTOMER_DELIVERED_STATUSES}
+    cancellation_markers = (
+        "لغو", "رد شد", "رد شده", "cancel", "reject", "failed", "failure",
+        "refund", "return", "استرداد", "بازپرداخت", "مرجوع", "مسترد",
+    )
     for row in rows:
         order_status = str(row["order_status"] or "").strip().lower()
         paid = bool(str(row["payment_verified_at"] or "").strip())
-        # A coupon may be attached to a draft/pending order before payment.
-        # Reserve points at issuance; consume them only after verified payment.
-        used = paid and bool(row["order_id"])
-        if used:
+        has_order = bool(row["order_id"])
+        cancelled_or_refunded = any(marker in order_status for marker in cancellation_markers)
+        if str(row["redemption_status"] or "").upper() == "USED":
+            if cancelled_or_refunded and int(row["points_used"] or 0) > 0:
+                # A completed voucher belongs to its order. If that order is
+                # later cancelled/refunded, restore the points exactly once.
+                con.execute("""UPDATE customer_points_redemptions
+                    SET status='RESTORED',points_restored=points_used,restored_at=?
+                    WHERE id=? AND status='USED' AND COALESCE(points_restored,0)=0""",
+                    (now_text, int(row["id"])))
+                con.execute("UPDATE discount_codes SET active=0 WHERE UPPER(code)=UPPER(?)", (str(row["coupon_code"]),))
+            continue
+        delivered = (paid and bool(str(row["delivered_at"] or "").strip())
+                     and order_status in delivered_statuses)
+        if delivered:
             config = _customer_loyalty_get_config(con)
-            point_value = int(config["points"]["value_toman"])
+            point_value = max(1, int(config["points"]["value_toman"]))
             discount = max(0, int(row["discount_amount"] or 0))
             points_used = min(int(row["points_reserved"]), discount // point_value)
-            con.execute("UPDATE customer_points_redemptions SET status='USED',points_used=?,discount_applied_toman=?,used_order_id=?,used_at=? WHERE id=? AND status='ISSUED'",
+            con.execute("UPDATE customer_points_redemptions SET status='USED',points_used=?,points_restored=0,restored_at='',discount_applied_toman=?,used_order_id=?,used_at=? WHERE id=? AND status='ISSUED'",
                         (points_used, discount, int(row["order_id"]), now_text, int(row["id"])))
-        elif any(x in order_status for x in ("لغو", "رد شد", "رد شده", "cancel", "reject", "failed")) and not paid:
-            con.execute("UPDATE customer_points_redemptions SET status='CANCELLED' WHERE id=? AND status='ISSUED'", (int(row["id"]),))
+        elif cancelled_or_refunded:
+            # Cancellation, rejection and refunds release reservations even when a
+            # payment had previously been verified. The order remains in history.
+            con.execute("UPDATE customer_points_redemptions SET status='CANCELLED',points_used=0,points_restored=0,restored_at='',discount_applied_toman=0,used_order_id=NULL,used_at='' WHERE id=? AND status='ISSUED'",
+                        (int(row["id"]),))
             con.execute("UPDATE discount_codes SET active=0 WHERE UPPER(code)=UPPER(?)", (str(row["coupon_code"]),))
+        elif has_order and paid:
+            # Payment can be confirmed while fulfilment is still pending. Keep the
+            # reservation open until delivery, cancellation or refund is recorded.
+            continue
         elif str(row["expires_at"] or "") <= now_text:
             con.execute("UPDATE customer_points_redemptions SET status='EXPIRED' WHERE id=? AND status='ISSUED'", (int(row["id"]),))
             con.execute("UPDATE discount_codes SET active=0 WHERE UPPER(code)=UPPER(?)", (str(row["coupon_code"]),))
@@ -19704,13 +19797,23 @@ def _customer_loyalty_award_order_in_connection(con, order_id, config=None):
         return None
     row = con.execute("""SELECT id,user_id,price,currency,status,delivered_at,payment_verified_at,
         reward_supplier_cost_snapshot,reward_supplier_fee_snapshot,reward_direct_cost_snapshot,
-        reward_net_profit_snapshot_toman FROM orders WHERE id=?""", (int(order_id),)).fetchone()
+        reward_net_profit_snapshot_toman,coupon_code,coupon_discount FROM orders WHERE id=?""", (int(order_id),)).fetchone()
     if not row or not _customer_order_is_reward_eligible(row):
         return None
-    profit = _customer_order_net_profit(row)
-    profit_verified = profit is not None
     revenue = int(row["price"] or 0)
-    if revenue <= 0:
+    coupon_code = str(row["coupon_code"] or "").strip()
+    coupon_discount = max(0, int(row["coupon_discount"] or 0))
+    if revenue <= 0 or coupon_discount > 0 and not coupon_code:
+        return None
+    # Stored configured profit is snapshotted before coupon deduction. Reconstruct
+    # that baseline only when a coupon code and discount are both recorded.
+    profit_row = dict(row)
+    if coupon_code:
+        profit_row["price"] = revenue + coupon_discount
+    profit = _customer_order_net_profit(profit_row)
+    profit_verified = profit is not None and profit > 0
+    if not profit_verified:
+        logger.warning("Purchase loyalty points withheld: unverified/non-positive profit for order_id=%s", order_id)
         return None
     # Eligible order amount is the actual recorded order total after discounts.
     # Award points only for each complete 1,000,000-Toman block, exactly as
@@ -19719,6 +19822,12 @@ def _customer_loyalty_award_order_in_connection(con, order_id, config=None):
     point_value = 100
     reward_toman = points * point_value
     if points <= 0:
+        return None
+    common_budget = _customer_reward_budget_toman(profit)
+    committed_customer_discount = coupon_discount if coupon_code else 0
+    reward_headroom = _customer_reward_budget_remaining_toman(profit, committed_customer_discount)
+    if reward_toman > reward_headroom:
+        logger.warning("Purchase loyalty points withheld: reward liability exceeds remaining shared budget for order_id=%s", order_id)
         return None
     vip = _customer_loyalty_vip_snapshot(con, int(row["user_id"]), config)
     now = utc_now()
@@ -19750,6 +19859,80 @@ def _customer_loyalty_award_order_points_after_delivery(order_id, actor_admin_id
         return None
 
 
+def _referral_commission_reversal_ensure_schema(con):
+    """Add an idempotent debt ledger for commissions already spent by a referrer."""
+    con.execute("""CREATE TABLE IF NOT EXISTS referral_commission_reversal_debts (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        source_order_id INTEGER NOT NULL UNIQUE,
+        referrer_id INTEGER NOT NULL,
+        original_amount_toman INTEGER NOT NULL CHECK(original_amount_toman >= 0),
+        outstanding_toman INTEGER NOT NULL CHECK(outstanding_toman >= 0),
+        recovered_toman INTEGER NOT NULL DEFAULT 0 CHECK(recovered_toman >= 0),
+        status TEXT NOT NULL DEFAULT 'OPEN',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_referral_commission_debt_referrer ON referral_commission_reversal_debts(referrer_id,status,id)")
+
+
+def _referral_commission_reverse_for_refunded_order_in_connection(con, order_id, actor_admin_id=None):
+    """Reverse only the amount actually credited; record any spent amount as recoverable debt.
+
+    Wallet balances never go negative. Outstanding debt is recovered from later referral
+    commissions, not from bank/gateway payments or unrelated customer top-ups.
+    """
+    oid = int(order_id)
+    row = con.execute("SELECT id,referrer_id,commission_toman,status FROM referral_commissions WHERE order_id=?", (oid,)).fetchone()
+    if not row:
+        return None
+    status = str(row["status"] or "").upper()
+    if status in {"REVERSED", "REJECTED", "CANCELLED"}:
+        return None
+    uid = int(row["referrer_id"] or 0)
+    now_text = iran_timestamp_now()
+    reversed_toman = 0
+    debt_created_toman = 0
+    if status == "CREDITED_WALLET" and uid > 0:
+        _referral_commission_reversal_ensure_schema(con)
+        credit_ref = f"referral-commission-order:{oid}"
+        credited = con.execute("SELECT amount FROM wallet_transactions WHERE reference=? AND user_id=? AND amount>0", (credit_ref, uid)).fetchone()
+        if not credited:
+            raise RuntimeError(f"credited referral wallet transaction missing while reversing order {oid}")
+        amount = max(0, int(credited["amount"] or 0))
+        account = con.execute("SELECT balance FROM users WHERE user_id=?", (uid,)).fetchone()
+        if not account:
+            raise RuntimeError(f"referrer wallet missing while reversing commission for order {oid}")
+        actual_balance = int(account["balance"] or 0)
+        available_balance = max(0, actual_balance)
+        reversed_toman = min(available_balance, amount)
+        if reversed_toman:
+            new_balance = actual_balance - reversed_toman
+            updated = con.execute("UPDATE users SET balance=? WHERE user_id=? AND balance=?", (new_balance, uid, int(account["balance"] or 0)))
+            if updated.rowcount != 1:
+                raise RuntimeError(f"referrer wallet changed concurrently while reversing order {oid}")
+            reference = f"referral-commission-reversal-order:{oid}"
+            con.execute("""INSERT OR IGNORE INTO wallet_transactions
+                (user_id,amount,balance_after,kind,reference,reason,actor_admin_id,created_at,metadata)
+                VALUES(?,? ,?,'referral_commission_reversal',?,?,?, ?,?)""",
+                (uid, -reversed_toman, new_balance, reference,
+                 f"برگشت پورسانت سفارش مستردشده #{oid}", actor_admin_id, now_text,
+                 json.dumps({"order_id": oid, "commission_id": int(row["id"]), "reversal": True,
+                             "credited_amount_toman": amount}, separators=(",", ":"))))
+        debt_created_toman = max(0, amount - reversed_toman)
+        if debt_created_toman:
+            con.execute("""INSERT OR IGNORE INTO referral_commission_reversal_debts
+                (source_order_id,referrer_id,original_amount_toman,outstanding_toman,recovered_toman,status,created_at,updated_at)
+                VALUES(?,?,?,?,0,'OPEN',?,?)""",
+                (oid, uid, debt_created_toman, debt_created_toman, now_text, now_text))
+    con.execute("UPDATE referral_commissions SET status='REVERSED',reviewed_at=?,reviewed_by=?,admin_note=CASE WHEN admin_note='' THEN ? ELSE admin_note || char(10) || ? END WHERE id=? AND status<>'REVERSED'",
+                (now_text, actor_admin_id,
+                 f"برگشت سیستمی سفارش #{oid}؛ کسر از موجودی: {reversed_toman:,} تومان؛ بدهی قابل‌بازیافت: {debt_created_toman:,} تومان",
+                 f"برگشت سیستمی سفارش #{oid}؛ کسر از موجودی: {reversed_toman:,} تومان؛ بدهی قابل‌بازیافت: {debt_created_toman:,} تومان",
+                 int(row["id"])))
+    return {"order_id": oid, "referrer_id": uid, "reversed_toman": reversed_toman,
+            "recoverable_debt_toman": debt_created_toman}
+
+
 def _customer_loyalty_reconcile_user(con, user_id, config=None):
     """Backfill only delivered orders with verified costs; unique order ledger prevents duplicates."""
     owns_transaction = not con.in_transaction
@@ -19762,9 +19945,41 @@ def _customer_loyalty_reconcile_user(con, user_id, config=None):
                     (int(user_id), utc_now().isoformat(timespec="seconds")))
         con.execute("""UPDATE customer_purchase_points_ledger SET status='REVERSED'
             WHERE user_id=? AND status IN ('ACTIVE','EXPIRED') AND order_id IN (
-                SELECT id FROM orders WHERE LOWER(TRIM(COALESCE(status,''))) IN
-                ('لغو شده','لغو و بایگانی شده','رد شده','cancelled','canceled','rejected','refunded','refunded_full','returned')
+                SELECT id FROM orders WHERE
+                    LOWER(TRIM(COALESCE(status,''))) IN
+                    ('لغو شده','لغو و بایگانی شده','رد شده','cancelled','canceled','rejected','refunded','refunded_full','returned')
+                    OR LOWER(COALESCE(status,'')) LIKE '%refund%'
+                    OR LOWER(COALESCE(status,'')) LIKE '%return%'
+                    OR LOWER(COALESCE(status,'')) LIKE '%استرداد%'
+                    OR LOWER(COALESCE(status,'')) LIKE '%بازپرداخت%'
+                    OR LOWER(COALESCE(status,'')) LIKE '%مرجوع%'
+                    OR LOWER(COALESCE(status,'')) LIKE '%مسترد%'
             )""", (int(user_id),))
+        refund_order_rows = con.execute("""SELECT id FROM orders WHERE user_id=? AND (
+            LOWER(TRIM(COALESCE(status,''))) IN
+            ('لغو شده','لغو و بایگانی شده','رد شده','cancelled','canceled','rejected','refunded','refunded_full','returned')
+            OR LOWER(COALESCE(status,'')) LIKE '%refund%'
+            OR LOWER(COALESCE(status,'')) LIKE '%return%'
+            OR LOWER(COALESCE(status,'')) LIKE '%استرداد%'
+            OR LOWER(COALESCE(status,'')) LIKE '%بازپرداخت%'
+            OR LOWER(COALESCE(status,'')) LIKE '%مرجوع%'
+            OR LOWER(COALESCE(status,'')) LIKE '%مسترد%')""", (int(user_id),)).fetchall()
+        for refund_order in refund_order_rows:
+            _referral_commission_reverse_for_refunded_order_in_connection(con, int(refund_order["id"]))
+        # The 50-point first-delivered-order invite bonus is qualified by that
+        # first delivery only; revoke it if the qualifying referred order is refunded.
+        first_referral_rows = con.execute("""SELECT DISTINCT u.referred_by AS referrer_id,o.user_id AS referred_user_id
+            FROM orders o JOIN users u ON u.user_id=o.user_id
+            JOIN referral_bonus_points_ledger r ON r.referrer_id=u.referred_by AND r.referred_user_id=o.user_id
+            WHERE o.user_id=? AND r.status='ACTIVE' AND r.qualification_event='first_order_delivered'
+            AND (LOWER(COALESCE(o.status,'')) LIKE '%refund%' OR LOWER(COALESCE(o.status,'')) LIKE '%return%'
+                 OR LOWER(COALESCE(o.status,'')) LIKE '%استرداد%' OR LOWER(COALESCE(o.status,'')) LIKE '%بازپرداخت%'
+                 OR LOWER(COALESCE(o.status,'')) LIKE '%مرجوع%' OR LOWER(COALESCE(o.status,'')) LIKE '%مسترد%')""", (int(user_id),)).fetchall()
+        for referral_row in first_referral_rows:
+            con.execute("""UPDATE referral_bonus_points_ledger SET status='REVOKED',revoked_at=?,admin_note=CASE WHEN admin_note='' THEN ? ELSE admin_note || char(10) || ? END
+                WHERE referrer_id=? AND referred_user_id=? AND status='ACTIVE' AND qualification_event='first_order_delivered'""",
+                (utc_now().isoformat(timespec="seconds"), "لغو پاداش اولین سفارش به علت استرداد سفارش واجد شرایط", "لغو پاداش اولین سفارش به علت استرداد سفارش واجد شرایط", int(referral_row["referrer_id"]), int(referral_row["referred_user_id"])))
+            _customer_loyalty_vip_snapshot(con, int(referral_row["referrer_id"]), config)
         _customer_loyalty_finalize_redemptions(con, int(user_id))
         effective_from = str(config.get("effective_from") or "")
         rows = con.execute("""SELECT o.id FROM orders o WHERE o.user_id=? AND COALESCE(o.delivered_at,'')>=?
@@ -19794,30 +20009,49 @@ def _customer_loyalty_user_summary(con, user_id, config=None):
     value = int(config["points"]["value_toman"])
     earned = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status='ACTIVE' AND expires_at>?",
                              (int(user_id), now_text)).fetchone()[0] or 0)
-    purchase_lifetime_earned = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status IN ('ACTIVE','EXPIRED')",
-                                               (int(user_id),)).fetchone()[0] or 0)
-    # The displayed VIP total includes both ledgers; spendable balance remains purchase-only.
-    lifetime_earned = _customer_loyalty_lifetime_points(con, int(user_id))
+    try:
+        earned += int(con.execute("SELECT COALESCE(SUM(points),0) FROM referral_bonus_points_ledger WHERE referrer_id=? AND status='ACTIVE'",
+                                  (int(user_id),)).fetchone()[0] or 0)
+    except sqlite3.Error:
+        # Legacy deployments without the referral ledger retain purchase points.
+        pass
     reserved = int(con.execute("SELECT COALESCE(SUM(points_reserved),0) FROM customer_points_redemptions WHERE user_id=? AND status='ISSUED' AND expires_at>?",
                                (int(user_id), now_text)).fetchone()[0] or 0)
-    used = int(con.execute("SELECT COALESCE(SUM(points_used),0) FROM customer_points_redemptions WHERE user_id=? AND status='USED'",
+    used = int(con.execute("SELECT COALESCE(SUM(MAX(0,points_used-COALESCE(points_restored,0))),0) FROM customer_points_redemptions WHERE user_id=? AND status IN ('USED','RESTORED')",
                            (int(user_id),)).fetchone()[0] or 0)
     expiring_soon = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status='ACTIVE' AND expires_at>? AND expires_at<=?",
                                     (int(user_id), now_text, (utc_now() + timedelta(days=30)).isoformat(timespec="seconds"))).fetchone()[0] or 0)
-    ledger = con.execute("SELECT order_id,revenue_toman,net_profit_toman,reward_toman,points,tier_key,created_at,expires_at,status FROM customer_purchase_points_ledger WHERE user_id=? ORDER BY id DESC LIMIT 30", (int(user_id),)).fetchall()
-    redemptions = con.execute("SELECT id,points_reserved,points_used,discount_cap_toman,discount_applied_toman,coupon_code,status,created_at,expires_at,used_order_id FROM customer_points_redemptions WHERE user_id=? ORDER BY id DESC LIMIT 25", (int(user_id),)).fetchall()
+    ledger = [dict(r) for r in con.execute("SELECT order_id,points,tier_key,created_at,expires_at,status FROM customer_purchase_points_ledger WHERE user_id=? ORDER BY id DESC LIMIT 30", (int(user_id),)).fetchall()]
+    try:
+        referral_rows = con.execute("SELECT points,qualification_event,status,reason,created_at,revoked_at FROM referral_bonus_points_ledger WHERE referrer_id=? ORDER BY id DESC LIMIT 30", (int(user_id),)).fetchall()
+        for item in referral_rows:
+            status = str(item["status"] or "ACTIVE").upper()
+            ledger.append({
+                "order_id": None,
+                "points": -abs(int(item["points"] or 0)) if status == "REVOKED" else abs(int(item["points"] or 0)),
+                "tier_key": "",
+                "created_at": str(item["revoked_at"] or item["created_at"] or "") if status == "REVOKED" else str(item["created_at"] or ""),
+                "expires_at": "",
+                "status": status,
+                "activity_type": "referral",
+                "reason": "اصلاح پاداش معرفی" if status == "REVOKED" else "پاداش معرفی دوست",
+            })
+    except sqlite3.Error:
+        # Older databases may not yet have the referral-ledger table; purchase
+        # points and VIP progression remain readable without inventing entries.
+        pass
+    ledger.sort(key=lambda item: str(item.get("created_at") or ""), reverse=True)
+    redemptions = con.execute("SELECT id,points_reserved,points_used,COALESCE(points_restored,0) AS points_restored,discount_cap_toman,discount_applied_toman,coupon_code,status,created_at,expires_at,used_order_id,COALESCE(restored_at,'') AS restored_at FROM customer_points_redemptions WHERE user_id=? ORDER BY id DESC LIMIT 25", (int(user_id),)).fetchall()
+    available = max(0, earned - reserved - used)
     return {
         "enabled": bool(config.get("enabled")), "value_per_point_toman": value,
-        "lifetime_earned_points": lifetime_earned,
-        "purchase_lifetime_earned_points": purchase_lifetime_earned,
-        "earned_points": earned,
         "reserved_points": reserved, "used_points": used,
-        "available_points": max(0, earned - reserved - used),
-        "available_value_toman": max(0, earned - reserved - used) * value,
+        "available_points": available,
+        "available_value_toman": available * value,
         "expiring_soon_points": expiring_soon,
         "minimum_redeem_points": int(config["points"]["minimum_redeem_points"]),
         "minimum_order_toman": int(config["points"]["minimum_order_toman"]),
-        "ledger": [dict(r) for r in ledger], "redemptions": [dict(r) for r in redemptions],
+        "ledger": ledger[:40], "redemptions": [dict(r) for r in redemptions],
     }
 
 
@@ -19936,7 +20170,7 @@ def _customer_loyalty_admin_snapshot(con, module="loyalty"):
         COALESCE(SUM(CASE WHEN status='REVERSED' THEN points ELSE 0 END),0) AS reversed_points,
         COUNT(*) AS entries,COUNT(DISTINCT user_id) AS customers
         FROM customer_purchase_points_ledger""").fetchone()
-    redemption_summary = con.execute("SELECT COALESCE(SUM(points_used),0) AS used_points,COALESCE(SUM(discount_applied_toman),0) AS discount_toman,COUNT(*) AS requests FROM customer_points_redemptions WHERE status='USED'").fetchone()
+    redemption_summary = con.execute("SELECT COALESCE(SUM(MAX(0,points_used-COALESCE(points_restored,0))),0) AS used_points,COALESCE(SUM(discount_applied_toman),0) AS discount_toman,COUNT(*) AS requests FROM customer_points_redemptions WHERE status IN ('USED','RESTORED')").fetchone()
     missing_cost = int(con.execute("""SELECT COUNT(*) FROM orders o WHERE COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>''
         AND UPPER(TRIM(COALESCE(o.status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')
         AND LOWER(COALESCE(o.currency,'تومان')) IN ('تومان','toman','irt')
@@ -19954,8 +20188,68 @@ def _customer_loyalty_admin_snapshot(con, module="loyalty"):
         product_cost_status = dict(products_cost_status) if products_cost_status else {"active_products": 0, "products_missing_cost": 0}
     except sqlite3.Error:
         product_cost_status = {"active_products": 0, "products_missing_cost": 0}
+    budget_audit = {"sampled_orders": 0, "orders_missing_profit": 0, "orders_over_budget": 0,
+                    "points_reward_liability_toman": 0, "referral_points_liability_toman": 0,
+                    "commission_liability_toman": 0}
+    referral_recovery_debt = {"open_count": 0, "outstanding_toman": 0}
+    try:
+        _referral_commission_reversal_ensure_schema(con)
+        debt_row = con.execute("SELECT COUNT(*) AS open_count,COALESCE(SUM(outstanding_toman),0) AS outstanding_toman FROM referral_commission_reversal_debts WHERE status='OPEN' AND outstanding_toman>0").fetchone()
+        referral_recovery_debt = {"open_count": int(debt_row["open_count"] or 0),
+                                  "outstanding_toman": int(debt_row["outstanding_toman"] or 0)}
+    except sqlite3.Error:
+        logger.exception("Referral commission recovery-debt snapshot failed")
+        referral_recovery_debt["audit_error"] = True
+    try:
+        audit_rows = con.execute("""SELECT o.id,o.price,o.coupon_code,o.coupon_discount,
+            o.reward_supplier_cost_snapshot,o.reward_supplier_fee_snapshot,o.reward_direct_cost_snapshot,
+            o.reward_net_profit_snapshot_toman,
+            COALESCE((SELECT SUM(l.reward_toman) FROM customer_purchase_points_ledger l
+                WHERE l.order_id=o.id AND l.status IN ('ACTIVE','EXPIRED')),0) AS points_reward,
+            COALESCE((SELECT SUM(r.reward_toman) FROM referral_bonus_points_ledger r
+                WHERE r.source_order_id=o.id AND r.status='ACTIVE'),0) AS referral_points_reward,
+            COALESCE((SELECT SUM(c.commission_toman) FROM referral_commissions c
+                WHERE c.order_id=o.id AND c.status IN ('AVAILABLE','REVIEW','CREDITED_WALLET')),0) AS commission_reward
+            FROM orders o WHERE COALESCE(o.delivered_at,'')<>'' AND COALESCE(o.payment_verified_at,'')<>''
+            AND UPPER(TRIM(COALESCE(o.status,''))) IN ('DELIVERED','FULFILLED','COMPLETE','COMPLETED','تحویل‌شده','تحویل شده','تکمیل شد','تکمیل‌شده')
+            AND LOWER(COALESCE(o.currency,'تومان')) IN ('تومان','toman','irt') ORDER BY o.id DESC LIMIT 500""").fetchall()
+        for audit in audit_rows:
+            budget_audit["sampled_orders"] += 1
+            price = max(0, int(audit["price"] or 0))
+            coupon = max(0, int(audit["coupon_discount"] or 0)) if str(audit["coupon_code"] or "").strip() else 0
+            baseline_revenue = price + coupon
+            supplier_fee = max(0, int(audit["reward_supplier_fee_snapshot"] or 0))
+            direct_cost = max(0, int(audit["reward_direct_cost_snapshot"] or 0))
+            configured_profit = audit["reward_net_profit_snapshot_toman"]
+            supplier_snapshot = audit["reward_supplier_cost_snapshot"]
+            if configured_profit is not None:
+                baseline_profit = int(configured_profit)
+                valid_profit = baseline_profit > 0 and baseline_profit + supplier_fee + direct_cost <= baseline_revenue
+            elif supplier_snapshot is not None:
+                baseline_profit = baseline_revenue - int(supplier_snapshot) - supplier_fee - direct_cost
+                valid_profit = int(supplier_snapshot) >= 0 and baseline_profit > 0
+            else:
+                baseline_profit = 0
+                valid_profit = False
+            if not valid_profit:
+                budget_audit["orders_missing_profit"] += 1
+                continue
+            referral_points_reward = int(audit["referral_points_reward"] or 0)
+            committed = coupon + int(audit["points_reward"] or 0) + referral_points_reward + int(audit["commission_reward"] or 0)
+            budget_audit["points_reward_liability_toman"] += int(audit["points_reward"] or 0)
+            budget_audit["referral_points_liability_toman"] += referral_points_reward
+            budget_audit["commission_liability_toman"] += int(audit["commission_reward"] or 0)
+            if committed > _customer_reward_budget_toman(baseline_profit):
+                budget_audit["orders_over_budget"] += 1
+    except sqlite3.Error:
+        logger.exception("Customer loyalty reward-budget audit snapshot failed")
+        budget_audit["audit_error"] = True
     data = {"config": config, "points_summary": dict(points_summary), "redemption_summary": dict(redemption_summary),
-            "orders_missing_cost": missing_cost, **product_cost_status}
+            "orders_missing_cost": missing_cost,
+            "reward_budget_audit": budget_audit,
+            "referral_recovery_debt": referral_recovery_debt,
+            "reward_budget_percent": _CUSTOMER_REWARD_BUDGET_PERCENT,
+            "owner_floor_percent": _CUSTOMER_OWNER_FLOOR_PERCENT, **product_cost_status}
     if module == "vip":
         users = con.execute("SELECT user_id,username,first_name,last_name FROM users ORDER BY user_id DESC LIMIT 300").fetchall()
         counts = {key: 0 for key in _CUSTOMER_VIP_TIER_ORDER}
@@ -19993,7 +20287,7 @@ def _customer_loyalty_admin_snapshot(con, module="loyalty"):
         data["issues"] = [dict(r) for r in con.execute("SELECT i.id,i.user_id,i.campaign_id,i.coupon_code,i.segment_snapshot,i.issued_at,i.expires_at,i.status,c.title FROM customer_offer_issues i JOIN customer_offer_campaigns c ON c.id=i.campaign_id ORDER BY i.id DESC LIMIT 100").fetchall()]
     else:
         data["ledger"] = [dict(r) for r in con.execute("SELECT l.id,l.user_id,l.order_id,l.revenue_toman,l.net_profit_toman,l.profit_snapshot_verified,l.reward_toman,l.points,l.tier_key,l.created_at,l.expires_at,l.status,u.username FROM customer_purchase_points_ledger l LEFT JOIN users u ON u.user_id=l.user_id ORDER BY l.id DESC LIMIT 100").fetchall()]
-        data["redemptions"] = [dict(r) for r in con.execute("SELECT r.id,r.user_id,r.points_reserved,r.points_used,r.discount_cap_toman,r.discount_applied_toman,r.coupon_code,r.status,r.created_at,r.expires_at,r.used_order_id,u.username FROM customer_points_redemptions r LEFT JOIN users u ON u.user_id=r.user_id ORDER BY r.id DESC LIMIT 100").fetchall()]
+        data["redemptions"] = [dict(r) for r in con.execute("SELECT r.id,r.user_id,r.points_reserved,r.points_used,COALESCE(r.points_restored,0) AS points_restored,r.discount_cap_toman,r.discount_applied_toman,r.coupon_code,r.status,r.created_at,r.expires_at,r.used_order_id,COALESCE(r.restored_at,'') AS restored_at,u.username FROM customer_points_redemptions r LEFT JOIN users u ON u.user_id=r.user_id ORDER BY r.id DESC LIMIT 100").fetchall()]
     return data
 
 
@@ -20024,7 +20318,7 @@ def _customer_loyalty_validate_settings(con, module, body, actor_uid):
         if forbidden.intersection(body):
             raise ValueError("نرخ کسب امتیاز، ارزش امتیاز و سقف تخفیف، قوانین ثابت NEXFAI هستند.")
         if "minimum_redeem_points" in body:
-            points["minimum_redeem_points"] = max(1, min(1000000, int(body["minimum_redeem_points"])))
+            points["minimum_redeem_points"] = 1  # Retired setting: no arbitrary redemption threshold.
         if "minimum_order_toman" in body:
             points["minimum_order_toman"] = max(0, min(MAX_WALLET_AMOUNT_TOMAN, int(body["minimum_order_toman"])))
         if "expiry_days" in body:
@@ -20114,25 +20408,41 @@ def _customer_loyalty_verified_point_discount_profit(con, category, product_name
     return profit if profit > 0 else None
 
 
-def _customer_coupon_verified_profit(con, category, product_name, original_price):
+def _customer_coupon_verified_profit(con, category, product_name, original_price, quantity=1):
+    """Return verified total-order profit, scaling every per-unit cost by quantity."""
     category_key = str(category or "").strip().lower()
+    try:
+        price = int(original_price or 0)
+        qty = max(1, min(99, int(quantity or 1)))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if price <= 0:
+        return None
     if category_key == "stars":
         quantity_match = re.search(r"([0-9]{1,7})", str(product_name or ""))
         quote = stars_pricing_quote(int(quantity_match.group(1))) if quantity_match else None
-        return int(quote.get("profit_toman") or 0) if quote else None
+        if not quote:
+            return None
+        try:
+            if int(quote.get("sale_toman") or 0) * qty != price:
+                return None
+            return int(quote.get("profit_toman") or 0) * qty
+        except (TypeError, ValueError, OverflowError):
+            return None
     product = con.execute("""SELECT purchase_cost_toman,supplier_fee_toman,direct_cost_toman,referral_profit_toman
         FROM products WHERE LOWER(category)=LOWER(?) AND LOWER(name)=LOWER(?) AND active=1 LIMIT 1""",
         (category_key, str(product_name or "").strip())).fetchone()
     if not product:
         return None
-    supplier_fee = int(product["supplier_fee_toman"] or 0)
-    direct_cost = int(product["direct_cost_toman"] or 0)
+    supplier_fee = int(product["supplier_fee_toman"] or 0) * qty
+    direct_cost = int(product["direct_cost_toman"] or 0) * qty
     if product["referral_profit_toman"] is not None:
-        profit = int(product["referral_profit_toman"])
-        return profit if 0 < profit and profit + supplier_fee + direct_cost <= int(original_price) else None
+        profit = int(product["referral_profit_toman"]) * qty
+        return profit if 0 < profit and profit + supplier_fee + direct_cost <= price else None
     if product["purchase_cost_toman"] is None:
         return None
-    profit = int(original_price) - int(product["purchase_cost_toman"] or 0) - supplier_fee - direct_cost
+    purchase_cost = int(product["purchase_cost_toman"] or 0) * qty
+    profit = price - purchase_cost - supplier_fee - direct_cost
     return profit if profit > 0 else None
 
 
@@ -20897,15 +21207,29 @@ def _miniapp_http_get(handler, route):
         if route == "/api/miniapp/account/summary":
             delivered_statuses = tuple(x.upper() for x in _CUSTOMER_DELIVERED_STATUSES)
             status_placeholders = ",".join("?" for _ in delivered_statuses)
+            cancelled_statuses = ("لغو شده", "لغو و بایگانی شده", "رد شده", "cancelled", "canceled", "rejected", "refunded", "refunded_full", "returned")
+            cancelled_placeholders = ",".join("?" for _ in cancelled_statuses)
             with db() as con:
-                purchase_summary = con.execute(f"""SELECT COUNT(*) AS successful_order_count,
-                    COALESCE(SUM(price),0) AS total_purchase_toman,
-                    COALESCE(MAX(NULLIF(delivered_at,'')), '') AS last_purchase_at
-                    FROM orders WHERE user_id=? AND COALESCE(payment_verified_at,'')<>''
-                    AND COALESCE(delivered_at,'')<>''
-                    AND UPPER(TRIM(COALESCE(status,''))) IN ({status_placeholders})
-                    AND LOWER(TRIM(COALESCE(currency,'تومان'))) IN ('تومان','toman','irt')""",
-                    (int(uid), *delivered_statuses)).fetchone()
+                purchase_summary = con.execute(f"""SELECT
+                    COUNT(*) AS total_order_count,
+                    SUM(CASE WHEN COALESCE(payment_verified_at,'')<>'' AND COALESCE(delivered_at,'')<>''
+                        AND UPPER(TRIM(COALESCE(status,''))) IN ({status_placeholders}) THEN 1 ELSE 0 END) AS successful_order_count,
+                    COALESCE(SUM(CASE WHEN COALESCE(payment_verified_at,'')<>'' AND COALESCE(delivered_at,'')<>''
+                        AND UPPER(TRIM(COALESCE(status,''))) IN ({status_placeholders})
+                        AND LOWER(TRIM(COALESCE(currency,'تومان'))) IN ('تومان','toman','irt') THEN price ELSE 0 END),0) AS total_purchase_toman,
+                    COALESCE(MAX(CASE WHEN COALESCE(payment_verified_at,'')<>'' AND COALESCE(delivered_at,'')<>''
+                        AND UPPER(TRIM(COALESCE(status,''))) IN ({status_placeholders}) THEN NULLIF(delivered_at,'') ELSE '' END),'') AS last_purchase_at,
+                    SUM(CASE WHEN LOWER(TRIM(COALESCE(status,''))) IN ({cancelled_placeholders})
+                        OR LOWER(COALESCE(status,'')) LIKE '%refund%' OR LOWER(COALESCE(status,'')) LIKE '%استرداد%'
+                        OR LOWER(COALESCE(status,'')) LIKE '%بازپرداخت%' OR LOWER(COALESCE(status,'')) LIKE '%مرجوع%' THEN 1 ELSE 0 END) AS cancelled_order_count,
+                    SUM(CASE WHEN NOT (LOWER(TRIM(COALESCE(status,''))) IN ({cancelled_placeholders})
+                        OR LOWER(COALESCE(status,'')) LIKE '%refund%' OR LOWER(COALESCE(status,'')) LIKE '%استرداد%'
+                        OR LOWER(COALESCE(status,'')) LIKE '%بازپرداخت%' OR LOWER(COALESCE(status,'')) LIKE '%مرجوع%')
+                        AND NOT (COALESCE(payment_verified_at,'')<>'' AND COALESCE(delivered_at,'')<>''
+                            AND UPPER(TRIM(COALESCE(status,''))) IN ({status_placeholders})) THEN 1 ELSE 0 END) AS pending_order_count
+                    FROM orders WHERE user_id=?""",
+                    (*delivered_statuses, *delivered_statuses, *delivered_statuses,
+                     *cancelled_statuses, *cancelled_statuses, *delivered_statuses, int(uid))).fetchone()
             return _miniapp_send_json(handler, 200, {"ok": True, "summary": dict(purchase_summary or {})})
         if route == "/api/miniapp/google/accounts":
             _miniapp_google_ensure_schema()
@@ -22076,6 +22400,10 @@ def _miniapp_http_post(handler, route, method):
                 valid_until = now + timedelta(days=int(point_cfg["coupon_valid_days"]))
                 # Do not reserve points that are due to expire before the voucher.
                 safe_points = int(con.execute("SELECT COALESCE(SUM(points),0) FROM customer_purchase_points_ledger WHERE user_id=? AND status='ACTIVE' AND expires_at>?", (uid, valid_until.isoformat(timespec="seconds"))).fetchone()[0] or 0)
+                try:
+                    safe_points += int(con.execute("SELECT COALESCE(SUM(points),0) FROM referral_bonus_points_ledger WHERE referrer_id=? AND status='ACTIVE'", (uid,)).fetchone()[0] or 0)
+                except sqlite3.Error:
+                    pass
                 reserved = int(con.execute("SELECT COALESCE(SUM(points_reserved),0) FROM customer_points_redemptions WHERE user_id=? AND status='ISSUED' AND expires_at>?", (uid, now.isoformat(timespec="seconds"))).fetchone()[0] or 0)
                 if requested_points > max(0, safe_points - reserved):
                     raise ValueError("بخشی از امتیازهای شما نزدیک انقضاست؛ مقدار کمتری انتخاب کن یا بعداً دوباره تلاش کن.")
@@ -23881,7 +24209,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
                     "schema_ready": database_ready, "missing_tables": missing,
                     "assets_ready": assets_ready, "missing_assets": missing_assets,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
-                    "build": "2026.12.11-nexfai-static-assets-r92",
+                    "build": "2026.12.11-nexfai-account-r95",
                 })
             except Exception:
                 logger.exception("Mini App readiness probe failed")
@@ -27326,7 +27654,13 @@ def _ensure_rewards_security_schema():
         add_column("referral_bonus_points_ledger", "revoked_at", "TEXT NOT NULL DEFAULT ''")
         add_column("referral_bonus_points_ledger", "revoked_by", "INTEGER")
         add_column("referral_bonus_points_ledger", "admin_note", "TEXT NOT NULL DEFAULT ''")
+        # New order-qualified invite rewards are attributed to their source order
+        # so their 5,000-Toman liability is charged to that order's shared pool.
+        add_column("referral_bonus_points_ledger", "source_order_id", "INTEGER")
+        add_column("referral_bonus_points_ledger", "reward_toman", "INTEGER NOT NULL DEFAULT 5000")
+        con.execute("UPDATE referral_bonus_points_ledger SET reward_toman=points*100 WHERE reward_toman<=0")
         con.execute("CREATE INDEX IF NOT EXISTS idx_referral_bonus_owner ON referral_bonus_points_ledger(referrer_id,status,id DESC)")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_referral_bonus_source_order ON referral_bonus_points_ledger(source_order_id,status)")
 
         con.execute("""CREATE TABLE IF NOT EXISTS referral_commissions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27708,7 +28042,7 @@ def _referral_bonus_qualification_settings(con=None):
     return {"points": 50, "qualification_event": event, "enabled": event != "disabled"}
 
 
-def _referral_bonus_issue_for_user(referred_user_id, event_name):
+def _referral_bonus_issue_for_user(referred_user_id, event_name, source_order_id=None):
     """Award the separate 50-point invite bonus once, only after the configured event."""
     referred_uid = int(referred_user_id or 0)
     event = str(event_name or "").strip().lower()
@@ -27725,10 +28059,37 @@ def _referral_bonus_issue_for_user(referred_user_id, event_name):
         referrer_uid = int(row["referred_by"] or 0)
         if referrer_uid <= 0 or referrer_uid == referred_uid:
             return None
+        source_oid = int(source_order_id or 0)
+        if event == "first_order_delivered":
+            if source_oid <= 0:
+                logger.warning("Referral bonus withheld: source order id is missing for referred_user_id=%s", referred_uid)
+                return None
+            order = con.execute("""SELECT id,user_id,price,currency,status,delivered_at,payment_verified_at,
+                reward_supplier_cost_snapshot,reward_supplier_fee_snapshot,reward_direct_cost_snapshot,
+                reward_net_profit_snapshot_toman,coupon_code,coupon_discount
+                FROM orders WHERE id=? AND user_id=?""", (source_oid, referred_uid)).fetchone()
+            if not order or not _customer_order_is_reward_eligible(order):
+                return None
+            order_for_profit = dict(order)
+            code = str(order["coupon_code"] or "").strip()
+            coupon = max(0, int(order["coupon_discount"] or 0)) if code else 0
+            if coupon:
+                order_for_profit["price"] = int(order["price"] or 0) + coupon
+            baseline_profit = _customer_order_net_profit(order_for_profit)
+            if baseline_profit is None or baseline_profit <= 0:
+                logger.warning("Referral 50-point bonus withheld: order profit is unverified for order_id=%s", source_oid)
+                return None
+            purchase_points_reward = int(con.execute("SELECT COALESCE(SUM(reward_toman),0) FROM customer_purchase_points_ledger WHERE order_id=? AND status IN ('ACTIVE','EXPIRED')", (source_oid,)).fetchone()[0] or 0)
+            existing_commission = int(con.execute("SELECT COALESCE(SUM(commission_toman),0) FROM referral_commissions WHERE order_id=? AND status IN ('AVAILABLE','REVIEW','CREDITED_WALLET')", (source_oid,)).fetchone()[0] or 0)
+            referral_bonus_liability = 50 * 100
+            committed = coupon + purchase_points_reward + existing_commission + referral_bonus_liability
+            if committed > _customer_reward_budget_toman(baseline_profit):
+                logger.warning("Referral 50-point bonus withheld: shared reward budget exhausted for order_id=%s", source_oid)
+                return None
         cur = con.execute("""INSERT OR IGNORE INTO referral_bonus_points_ledger
-            (referrer_id,referred_user_id,points,qualification_event,status,reason,created_at)
-            VALUES(?,?,50,?,'ACTIVE',?,?)""",
-            (referrer_uid, referred_uid, event, "پاداش ۵۰ امتیازی دعوت واجد شرایط", iran_timestamp_now()))
+            (referrer_id,referred_user_id,points,qualification_event,status,reason,created_at,source_order_id,reward_toman)
+            VALUES(?,?,50,?,'ACTIVE',?,?,?,5000)""",
+            (referrer_uid, referred_uid, event, "پاداش ۵۰ امتیازی دعوت واجد شرایط", iran_timestamp_now(), source_oid if source_oid > 0 else None))
         restored = False
         if cur.rowcount != 1:
             if event == "kyc_verified":
@@ -27738,6 +28099,18 @@ def _referral_bonus_issue_for_user(referred_user_id, event_name):
                     WHERE referred_user_id=? AND referrer_id=? AND status='REVOKED'""",
                     (event, referred_uid, referrer_uid))
                 restored = restored_cur.rowcount == 1
+            elif event == "first_order_delivered" and source_oid > 0:
+                prior = con.execute("SELECT admin_note,revoked_by FROM referral_bonus_points_ledger WHERE referred_user_id=? AND referrer_id=? AND status='REVOKED' AND qualification_event='first_order_delivered'", (referred_uid, referrer_uid)).fetchone()
+                prior_note = str(prior["admin_note"] or "") if prior else ""
+                # A refund-revoked first-order bonus may be re-qualified by a later
+                # first valid delivery; a manager/security revocation never is.
+                if prior and prior["revoked_by"] is None and "استرداد سفارش واجد شرایط" in prior_note:
+                    restored_cur = con.execute("""UPDATE referral_bonus_points_ledger
+                        SET status='ACTIVE',source_order_id=?,reward_toman=5000,revoked_at='',revoked_by=NULL,
+                            admin_note=admin_note || char(10) || 'فعال‌سازی دوباره پس از سفارش واجد شرایط جدید'
+                        WHERE referred_user_id=? AND referrer_id=? AND status='REVOKED' AND qualification_event='first_order_delivered'""",
+                        (source_oid, referred_uid, referrer_uid))
+                    restored = restored_cur.rowcount == 1
             if not restored:
                 return None
         # Re-evaluate the inviter's VIP state in the same transaction so the
@@ -27782,7 +28155,7 @@ def _referral_bonus_issue_after_order(order_id):
                 (int(row["user_id"]), int(order_id))).fetchone()[0]
             if int(older or 0) > 0:
                 return None
-        return _referral_bonus_issue_for_user(int(row["user_id"]), "first_order_delivered")
+        return _referral_bonus_issue_for_user(int(row["user_id"]), "first_order_delivered", source_order_id=int(order_id))
     except Exception:
         logger.exception("Referral 50-point bonus processing failed for order_id=%s", order_id)
         return None
@@ -27882,6 +28255,7 @@ def _earnings_create_commission_for_order(con, order_id, actor_admin_id=None):
     row = con.execute("""SELECT o.id,o.user_id,o.price,o.currency,o.status,o.delivered_at,o.payment_verified_at,
             o.reward_supplier_cost_snapshot,o.reward_supplier_fee_snapshot,o.reward_direct_cost_snapshot,
             o.reward_net_profit_snapshot_toman,o.reward_referrer_snapshot_id,o.reward_customer_tier_snapshot,
+            o.coupon_code,o.coupon_discount,
             o.reward_rate_snapshot_pct,o.reward_eligible_snapshot,o.created_at,
             o.reward_cost_entered_by,u.referred_by,p.purchase_cost_toman,p.supplier_fee_toman,p.direct_cost_toman
         FROM orders o JOIN users u ON u.user_id=o.user_id
@@ -27906,16 +28280,24 @@ def _earnings_create_commission_for_order(con, order_id, actor_admin_id=None):
     direct_cost = int(row["reward_direct_cost_snapshot"] or 0)
     revenue = int(row["price"] or 0)
     configured_profit = row["reward_net_profit_snapshot_toman"]
-    if revenue <= 0 or supplier_fee < 0 or direct_cost < 0:
+    coupon_code = str(row["coupon_code"] or "").strip().upper()
+    coupon_discount = max(0, int(row["coupon_discount"] or 0))
+    # Any recorded order coupon is a customer discount charged to the shared
+    # per-order reward pool. Add it back to recover baseline profit; commission
+    # is calculated from actual post-discount profit and only remaining budget.
+    reward_discount = coupon_discount if coupon_code else 0
+    if revenue <= 0 or supplier_fee < 0 or direct_cost < 0 or reward_discount > revenue:
         return None
+    baseline_revenue = revenue + reward_discount
     if configured_profit is not None:
-        # The owner explicitly configured the actual net profit for this service.
-        # Keep the stored cost breakdown arithmetically consistent for audit.
-        net_profit = int(configured_profit)
-        if net_profit <= 0 or net_profit + supplier_fee + direct_cost > revenue:
+        # Product-level configured profit is snapshotted before the LP reward.
+        baseline_net_profit = int(configured_profit)
+        if (baseline_net_profit <= 0
+                or baseline_net_profit + supplier_fee + direct_cost > baseline_revenue):
             logger.warning("Configured referral profit is invalid for order_id=%s", oid)
             return None
-        supplier_cost = revenue - net_profit - supplier_fee - direct_cost
+        net_profit = baseline_net_profit - reward_discount
+        supplier_cost = baseline_revenue - baseline_net_profit - supplier_fee - direct_cost
         profit_source = "MANUAL_PRODUCT"
     else:
         if supplier_cost_snapshot is None:
@@ -27926,8 +28308,9 @@ def _earnings_create_commission_for_order(con, order_id, actor_admin_id=None):
         if supplier_cost < 0:
             return None
         net_profit = revenue - supplier_cost - supplier_fee - direct_cost
+        baseline_net_profit = net_profit + reward_discount
         profit_source = "COST_BREAKDOWN"
-    if net_profit <= 0:
+    if net_profit <= 0 or baseline_net_profit <= 0:
         return None
 
     # Commission rate belongs to the referrer (the bot owner's invited user),
@@ -27950,6 +28333,26 @@ def _earnings_create_commission_for_order(con, order_id, actor_admin_id=None):
     valid_snapshot_rates = {Decimal("5"), Decimal("6"), Decimal("7"), Decimal("8"), Decimal("9")}
     rate = snapshotted_rate if snapshotted_rate in valid_snapshot_rates else Decimal(str(referrer_tier["rate_pct"]))
     commission = int((Decimal(net_profit) * rate / Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    purchase_points_reward = 0
+    referral_points_reward = 0
+    try:
+        purchase_points_reward = int(con.execute(
+            "SELECT COALESCE(SUM(reward_toman),0) FROM customer_purchase_points_ledger WHERE order_id=? AND status IN ('ACTIVE','EXPIRED')",
+            (oid,)
+        ).fetchone()[0] or 0)
+        referral_points_reward = int(con.execute(
+            "SELECT COALESCE(SUM(reward_toman),0) FROM referral_bonus_points_ledger WHERE source_order_id=? AND status='ACTIVE'",
+            (oid,)
+        ).fetchone()[0] or 0)
+    except sqlite3.Error:
+        logger.exception("Could not read loyalty/referral point reward liability for order_id=%s", oid)
+        return None
+    reward_budget_remaining = _customer_reward_budget_remaining_toman(
+        baseline_net_profit, reward_discount + purchase_points_reward + referral_points_reward
+    )
+    # Customer discounts and both purchase/referral point liabilities are charged
+    # first; referral commission may only consume the remaining shared pool.
+    commission = min(commission, reward_budget_remaining)
     con.execute("UPDATE orders SET reward_rate_snapshot_pct=?,reward_referrer_snapshot_id=?,reward_customer_tier_snapshot=?,reward_eligible_snapshot=1 WHERE id=?",
                 (float(rate), referrer_id, referrer_tier_key, oid))
     if commission <= 0:
@@ -27975,6 +28378,41 @@ def _earnings_create_commission_for_order(con, order_id, actor_admin_id=None):
     }
 
 
+def _referral_commission_recover_debts_in_connection(con, referrer_id, gross_commission_toman, current_order_id, actor_admin_id=None):
+    """Withhold later referral commissions to recover spent commissions from refunded orders."""
+    _referral_commission_reversal_ensure_schema(con)
+    uid = int(referrer_id)
+    remaining = max(0, int(gross_commission_toman))
+    recovered = 0
+    now_text = iran_timestamp_now()
+    rows = con.execute("SELECT id,source_order_id,outstanding_toman FROM referral_commission_reversal_debts WHERE referrer_id=? AND status='OPEN' AND outstanding_toman>0 ORDER BY id", (uid,)).fetchall()
+    for debt in rows:
+        if remaining <= 0:
+            break
+        outstanding = max(0, int(debt["outstanding_toman"] or 0))
+        take = min(remaining, outstanding)
+        if take <= 0:
+            continue
+        reference = f"referral-debt-recovery-order:{int(current_order_id)}:{int(debt['id'])}"
+        account = con.execute("SELECT balance FROM users WHERE user_id=?", (uid,)).fetchone()
+        if not account:
+            raise RuntimeError(f"referrer wallet missing while recovering commission debt for user {uid}")
+        balance = int(account["balance"] or 0)
+        # This is a withholding from the new commission, not a second debit from wallet balance.
+        con.execute("""INSERT OR IGNORE INTO wallet_transactions
+            (user_id,amount,balance_after,kind,reference,reason,actor_admin_id,created_at,metadata)
+            VALUES(?,? ,?,'referral_commission_debt_recovery',?,?,?, ?,?)""",
+            (uid, -take, balance, reference,
+             f"تهاتر بدهی پورسانت سفارش مستردشده #{int(debt['source_order_id'])}", actor_admin_id, now_text,
+             json.dumps({"source_order_id": int(debt["source_order_id"]), "recovery_order_id": int(current_order_id),
+                         "debt_id": int(debt["id"]), "withheld_from_commission": True}, separators=(",", ":"))))
+        con.execute("UPDATE referral_commission_reversal_debts SET outstanding_toman=MAX(0,outstanding_toman-?),recovered_toman=recovered_toman+?,status=CASE WHEN outstanding_toman-?<=0 THEN 'RECOVERED' ELSE 'OPEN' END,updated_at=? WHERE id=? AND status='OPEN'",
+                    (take, take, take, now_text, int(debt["id"])))
+        remaining -= take
+        recovered += take
+    return recovered
+
+
 def _record_referral_commission_after_delivery(order_id, actor_admin_id=None):
     """Atomically create and deposit a new eligible referral commission into the internal wallet."""
     # Purchase loyalty points are independent from referral commissions and use a separate ledger.
@@ -27987,42 +28425,54 @@ def _record_referral_commission_after_delivery(order_id, actor_admin_id=None):
             if not created:
                 return None
             uid = int(created["referrer_id"])
-            amount = int(created["commission_toman"])
-            if uid <= 0 or amount <= 0:
+            gross_amount = int(created["commission_toman"])
+            if uid <= 0 or gross_amount <= 0:
                 raise ValueError("شناسه معرف یا مبلغ پورسانت معتبر نیست.")
             reference = f"referral-commission-order:{int(created['order_id'])}"
             account = con.execute("SELECT balance FROM users WHERE user_id=?", (uid,)).fetchone()
             if not account:
                 raise RuntimeError("حساب کیف پول معرف پیدا نشد؛ تراکنش پورسانت لغو شد.")
             old_balance = int(account["balance"] or 0)
-            new_balance = old_balance + amount
-            if new_balance < 0 or new_balance > 9_000_000_000_000_000:
-                raise OverflowError("موجودی کیف پول از محدوده امن عددی خارج می‌شود.")
-            updated = con.execute("UPDATE users SET balance=? WHERE user_id=?", (new_balance, uid))
-            if updated.rowcount != 1:
-                raise RuntimeError("به‌روزرسانی کیف پول معرف انجام نشد.")
             now_text = iran_timestamp_now()
-            metadata = json.dumps({"order_id": int(created["order_id"]), "referred_user_id": int(created["referred_user_id"]),
-                "net_profit_toman": int(created["net_profit_toman"]), "rate_percent": float(created["rate_percent"]),
-                "referrer_level_key": str(created.get("referrer_level_key") or ""),
-                "profit_source": str(created["profit_source"])}, ensure_ascii=False, separators=(",", ":"))
-            con.execute("""INSERT INTO wallet_transactions
-                (user_id,amount,balance_after,kind,reference,reason,actor_admin_id,created_at,metadata)
-                VALUES(?,?,?,'referral_commission',?,?,?, ?,?)""",
-                (uid, amount, new_balance, reference, f"پورسانت مستقیم سفارش زیرمجموعه #{created['order_id']}", actor_admin_id, now_text, metadata))
-            con.execute("""INSERT INTO earnings_operations
-                (reference,user_id,operation_type,amount_toman,status,created_at,idempotency_key,requested_amount_toman)
-                VALUES(?,?,'TRANSFER_WALLET',?,'COMPLETED',?,?,?)""",
-                (reference, uid, amount, now_text, reference, amount))
-            con.execute("UPDATE referral_commissions SET status='CREDITED_WALLET',reviewed_at=?,reviewed_by=?,admin_note=? WHERE order_id=? AND status='AVAILABLE'",
-                (now_text, actor_admin_id, "واریز مستقیم و اتمیک به کیف پول داخلی معرف", int(created["order_id"])))
+            debt_recovered = _referral_commission_recover_debts_in_connection(
+                con, uid, gross_amount, int(created["order_id"]), actor_admin_id
+            )
+            net_amount = max(0, gross_amount - debt_recovered)
+            new_balance = old_balance + net_amount
+            if new_balance > 9_000_000_000_000_000:
+                raise OverflowError("موجودی کیف پول از محدوده امن عددی خارج می‌شود.")
+            if net_amount:
+                updated = con.execute("UPDATE users SET balance=? WHERE user_id=?", (new_balance, uid))
+                if updated.rowcount != 1:
+                    raise RuntimeError("به‌روزرسانی کیف پول معرف انجام نشد.")
+                metadata = json.dumps({"order_id": int(created["order_id"]), "referred_user_id": int(created["referred_user_id"]),
+                    "net_profit_toman": int(created["net_profit_toman"]), "rate_percent": float(created["rate_percent"]),
+                    "gross_commission_toman": gross_amount, "recovered_prior_debt_toman": debt_recovered,
+                    "referrer_level_key": str(created.get("referrer_level_key") or ""),
+                    "profit_source": str(created["profit_source"])}, ensure_ascii=False, separators=(",", ":"))
+                con.execute("""INSERT INTO wallet_transactions
+                    (user_id,amount,balance_after,kind,reference,reason,actor_admin_id,created_at,metadata)
+                    VALUES(?,?,?,'referral_commission',?,?,?, ?,?)""",
+                    (uid, net_amount, new_balance, reference, f"پورسانت خالص سفارش زیرمجموعه #{created['order_id']}", actor_admin_id, now_text, metadata))
+                con.execute("""INSERT INTO earnings_operations
+                    (reference,user_id,operation_type,amount_toman,status,created_at,idempotency_key,requested_amount_toman)
+                    VALUES(?,?,'TRANSFER_WALLET',?,'COMPLETED',?,?,?)""",
+                    (reference, uid, net_amount, now_text, reference, gross_amount))
+            status = "CREDITED_WALLET" if net_amount > 0 else "OFFSET_DEBT"
+            note = f"پورسانت ناخالص {gross_amount:,} تومان؛ تهاتر بدهی قبلی {debt_recovered:,} تومان؛ واریز خالص {net_amount:,} تومان"
+            con.execute("UPDATE referral_commissions SET status=?,reviewed_at=?,reviewed_by=?,admin_note=? WHERE order_id=? AND status='AVAILABLE'",
+                (status, now_text, actor_admin_id, note, int(created["order_id"])))
             created["wallet_balance_after"] = new_balance
+            created["wallet_amount_credited"] = net_amount
+            created["debt_recovered_toman"] = debt_recovered
         _earnings_notify_telegram(
             created["referrer_id"],
             f"💰 پورسانت زیرمجموعه به کیف پول شما واریز شد | سفارش #{created['order_id']}\n"
             f"سطح دعوت‌کننده: {created['referrer_level']} | نرخ پورسانت شما: {created['rate_percent']:g}%\n"
             f"سود خالص سفارش: {created['net_profit_toman']:,} تومان\n"
-            f"واریزی به کیف پول: {created['commission_toman']:,} تومان\n"
+            f"پورسانت ناخالص: {created['commission_toman']:,} تومان\n"
+            f"تهاتر بدهی قبلی: {int(created.get('debt_recovered_toman') or 0):,} تومان\n"
+            f"واریزی خالص به کیف پول: {int(created.get('wallet_amount_credited') or 0):,} تومان\n"
             f"موجودی جدید: {created['wallet_balance_after']:,} تومان\n"
             "این اعتبار فقط برای خرید خدمات داخل ربات قابل استفاده است و برداشت نقدی ندارد."
         )
