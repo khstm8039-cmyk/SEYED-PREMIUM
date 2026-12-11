@@ -36,27 +36,22 @@ for path in python_files:
     ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
 source = (root / "bot.py").read_text(encoding="utf-8")
-tree = ast.parse(source)
-embedded = None
-for node in ast.walk(tree):
-    if isinstance(node, ast.Assign) and any(
-        isinstance(target, ast.Name) and target.id == "_MINIAPP_EMBEDDED_ASSETS_GZIP_B64"
-        for target in node.targets
-    ):
-        embedded = ast.literal_eval(node.value)
-        break
-if not isinstance(embedded, dict) or not embedded:
-    raise SystemExit("Embedded Mini App CSS/JS payload is missing.")
+if "_MINIAPP_EMBEDDED_ASSETS_GZIP_B64" in source:
+    raise SystemExit("Embedded Base64/GZIP Mini App source is still present.")
+if "subprocess.run(" in source:
+    raise SystemExit("External subprocess execution remains in bot.py.")
 
-js_payloads = []
-for name, payload in embedded.items():
-    raw = gzip.decompress(base64.b64decode(payload, validate=True))
-    if name.endswith(".js"):
-        js_path = work / pathlib.Path(name).name
-        js_path.write_bytes(raw)
-        js_payloads.append(js_path)
-if not js_payloads:
-    raise SystemExit("Embedded Mini App JavaScript is missing.")
+static_paths = [
+    "miniapp/miniapp-services.nexfai-r88.css",
+    "miniapp/miniapp-services.nexfai-r88.js",
+    "miniapp/payment-guide.webp",
+]
+asset_root = root / "veltra_assets"
+for relative in static_paths:
+    path = asset_root / relative
+    if not path.is_file() or path.stat().st_size <= 0:
+        raise SystemExit(f"Required static asset is missing: {relative}")
+js_payloads = [asset_root / "miniapp/miniapp-services.nexfai-r88.js"]
 
 archive_path = root / "veltra_assets.zip"
 with zipfile.ZipFile(archive_path) as archive:
@@ -79,7 +74,7 @@ with zipfile.ZipFile(archive_path) as archive:
             raise SystemExit(f"Asset SHA-256 mismatch: {rel}")
 
 print(f"Python AST checks passed ({len(python_files)} modules).")
-print(f"Embedded Mini App JavaScript extracted ({len(js_payloads)} file(s)).")
+print(f"Standalone Mini App JavaScript found ({len(js_payloads)} file(s)).")
 print(f"Asset archive and manifest verified ({len(entries)} assets).")
 PY
 
@@ -90,31 +85,7 @@ PY
   "$ROOT_DIR/veltra_research.py"
 
 if command -v node >/dev/null 2>&1; then
-  "$PYTHON_BIN" - "$ROOT_DIR/bot.py" "$WORK_DIR" <<'PY'
-import ast
-import base64
-import gzip
-import pathlib
-import sys
-
-source_path = pathlib.Path(sys.argv[1])
-work = pathlib.Path(sys.argv[2])
-tree = ast.parse(source_path.read_text(encoding="utf-8"))
-for node in ast.walk(tree):
-    if isinstance(node, ast.Assign) and any(
-        isinstance(target, ast.Name) and target.id == "_MINIAPP_EMBEDDED_ASSETS_GZIP_B64"
-        for target in node.targets
-    ):
-        for name, payload in ast.literal_eval(node.value).items():
-            if name.endswith(".js"):
-                (work / pathlib.Path(name).name).write_bytes(
-                    gzip.decompress(base64.b64decode(payload, validate=True))
-                )
-        break
-PY
-  while IFS= read -r js_file; do
-    node --check "$js_file"
-  done < <(find "$WORK_DIR" -maxdepth 1 -type f -name '*.js' -print)
+  node --check "$ROOT_DIR/veltra_assets/miniapp/miniapp-services.nexfai-r88.js"
   echo "JavaScript syntax checks passed."
 else
   echo "Node.js not installed; JavaScript syntax check skipped." >&2
