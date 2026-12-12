@@ -1,8 +1,10 @@
-"""NEXFAI 💎 | NEXFAI Telegram storefront — single-file application.
+"""NEXFAI 💎 | NEXFAI Telegram storefront — consolidated application entry point.
 
 Build: 2026.12.12-nexfai-store-r100
-All application Python logic and Mini App CSS/JavaScript are embedded in this file.
-Image assets and the SQLite database remain external; secrets use environment variables.
+Core orchestration is here; service modules load from the adjacent nexfai_modules.zip.
+The AI core stays as veltra_ai.py because it resolves local asset and backup paths.
+Mini App CSS/JavaScript and image assets remain in the adjacent veltra_assets.zip.
+The SQLite database and secrets remain external and must use persistent storage/host Secrets.
 """
 from __future__ import annotations
 
@@ -47,6 +49,27 @@ from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_HALF_UP, ROU
 from datetime import datetime, date, time as datetime_time, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo
+
+# Consolidated NEXFAI service modules are loaded directly from this ZIP archive.
+# zipimport keeps each original module name/import path available without unpacking.
+_NEXFAI_MODULE_ARCHIVE = Path(__file__).resolve().with_name("nexfai_modules.zip")
+if _NEXFAI_MODULE_ARCHIVE.is_file():
+    _archive_path = str(_NEXFAI_MODULE_ARCHIVE)
+    if _archive_path not in sys.path:
+        sys.path.insert(0, _archive_path)
+else:
+    _loose_modules = Path(__file__).resolve().parent
+    _required_modules = (
+        "veltra_enterprise.py", "bulk_order_engine.py", "vpn_config_engine.py",
+        "instagram_engine.py", "facebook_engine.py", "tiktok_engine.py",
+        "ai_universe.py", "referral_policy.py",
+    )
+    _missing_modules = [name for name in _required_modules if not (_loose_modules / name).is_file()]
+    if _missing_modules:
+        raise RuntimeError(
+            "NEXFAI service module archive is missing and loose modules are incomplete: "
+            + ", ".join(_missing_modules)
+        )
 
 import veltra_enterprise as _veltra_enterprise
 import bulk_order_engine as _bulk_engine
@@ -1032,10 +1055,7 @@ def bot_text(key):
         return key
     settings = load_bot_settings()
     value = settings.get(key, settings.get("texts", {}).get(key, item[1]))
-    rendered = normalize_public_brand_text(value)
-    if key in {"welcome", "main_menu"} and not rendered.startswith("\u2800"):
-        rendered = "\u2800\n" + rendered
-    return rendered
+    return normalize_public_brand_text(value)
 
 
 logging.basicConfig(
@@ -27302,26 +27322,17 @@ def ensure_user_security_schema():
         con.execute("CREATE INDEX IF NOT EXISTS idx_admin_audit_created ON admin_audit_log(id DESC)")
 
 
-_USER_BLOCK_CACHE = {}
-
-
 def is_user_blocked(user_id):
-    """Return the persistent block state with a short 5s TTL cache. The owner account is never blockable."""
+    """Return the persistent block state. The owner account is never blockable."""
     try:
         uid = int(user_id)
     except (TypeError, ValueError, OverflowError):
         return True
     if uid <= 0 or uid == ADMIN_ID:
         return False
-    now_ts = time.monotonic()
-    cached = _USER_BLOCK_CACHE.get(uid)
-    if cached and (now_ts - cached[1]) < 5.0:
-        return cached[0]
     try:
         with db() as con:
-            blocked = con.execute("SELECT 1 FROM user_blocks WHERE user_id=? LIMIT 1", (uid,)).fetchone() is not None
-        _USER_BLOCK_CACHE[uid] = (blocked, now_ts)
-        return blocked
+            return con.execute("SELECT 1 FROM user_blocks WHERE user_id=? LIMIT 1", (uid,)).fetchone() is not None
     except sqlite3.Error:
         # Fail closed for ordinary users if the access-control store cannot be checked.
         logger.exception("Could not read persistent user block state; access denied safely")
@@ -27361,7 +27372,7 @@ def set_user_block(user_id, admin_id, blocked, reason=''):
             if not already_blocked:
                 log_admin_action(con, actor, 'user_blocked', uid, reason or 'مسدودسازی از پنل مدیریت')
         else:
-            cur = _USER_BLOCK_CACHE.clear(); con.execute("DELETE FROM user_blocks WHERE user_id=?", (uid,))
+            cur = con.execute("DELETE FROM user_blocks WHERE user_id=?", (uid,))
             if cur.rowcount:
                 log_admin_action(con, actor, 'user_unblocked', uid, reason or 'رفع مسدودیت از پنل مدیریت')
         return con.execute("SELECT 1 FROM user_blocks WHERE user_id=?", (uid,)).fetchone() is not None
