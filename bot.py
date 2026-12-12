@@ -1,8 +1,10 @@
-"""NEXFAI 💎 | NEXFAI Telegram storefront — single-file application.
+"""NEXFAI 💎 | NEXFAI Telegram storefront — consolidated application entry point.
 
-Build: 2026.12.11-nexfai-referral-r97
-All application Python logic and Mini App CSS/JavaScript are embedded in this file.
-Image assets and the SQLite database remain external; secrets use environment variables.
+Build: 2026.12.12-nexfai-store-r100
+Core orchestration is here; service modules load from the adjacent nexfai_modules.zip.
+The AI core stays as veltra_ai.py because it resolves local asset and backup paths.
+Mini App CSS/JavaScript and image assets remain in the adjacent veltra_assets.zip.
+The SQLite database and secrets remain external and must use persistent storage/host Secrets.
 """
 from __future__ import annotations
 
@@ -48,7 +50,34 @@ from datetime import datetime, date, time as datetime_time, timedelta, timezone
 from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo
 
+# Consolidated NEXFAI service modules are loaded directly from this ZIP archive.
+# zipimport keeps each original module name/import path available without unpacking.
+_NEXFAI_MODULE_ARCHIVE = Path(__file__).resolve().with_name("nexfai_modules.zip")
+if _NEXFAI_MODULE_ARCHIVE.is_file():
+    _archive_path = str(_NEXFAI_MODULE_ARCHIVE)
+    if _archive_path not in sys.path:
+        sys.path.insert(0, _archive_path)
+else:
+    _loose_modules = Path(__file__).resolve().parent
+    _required_modules = (
+        "veltra_enterprise.py", "bulk_order_engine.py", "vpn_config_engine.py",
+        "instagram_engine.py", "facebook_engine.py", "tiktok_engine.py",
+        "ai_universe.py", "referral_policy.py",
+    )
+    _missing_modules = [name for name in _required_modules if not (_loose_modules / name).is_file()]
+    if _missing_modules:
+        raise RuntimeError(
+            "NEXFAI service module archive is missing and loose modules are incomplete: "
+            + ", ".join(_missing_modules)
+        )
+
 import veltra_enterprise as _veltra_enterprise
+import bulk_order_engine as _bulk_engine
+import vpn_config_engine as _vpn_engine
+import instagram_engine as _ig_engine
+import facebook_engine as _fb_engine
+import tiktok_engine as _tt_engine
+import ai_universe
 from referral_policy import (
     REFERRAL_COMMISSION_RATES,
     analyze_referral_order_window,
@@ -1616,6 +1645,8 @@ def init_db():
     finally:
         setup.close()
     with db() as con:
+        _bulk_engine.ensure_bulk_order_schema(con)
+        _vpn_engine.ensure_vpn_schema(con)
         con.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 user_id INTEGER PRIMARY KEY,
@@ -12186,6 +12217,10 @@ async def _callbacks_impl(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 pid = int(data.rsplit("_", 1)[1])
                 with db() as con:
                     row = con.execute("SELECT active FROM products WHERE id=?", (pid,)).fetchone()
+                    readiness = con.execute("SELECT activation_status FROM miniapp_product_content WHERE product_id=?", (pid,)).fetchone()
+                    if row and not int(row['active'] or 0) and readiness and str(readiness['activation_status'] or 'draft')=='draft':
+                        await query.answer("این قالب هنوز پیش‌نویس است؛ ابتدا تأمین، قیمت، تحویل و شرایط را تأیید کن.", show_alert=True)
+                        return
                     if not row:
                         await query.answer("محصول پیدا نشد.", show_alert=True)
                         return
@@ -16115,7 +16150,7 @@ _MINIAPP_WALLET_NOTIFY_PENDING = set()  # top-up IDs with a background admin not
 _MINIAPP_AI_LOCKS = {}
 _MINIAPP_STARS_RECONCILIATION_LOCK = threading.Lock()
 _MINIAPP_WALLET_EXTENSION_TAG = ""  # Optional extension; no wallet HTML fragment is shipped in this release.
-_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r96.css?v=20261211-nexfai-referral-r96">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r96.js?v=20261211-nexfai-referral-r96" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 1500ms linear forwards;will-change:transform}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n const reduced=!!(window.matchMedia&&window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches);\n if(reduced){minTimeReady=true;finish()}\n else window.setTimeout(()=>{minTimeReady=true;finish()},1500);\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
+_MINIAPP_HTML = '<!doctype html>\n<html lang="fa" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=5">\n<meta name="theme-color" content="#F7F6F3">\n<meta name="color-scheme" content="light">\n<meta name="application-name" content="NEXFAI PREMIUM">\n<meta property="og:title" content="NEXFAI PREMIUM">\n<meta property="og:site_name" content="NEXFAI">\n<meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">\n<title>NEXFAI PREMIUM</title>\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">\n<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.png">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-stars.png">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r97.css?v=20261211-nexfai-base-r97">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r99.css?v=20261212-nexfai-store-r99">\n<link rel="stylesheet" href="/miniapp/assets/miniapp/miniapp-services.nexfai-r100.css?v=20261212-nexfai-store-r100">\n<script>\n(()=>{\'use strict\';\nconst readParams=raw=>{try{return new URLSearchParams(String(raw||\'\').replace(/^#/,\'\').replace(/^\\?/,\'\') )}catch(_){return new URLSearchParams()}};\nconst hashParams=readParams(location.hash),queryParams=readParams(location.search);\nconst launchData=hashParams.get(\'tgWebAppData\')||queryParams.get(\'tgWebAppData\')||\'\';\nlet webAppReady=false,fallbackReady=false,expandAttempts=0,expandFallbackSent=false,eventsBound=false,swipesDisabled=false;\nconst sdk=()=>{try{return window.Telegram&&window.Telegram.WebApp||null}catch(_){return null}};\nconst supports=(w,version,method)=>{try{return typeof w[method]===\'function\'&&(typeof w.isVersionAtLeast!==\'function\'||w.isVersionAtLeast(version))}catch(_){return false}};\nconst dispatch=name=>{try{window.dispatchEvent(new Event(name))}catch(_){}};\nconst postEvent=(eventType,eventData)=>{const payload=eventData===undefined?\'\':JSON.stringify(eventData);try{const p=window.TelegramWebviewProxy;if(p&&typeof p.postEvent===\'function\'){p.postEvent(String(eventType),payload);return true}}catch(_){}try{if(window.external&&typeof window.external.notify===\'function\'){window.external.notify(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}));return true}}catch(_){}try{const h=window.webkit&&window.webkit.messageHandlers;const x=h&&(h.performAction||h.telegramWebviewProxy);if(x&&typeof x.postMessage===\'function\'){x.postMessage({eventType:String(eventType),eventData:eventData===undefined?null:eventData});return true}}catch(_){}try{if(window.parent&&window.parent!==window){window.parent.postMessage(JSON.stringify({eventType:String(eventType),eventData:eventData===undefined?null:eventData}),\'*\');return true}}catch(_){}return false};\nconst signalReady=()=>{const w=sdk();if(w&&typeof w.ready===\'function\'&&!webAppReady){try{w.ready();webAppReady=true;return true}catch(_){}}if(!fallbackReady)fallbackReady=postEvent(\'web_app_ready\');return webAppReady||fallbackReady};\nconst ensureExpanded=()=>{const w=sdk();if(!w)return false;if(w.isExpanded===true)return true;if(typeof w.expand===\'function\'&&expandAttempts<3){try{expandAttempts++;w.expand();return true}catch(_){}}if(!w.expand&&!expandFallbackSent)expandFallbackSent=postEvent(\'web_app_expand\');return false};\nconst syncViewport=()=>{try{const w=sdk(),root=document.documentElement;if(!w||w.isActive===false)return;const s=w.safeAreaInset||{},c=w.contentSafeAreaInset||{},n=v=>Math.max(0,Number(v)||0),set=(k,v)=>root.style.setProperty(k,n(v)+\'px\');set(\'--nxf-safe-top\',s.top);set(\'--nxf-safe-bottom\',s.bottom);set(\'--nxf-content-top\',c.top);set(\'--nxf-content-bottom\',c.bottom);const vv=window.visualViewport&&window.visualViewport.height;const candidates=[n(w.viewportStableHeight),n(w.viewportHeight),n(vv),n(window.innerHeight)].filter(v=>v>0);const h=candidates.length?Math.max.apply(null,candidates):n(root.clientHeight);if(h>0)root.style.setProperty(\'--nxf-app-height\',Math.ceil(h)+\'px\')}catch(_){}};\nconst scheduleViewportSync=()=>{const run=()=>syncViewport();try{requestAnimationFrame(()=>requestAnimationFrame(run))}catch(_){run()}[0,80,180,360].forEach(delay=>setTimeout(run,delay))};\nconst handleActivated=()=>{expandAttempts=0;ensureExpanded();[120,300].forEach(delay=>setTimeout(()=>{const w=sdk();if(w&&w.isActive!==false&&w.isExpanded===false)ensureExpanded()},delay));scheduleViewportSync();dispatch(\'seyed:tma-activated\')};\nconst handleDeactivated=()=>{dispatch(\'seyed:tma-deactivated\')};\nconst configure=()=>{const w=sdk();if(!w)return;signalReady();ensureExpanded();if(!swipesDisabled&&supports(w,\'7.7\',\'disableVerticalSwipes\')){try{w.disableVerticalSwipes();swipesDisabled=true}catch(_){}}try{w.setHeaderColor(\'#F7F6F3\')}catch(_){}try{w.setBackgroundColor(\'#F7F6F3\')}catch(_){}syncViewport();if(!eventsBound&&typeof w.onEvent===\'function\'){eventsBound=true;try{w.onEvent(\'viewportChanged\',event=>{if(w.isActive===false)return;syncViewport();if(event&&event.isStateStable===true&&w.isExpanded===false){ensureExpanded();scheduleViewportSync()}})}catch(_){};[\'safeAreaChanged\',\'contentSafeAreaChanged\',\'fullscreenChanged\',\'themeChanged\'].forEach(name=>{try{w.onEvent(name,scheduleViewportSync)}catch(_){}});try{w.onEvent(\'activated\',handleActivated)}catch(_){}try{w.onEvent(\'deactivated\',handleDeactivated)}catch(_){}}};\nwindow.__SEYED_MINIAPP_TMA={getInitData:()=>{try{return(sdk()&&sdk().initData)||launchData||\'\'}catch(_){return launchData||\'\'}},postEvent,ready:signalReady,expand:ensureExpanded,syncViewport:scheduleViewportSync,sdk};\nconst onReady=()=>{signalReady();configure();dispatch(\'seyed:tma-ready\')};\nif(document.readyState===\'loading\')document.addEventListener(\'DOMContentLoaded\',onReady,{once:true});else onReady();\nconst loadSdk=()=>{if(sdk()){configure();dispatch(\'seyed:tma-sdk-ready\');return}if(document.querySelector(\'script[data-nxf-telegram-sdk]\'))return;const s=document.createElement(\'script\');s.dataset.nxfTelegramSdk=\'1\';s.src=\'https://telegram.org/js/telegram-web-app.js?65\';s.async=true;s.onload=()=>{configure();dispatch(\'seyed:tma-sdk-ready\')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS=\'unavailable\';dispatch(\'seyed:tma-sdk-ready\')};document.head.appendChild(s)};\nloadSdk();\nwindow.addEventListener(\'resize\',scheduleViewportSync,{passive:true});document.addEventListener(\'visibilitychange\',()=>{if(document.visibilityState===\'visible\')scheduleViewportSync()},{passive:true});window.addEventListener(\'pageshow\',scheduleViewportSync,{passive:true});window.addEventListener(\'focus\',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener(\'resize\',scheduleViewportSync,{passive:true});\n})();\n</script>\n<script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r100.js?v=20261212-nexfai-store-r100" defer onerror="window.dispatchEvent(new CustomEvent(\'nxf:app-failed\',{detail:{reason:\'miniapp-js-load\'}}))"></script>\n<style id="nxf-entry-splash-style">\n#nxf-entry-splash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;background:#f4eef8;isolation:isolate;opacity:1;visibility:visible;pointer-events:auto}\n#nxf-entry-splash[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-bg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:center center;-webkit-user-drag:none;user-select:none}\n#nxf-entry-splash .nxf-entry-progress{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}\n#nxf-entry-splash .nxf-entry-fill{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);animation:nxf-entry-progress-run 1500ms linear forwards;will-change:transform}\n#nxf-entry-splash .nxf-entry-failure{position:absolute;left:9%;right:9%;bottom:max(28px,env(safe-area-inset-bottom));display:grid;gap:8px;justify-items:center;padding:14px 16px;border:1px solid rgba(198,161,91,.42);border-radius:16px;background:rgba(255,255,255,.92);color:#4b2b70;text-align:center;font:600 12px/1.8 Tahoma,sans-serif;box-shadow:0 6px 22px rgba(58,30,87,.09)}\n#nxf-entry-splash .nxf-entry-failure[hidden]{display:none!important}\n#nxf-entry-splash .nxf-entry-failure button{border:0;border-radius:12px;padding:8px 18px;background:#7027ce;color:#fff;font:700 12px Tahoma,sans-serif}\n@keyframes nxf-entry-progress-run{from{transform:scaleX(0)}to{transform:scaleX(1)}}\n@media(prefers-reduced-motion:reduce){#nxf-entry-splash .nxf-entry-fill{animation:none;transform:scaleX(1)}}\n</style>\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-gift.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-boost.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-members.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/crypto-coins.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/virtual-number.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/config-router.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/ai-assistant.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/special/social-platforms.webp" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/openai.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/gemini.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/claude.png" fetchpriority="low">\n<link rel="preload" as="image" href="/miniapp/assets/icons/brands/grok.png" fetchpriority="low">\n</head>\n<body>\n<div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه\u200cاندازی فروشگاه">\n  <img class="nxf-entry-bg" src="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry" alt="" decoding="async" fetchpriority="high">\n  <svg class="nxf-entry-progress" viewBox="0 0 864 1536" preserveAspectRatio="xMidYMid slice" aria-hidden="true">\n    <defs>\n      <linearGradient id="nxfEntryBar" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#e4b7ff"/>\n        <stop offset=".38" stop-color="#a64bf0"/>\n        <stop offset="1" stop-color="#6516bd"/>\n      </linearGradient>\n      <linearGradient id="nxfEntryBarShine" x1="0" y1="0" x2="0" y2="1">\n        <stop offset="0" stop-color="#fff" stop-opacity=".72"/>\n        <stop offset=".5" stop-color="#fff" stop-opacity=".12"/>\n        <stop offset="1" stop-color="#fff" stop-opacity="0"/>\n      </linearGradient>\n    </defs>\n    <rect x="140" y="1197" width="586" height="23" rx="11.5" fill="#fff" fill-opacity=".50" stroke="#9b73b9" stroke-opacity=".42" stroke-width="2"/>\n    <rect class="nxf-entry-fill" x="141" y="1198" width="584" height="21" rx="10.5" fill="url(#nxfEntryBar)"/>\n    <rect x="143" y="1199" width="580" height="5" rx="2.5" fill="url(#nxfEntryBarShine)" pointer-events="none"/>\n  </svg>\n  <div class="nxf-entry-failure" hidden>\n    <span>ارتباط با فروشگاه کامل نشد. اتصال را بررسی و دوباره تلاش کنید.</span>\n    <button type="button" onclick="location.reload()">تلاش دوباره</button>\n  </div>\n</div>\n<script id="nxf-entry-splash-control">\n(()=>{\'use strict\';\n const splash=document.getElementById(\'nxf-entry-splash\');\n if(!splash)return;\n const failure=splash.querySelector(\'.nxf-entry-failure\');\n let appReady=false,minTimeReady=false,failed=false;\n const finish=()=>{\n  if(!appReady||!minTimeReady||failed||splash.hidden)return;\n  splash.hidden=true;splash.setAttribute(\'aria-hidden\',\'true\');\n };\n const fail=()=>{\n  if(failed||splash.hidden)return;\n  failed=true;\n  if(failure)failure.hidden=false;\n };\n window.addEventListener(\'nxf:app-ready\',()=>{appReady=true;finish()},{once:true});\n window.addEventListener(\'nxf:app-failed\',fail);\n window.__NXFAI_ENTRY_FAIL=fail;\n const reduced=!!(window.matchMedia&&window.matchMedia(\'(prefers-reduced-motion: reduce)\').matches);\n if(reduced){minTimeReady=true;finish()}\n else window.setTimeout(()=>{minTimeReady=true;finish()},1500);\n window.setTimeout(()=>{if(!appReady)fail()},8000);\n})();\n</script>\n<div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>\n<noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>\n<div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>\n</body>\n</html>\n'
 _MINIAPP_HTML = _MINIAPP_HTML.replace('</body>', _MINIAPP_WALLET_EXTENSION_TAG + '</body>', 1)
 
 _MINIAPP_HTML_BYTES = _MINIAPP_HTML.encode("utf-8")
@@ -16999,6 +17034,30 @@ def _miniapp_ensure_schema():
             stock_quantity INTEGER NOT NULL DEFAULT 0, form_schema_json TEXT NOT NULL DEFAULT '[]',
             updated_at TEXT NOT NULL)""")
         con.execute("CREATE INDEX IF NOT EXISTS idx_miniapp_product_controls_inventory ON miniapp_product_controls(inventory_enabled,stock_quantity)")
+        _miniapp_ensure_product_control_stars_column(con)
+        # NEXFAI R99: rich product content and an idempotent draft catalog.
+        # Seeded rows are inactive and have no price until an owner verifies the
+        # supplier, quote, fulfillment and terms. Existing products are untouched.
+        con.execute("""CREATE TABLE IF NOT EXISTS miniapp_product_content (
+            product_id INTEGER PRIMARY KEY,
+            seed_key TEXT UNIQUE,
+            product_kind TEXT NOT NULL DEFAULT 'service',
+            subtitle TEXT NOT NULL DEFAULT '',
+            features_json TEXT NOT NULL DEFAULT '[]',
+            specifications_json TEXT NOT NULL DEFAULT '[]',
+            faq_json TEXT NOT NULL DEFAULT '[]',
+            delivery_notes TEXT NOT NULL DEFAULT '',
+            terms_text TEXT NOT NULL DEFAULT '',
+            activation_checklist_json TEXT NOT NULL DEFAULT '{}',
+            activation_status TEXT NOT NULL DEFAULT 'legacy',
+            updated_at TEXT NOT NULL
+        )""")
+        con.execute("CREATE INDEX IF NOT EXISTS idx_miniapp_product_content_status ON miniapp_product_content(activation_status)")
+        con.execute("""CREATE TABLE IF NOT EXISTS miniapp_catalog_seed_registry (
+            seed_key TEXT PRIMARY KEY,
+            product_id INTEGER NOT NULL,
+            created_at TEXT NOT NULL
+        )""")
         con.execute("""CREATE TABLE IF NOT EXISTS miniapp_user_preferences (
             user_id INTEGER PRIMARY KEY, interest_keys_json TEXT NOT NULL DEFAULT '[]',
             personalization_enabled INTEGER NOT NULL DEFAULT 0,
@@ -17054,6 +17113,1014 @@ def _miniapp_ensure_schema():
         defaults = {'welcome_title':'خدمات دیجیتال تو، در یک تجربه متفاوت.','welcome_subtitle':'همه‌چیز برای یک خرید مطمئن و ساده آماده است.','maintenance_notice':'در حال حاضر خدمات جدید موقتاً در دسترس نیستند.','announcement_text':'','accent_color':'#2d9cff','support_manager_username':'Ashraf_Tak_87'}
         for key, value in defaults.items():
             con.execute("INSERT OR IGNORE INTO miniapp_settings(setting_key,setting_value,updated_at) VALUES(?,?,?)", (key,value,iran_timestamp_now()))
+        _miniapp_seed_store_catalog(con)
+        _miniapp_ensure_ads_schema(con)
+        _miniapp_ensure_virtual_numbers_schema(con)
+
+
+
+_MINIAPP_ADS_STATUSES = (
+    "Draft",
+    "Awaiting Payment",
+    "Payment Confirmed",
+    "Preparing",
+    "Submitted",
+    "In Review",
+    "Active",
+    "On Hold",
+    "Declined",
+    "Completed",
+    "Cancelled",
+    "Failed",
+)
+
+def _miniapp_ensure_ads_schema(con):
+    """Additive, idempotent schema for NEXFAI Telegram Official Ads."""
+    con.execute("""CREATE TABLE IF NOT EXISTS miniapp_ads_settings (
+        id INTEGER PRIMARY KEY CHECK(id = 1),
+        enabled INTEGER NOT NULL DEFAULT 1,
+        allow_channel INTEGER NOT NULL DEFAULT 1,
+        allow_bot INTEGER NOT NULL DEFAULT 1,
+        allow_account INTEGER NOT NULL DEFAULT 0,
+        customer_managed_enabled INTEGER NOT NULL DEFAULT 1,
+        nexfai_managed_enabled INTEGER NOT NULL DEFAULT 0,
+        customer_fee_type TEXT NOT NULL DEFAULT 'fixed',
+        customer_fee_value INTEGER NOT NULL DEFAULT 0,
+        nexfai_fee_type TEXT NOT NULL DEFAULT 'percent',
+        nexfai_fee_value INTEGER NOT NULL DEFAULT 15,
+        min_budget_toman INTEGER NOT NULL DEFAULT 500000,
+        max_budget_toman INTEGER NOT NULL DEFAULT 500000000,
+        terms_text TEXT NOT NULL DEFAULT 'تبلیغات فقط برای کانال‌های عمومی و ربات‌های مجاز مطابق قوانین رسمی Telegram Ads ثبت می‌شود. تنظیمات هدف‌گیری پس از ایجاد کمپین در تلگرام قابل تغییر نیست و تأیید نهایی انتشار بر عهده پلتفرم رسمی تلگرام است.',
+        updated_at TEXT NOT NULL DEFAULT '',
+        updated_by INTEGER NOT NULL DEFAULT 0
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS miniapp_ads_campaigns (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        campaign_code TEXT NOT NULL UNIQUE,
+        user_id INTEGER NOT NULL,
+        order_id INTEGER DEFAULT NULL,
+        management_mode TEXT NOT NULL,
+        destination_type TEXT NOT NULL,
+        destination_link TEXT NOT NULL,
+        ad_title TEXT NOT NULL DEFAULT '',
+        ad_text TEXT NOT NULL,
+        tone TEXT NOT NULL DEFAULT 'رسمی',
+        target_channels_json TEXT NOT NULL DEFAULT '[]',
+        budget_toman INTEGER NOT NULL DEFAULT 0,
+        fee_toman INTEGER NOT NULL DEFAULT 0,
+        total_toman INTEGER NOT NULL DEFAULT 0,
+        currency TEXT NOT NULL DEFAULT 'تومان',
+        status TEXT NOT NULL DEFAULT 'Awaiting Payment',
+        status_source TEXT NOT NULL DEFAULT 'nexfai_internal',
+        official_campaign_ref TEXT NOT NULL DEFAULT '',
+        impressions INTEGER DEFAULT NULL,
+        clicks INTEGER DEFAULT NULL,
+        joins INTEGER DEFAULT NULL,
+        spent_toman INTEGER DEFAULT NULL,
+        metrics_updated_at TEXT NOT NULL DEFAULT '',
+        idempotency_key TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    )""")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_miniapp_ads_campaigns_user ON miniapp_ads_campaigns(user_id, id DESC)")
+    con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_miniapp_ads_idem ON miniapp_ads_campaigns(user_id, idempotency_key) WHERE idempotency_key <> ''")
+    con.execute("""CREATE TABLE IF NOT EXISTS miniapp_ads_status_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        campaign_id INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        source TEXT NOT NULL DEFAULT 'nexfai_internal',
+        actor_id INTEGER NOT NULL DEFAULT 0,
+        note TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+    )""")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_miniapp_ads_hist_camp ON miniapp_ads_status_history(campaign_id, id DESC)")
+    con.execute(
+        "INSERT OR IGNORE INTO miniapp_ads_settings(id, updated_at) VALUES(1, ?)",
+        (iran_timestamp_now(),),
+    )
+
+
+
+def _miniapp_ensure_virtual_numbers_schema(con):
+    """Additive, idempotent schema for NEXFAI Virtual Numbers, NUMI, OTP Inbox & Change Number."""
+    now = iran_timestamp_now()
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_providers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        adapter_type TEXT NOT NULL DEFAULT 'custom_http',
+        base_url TEXT NOT NULL DEFAULT '',
+        api_key_env TEXT NOT NULL DEFAULT '',
+        priority INTEGER NOT NULL DEFAULT 10,
+        enabled INTEGER NOT NULL DEFAULT 0,
+        supports_non_reported INTEGER NOT NULL DEFAULT 0,
+        supports_special INTEGER NOT NULL DEFAULT 0,
+        supports_change_number INTEGER NOT NULL DEFAULT 0,
+        supports_otp INTEGER NOT NULL DEFAULT 0,
+        last_status TEXT NOT NULL DEFAULT 'unconfigured',
+        last_checked_at TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_countries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        iso_code TEXT NOT NULL UNIQUE,
+        name_fa TEXT NOT NULL,
+        phone_code TEXT NOT NULL DEFAULT '',
+        flag_emoji TEXT NOT NULL DEFAULT '🌐',
+        popular INTEGER NOT NULL DEFAULT 0,
+        enabled INTEGER NOT NULL DEFAULT 0,
+        in_stock INTEGER NOT NULL DEFAULT 0,
+        starting_price_toman INTEGER NOT NULL DEFAULT 0,
+        sort_order INTEGER NOT NULL DEFAULT 100,
+        provider_code TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_services (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        service_code TEXT NOT NULL UNIQUE,
+        name_fa TEXT NOT NULL,
+        icon_key TEXT NOT NULL DEFAULT 'phone',
+        description TEXT NOT NULL DEFAULT '',
+        enabled INTEGER NOT NULL DEFAULT 1,
+        sort_order INTEGER NOT NULL DEFAULT 100,
+        created_at TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_quality_settings (
+        id INTEGER PRIMARY KEY CHECK(id = 1),
+        standard_enabled INTEGER NOT NULL DEFAULT 1,
+        non_reported_enabled INTEGER NOT NULL DEFAULT 0,
+        non_reported_markup_percent TEXT NOT NULL DEFAULT '30',
+        special_enabled INTEGER NOT NULL DEFAULT 0,
+        change_number_enabled INTEGER NOT NULL DEFAULT 1,
+        max_change_per_order INTEGER NOT NULL DEFAULT 1,
+        change_fee_toman INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_special_numbers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        country_iso TEXT NOT NULL,
+        service_code TEXT NOT NULL,
+        phone_number TEXT NOT NULL,
+        pattern_label TEXT NOT NULL DEFAULT '',
+        price_toman INTEGER NOT NULL DEFAULT 0,
+        stock_count INTEGER NOT NULL DEFAULT 0,
+        provider_code TEXT NOT NULL DEFAULT '',
+        active INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_number_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id INTEGER NOT NULL DEFAULT 0,
+        user_id INTEGER NOT NULL,
+        provider_code TEXT NOT NULL DEFAULT '',
+        provider_order_id TEXT NOT NULL DEFAULT '',
+        country_iso TEXT NOT NULL DEFAULT '',
+        service_code TEXT NOT NULL DEFAULT '',
+        quality_type TEXT NOT NULL DEFAULT 'standard',
+        phone_number TEXT NOT NULL DEFAULT '',
+        base_price_toman INTEGER NOT NULL DEFAULT 0,
+        markup_toman INTEGER NOT NULL DEFAULT 0,
+        final_price_toman INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'Waiting for message',
+        otp_code TEXT NOT NULL DEFAULT '',
+        otp_message TEXT NOT NULL DEFAULT '',
+        otp_received_at TEXT NOT NULL DEFAULT '',
+        change_count INTEGER NOT NULL DEFAULT 0,
+        expires_at TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_number_changes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        vn_order_id INTEGER NOT NULL,
+        order_id INTEGER NOT NULL DEFAULT 0,
+        user_id INTEGER NOT NULL,
+        old_phone_number TEXT NOT NULL DEFAULT '',
+        new_phone_number TEXT NOT NULL DEFAULT '',
+        reason TEXT NOT NULL DEFAULT '',
+        fee_toman INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'pending',
+        provider_ref TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_parent_orders (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        order_id INTEGER NOT NULL DEFAULT 0,
+        user_id INTEGER NOT NULL,
+        total_count INTEGER NOT NULL DEFAULT 1,
+        total_price_toman INTEGER NOT NULL DEFAULT 0,
+        discount_toman INTEGER NOT NULL DEFAULT 0,
+        final_price_toman INTEGER NOT NULL DEFAULT 0,
+        payment_method TEXT NOT NULL DEFAULT 'wallet',
+        payment_status TEXT NOT NULL DEFAULT 'pending',
+        status TEXT NOT NULL DEFAULT 'Pending Payment',
+        idempotency_key TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_sms_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        vn_order_id INTEGER NOT NULL,
+        user_id INTEGER NOT NULL,
+        provider_msg_id TEXT NOT NULL DEFAULT '',
+        sender TEXT NOT NULL DEFAULT '',
+        message_text TEXT NOT NULL DEFAULT '',
+        otp_code TEXT NOT NULL DEFAULT '',
+        received_at TEXT NOT NULL DEFAULT '',
+        is_new INTEGER NOT NULL DEFAULT 1,
+        UNIQUE(vn_order_id, provider_msg_id)
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_session_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        vn_order_id INTEGER NOT NULL,
+        user_id INTEGER NOT NULL,
+        action TEXT NOT NULL DEFAULT 'check',
+        status TEXT NOT NULL DEFAULT 'unsupported',
+        detail TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT ''
+    )""")
+    con.execute("""CREATE TABLE IF NOT EXISTS vn_lifecycle_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        vn_order_id INTEGER NOT NULL,
+        from_status TEXT NOT NULL DEFAULT '',
+        to_status TEXT NOT NULL DEFAULT '',
+        reason TEXT NOT NULL DEFAULT '',
+        ref TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT ''
+    )""")
+    for col_def in (
+        ("vn_number_orders", "parent_vn_order_id", "INTEGER NOT NULL DEFAULT 0"),
+        ("vn_number_orders", "special_number_id", "INTEGER NOT NULL DEFAULT 0"),
+        ("vn_number_orders", "allocation_status", "TEXT NOT NULL DEFAULT 'waiting'"),
+        ("vn_number_orders", "validity_status", "TEXT NOT NULL DEFAULT 'active'"),
+        ("vn_number_orders", "sms_status", "TEXT NOT NULL DEFAULT 'Waiting for SMS'"),
+        ("vn_number_orders", "session_status", "TEXT NOT NULL DEFAULT 'unknown'"),
+        ("vn_number_orders", "sms_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("vn_number_orders", "last_sms_at", "TEXT NOT NULL DEFAULT ''"),
+        ("vn_number_orders", "error_message", "TEXT NOT NULL DEFAULT ''"),
+        ("vn_quality_settings", "bulk_discount_json", "TEXT NOT NULL DEFAULT '[]'"),
+        ("vn_quality_settings", "max_qty_per_order", "INTEGER NOT NULL DEFAULT 10"),
+    ):
+        tbl, col, ddl = col_def
+        cols = {r[1] for r in con.execute(f"PRAGMA table_info({tbl})").fetchall()}
+        if col not in cols:
+            con.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {ddl}")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_vn_orders_user ON vn_number_orders(user_id, id DESC)")
+    con.execute("CREATE INDEX IF NOT EXISTS idx_vn_sms_order ON vn_sms_messages(vn_order_id, id DESC)")
+    con.execute(
+        "INSERT OR IGNORE INTO vn_quality_settings(id,standard_enabled,non_reported_enabled,non_reported_markup_percent,special_enabled,change_number_enabled,max_change_per_order,change_fee_toman,updated_at) VALUES(1,1,0,'30',0,1,1,0,?)",
+        (now,)
+    )
+    default_services = [
+        ("telegram", "تلگرام", "telegram", "دریافت شماره مجازی برای حساب تلگرام", 1, 10),
+        ("whatsapp", "واتساپ", "whatsapp", "دریافت شماره مجازی برای واتساپ", 1, 20),
+        ("instagram", "اینستاگرام", "instagram", "دریافت شماره مجازی برای اینستاگرام", 1, 30),
+        ("google", "گوگل", "google", "دریافت شماره مجازی برای حساب گوگل", 1, 40),
+    ]
+    for code, name_fa, icon_key, desc, enabled, sorder in default_services:
+        con.execute(
+            "INSERT OR IGNORE INTO vn_services(service_code,name_fa,icon_key,description,enabled,sort_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
+            (code, name_fa, icon_key, desc, enabled, sorder, now, now)
+        )
+
+
+def _vn_provider_is_configured(provider_row):
+    if not provider_row or not int(provider_row["enabled"] or 0):
+        return False
+    env_name = str(provider_row["api_key_env"] or "").strip()
+    if not env_name:
+        return False
+    return bool(os.getenv(env_name, "").strip())
+
+
+def _vn_get_settings_dict(con):
+    _miniapp_ensure_virtual_numbers_schema(con)
+    row = con.execute("SELECT * FROM vn_quality_settings WHERE id=1").fetchone()
+    if not row:
+        return {
+            "standard_enabled": True,
+            "non_reported_enabled": False,
+            "non_reported_markup_percent": "30",
+            "special_enabled": False,
+            "change_number_enabled": True,
+            "max_change_per_order": 1,
+            "change_fee_toman": 0,
+        }
+    return {
+        "standard_enabled": bool(row["standard_enabled"]),
+        "non_reported_enabled": bool(row["non_reported_enabled"]),
+        "non_reported_markup_percent": str(row["non_reported_markup_percent"] or "30"),
+        "special_enabled": bool(row["special_enabled"]),
+        "change_number_enabled": bool(row["change_number_enabled"]),
+        "max_change_per_order": int(row["max_change_per_order"] or 0),
+        "change_fee_toman": int(row["change_fee_toman"] or 0),
+        "bulk_discount_json": str(row["bulk_discount_json"] if "bulk_discount_json" in row.keys() else "[]"),
+        "max_qty_per_order": int((row["max_qty_per_order"] if "max_qty_per_order" in row.keys() else 10) or 10),
+    }
+
+
+def _vn_calculate_quote(base_price_toman, quality_type, settings, provider_supports_non_reported=False, special_price_toman=0):
+    """Authoritative server-side Virtual Number pricing engine (Standard, Non-Reported +30% configurable, Special)."""
+    qtype = str(quality_type or "standard").strip().lower()
+    base = int(base_price_toman or 0)
+    if qtype == "standard":
+        if not settings.get("standard_enabled", True) or base <= 0:
+            return None
+        return {"quality_type": "standard", "base_price_toman": base, "markup_toman": 0, "final_price_toman": base, "markup_percent": "0"}
+    if qtype == "non_reported":
+        if not settings.get("non_reported_enabled") or not provider_supports_non_reported or base <= 0:
+            return None
+        try:
+            pct = Decimal(str(settings.get("non_reported_markup_percent", "30")))
+        except (InvalidOperation, TypeError, ValueError):
+            return None
+        if not pct.is_finite() or not Decimal(0) <= pct <= Decimal(500):
+            return None
+        final_val = _ceil_toman(Decimal(base) * (Decimal(100) + pct) / Decimal(100))
+        return {
+            "quality_type": "non_reported",
+            "base_price_toman": base,
+            "markup_toman": max(0, final_val - base),
+            "final_price_toman": final_val,
+            "markup_percent": str(pct),
+        }
+    if qtype == "special":
+        sp = int(special_price_toman or 0)
+        if not settings.get("special_enabled") or sp <= 0:
+            return None
+        return {"quality_type": "special", "base_price_toman": sp, "markup_toman": 0, "final_price_toman": sp, "markup_percent": "0"}
+    return None
+
+
+def _vn_log_lifecycle(con, vn_order_id, from_status, to_status, reason, ref=""):
+    con.execute(
+        "INSERT INTO vn_lifecycle_events(vn_order_id,from_status,to_status,reason,ref,created_at) VALUES(?,?,?,?,?,?)",
+        (int(vn_order_id), str(from_status or "")[:80], str(to_status or "")[:80], str(reason or "")[:240], str(ref or "")[:120], iran_timestamp_now())
+    )
+
+
+def _vn_parse_bulk_discounts(raw_json):
+    try:
+        arr = json.loads(str(raw_json or "[]"))
+        if not isinstance(arr, list):
+            return []
+        cleaned = []
+        for row in arr:
+            if isinstance(row, dict):
+                mq = int(row.get("min_qty") or 0)
+                pct = Decimal(str(row.get("percent") or 0))
+                if mq >= 2 and Decimal(0) <= pct <= Decimal(50):
+                    cleaned.append({"min_qty": mq, "percent": str(pct)})
+        cleaned.sort(key=lambda x: x["min_qty"], reverse=True)
+        return cleaned
+    except Exception:
+        return []
+
+
+def _vn_calculate_multi_quote(con, items, settings, provider_supports_non_reported=False):
+    if not isinstance(items, list) or not items:
+        raise ValueError("حداقل یک شماره برای استعلام انتخاب کنید.")
+    max_qty = max(1, int(settings.get("max_qty_per_order") or 10))
+    total_qty = 0
+    priced_items = []
+    subtotal_toman = 0
+    for raw in items:
+        if not isinstance(raw, dict):
+            raise ValueError("ساختار آیتم شماره نامعتبر است.")
+        qty = int(raw.get("quantity") or 1)
+        if qty < 1:
+            raise ValueError("تعداد هر آیتم باید حداقل ۱ باشد.")
+        total_qty += qty
+        if total_qty > max_qty:
+            raise ValueError(f"حداکثر تعداد مجاز در هر سفارش گروهی {max_qty} شماره است.")
+        country_iso = str(raw.get("country_iso") or "").strip().upper()
+        service_code = str(raw.get("service_code") or "").strip().lower()
+        qtype = str(raw.get("quality_type") or "standard").strip().lower()
+        special_id = int(raw.get("special_number_id") or 0)
+        product_id = int(raw.get("product_id") or 0)
+        base_price = 0
+        if country_iso:
+            crow = con.execute("SELECT iso_code,enabled,in_stock,starting_price_toman FROM vn_countries WHERE iso_code=?", (country_iso,)).fetchone()
+            if not crow or not int(crow["enabled"] or 0) or not int(crow["in_stock"] or 0):
+                raise ValueError(f"کشور {country_iso} در حال حاضر موجودی فعال ندارد.")
+            base_price = int(crow["starting_price_toman"] or 0)
+        if base_price <= 0 and product_id > 0:
+            prow = con.execute("SELECT price,active FROM products WHERE id=?", (product_id,)).fetchone()
+            if prow and int(prow["active"] or 0) == 1:
+                base_price = int(prow["price"] or 0)
+        sp_price = 0
+        if qtype == "special":
+            if special_id <= 0:
+                raise ValueError("شناسه شماره ویژه انتخاب نشده است.")
+            srow = con.execute("SELECT price_toman,stock_count,active FROM vn_special_numbers WHERE id=?", (special_id,)).fetchone()
+            if not srow or not int(srow["active"] or 0) or int(srow["stock_count"] or 0) < qty:
+                raise ValueError("موجودی شماره ویژه انتخاب‌شده کافی نیست.")
+            sp_price = int(srow["price_toman"] or 0)
+        single = _vn_calculate_quote(base_price, qtype, settings, provider_supports_non_reported=provider_supports_non_reported, special_price_toman=sp_price)
+        if not single:
+            raise ValueError("گزینه انتخاب‌شده در حال حاضر برای استعلام قیمت در دسترس نیست.")
+        line_total = int(single["final_price_toman"]) * qty
+        subtotal_toman += line_total
+        priced_items.append({
+            "country_iso": country_iso,
+            "service_code": service_code,
+            "quality_type": qtype,
+            "quantity": qty,
+            "special_number_id": special_id,
+            "product_id": product_id,
+            "unit_base_toman": int(single["base_price_toman"]),
+            "unit_markup_toman": int(single["markup_toman"]),
+            "unit_price_toman": int(single["final_price_toman"]),
+            "line_total_toman": line_total,
+        })
+    discount_toman = 0
+    discount_percent = "0"
+    for rule in _vn_parse_bulk_discounts(settings.get("bulk_discount_json")):
+        if total_qty >= int(rule["min_qty"]):
+            pct = Decimal(str(rule["percent"]))
+            discount_toman = int((Decimal(subtotal_toman) * pct / Decimal(100)).quantize(Decimal("1")))
+            discount_percent = str(pct)
+            break
+    final_toman = max(0, subtotal_toman - discount_toman)
+    return {
+        "items": priced_items,
+        "total_count": total_qty,
+        "subtotal_toman": subtotal_toman,
+        "discount_percent": discount_percent,
+        "discount_toman": discount_toman,
+        "final_price_toman": final_toman,
+    }
+
+
+def _vn_provider_dispatch(provider_row, action, payload=None):
+    """Backend-only multi-provider adapter (5sim, sms_activate, smshub, custom_http). Never fabricates numbers/OTPs."""
+    if not _vn_provider_is_configured(provider_row):
+        return {"ok": False, "code": "provider_unconfigured", "error": "تأمین‌کننده به کلید API زنده متصل نیست."}
+    api_key = os.getenv(str(provider_row["api_key_env"] or "").strip(), "").strip()
+    base_url = str(provider_row["base_url"] or "").strip().rstrip("/")
+    adapter = str(provider_row["adapter_type"] or "custom_http").strip().lower()
+    if not base_url or not api_key:
+        return {"ok": False, "code": "provider_unconfigured", "error": "نشانی یا کلید API تأمین‌کننده تکمیل نشده است."}
+    # Real HTTP call is performed only when live provider URL & key are configured.
+    try:
+        req_url = f"{base_url}/{action.lstrip('/')}"
+        headers = {"Accept": "application/json", "Content-Type": "application/json"}
+        if adapter == "5sim":
+            headers["Authorization"] = f"Bearer {api_key}"
+        else:
+            headers["X-API-Key"] = api_key
+        data_bytes = json.dumps(payload or {}, ensure_ascii=False).encode("utf-8") if payload is not None else None
+        req = urllib.request.Request(req_url, data=data_bytes, headers=headers, method="POST" if data_bytes else "GET")
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            parsed = json.loads(raw) if raw.strip().startswith("{") else {"raw": raw[:300]}
+            return {"ok": True, "data": parsed}
+    except Exception as exc:
+        return {"ok": False, "code": "provider_error", "error": f"خطا در ارتباط با تأمین‌کننده: {str(exc)[:140]}"}
+
+def _miniapp_ads_load_settings(con):
+    _miniapp_ensure_ads_schema(con)
+    row = con.execute("SELECT * FROM miniapp_ads_settings WHERE id=1").fetchone()
+    if not row:
+        return {
+            "enabled": True, "allow_channel": True, "allow_bot": True, "allow_account": False,
+            "customer_managed_enabled": True, "nexfai_managed_enabled": False,
+            "customer_fee_type": "fixed", "customer_fee_value": 0,
+            "nexfai_fee_type": "percent", "nexfai_fee_value": 15,
+            "min_budget_toman": 500000, "max_budget_toman": 500000000,
+            "terms_text": "", "updated_at": "",
+        }
+    return {
+        "enabled": bool(row["enabled"]),
+        "allow_channel": bool(row["allow_channel"]),
+        "allow_bot": bool(row["allow_bot"]),
+        "allow_account": False,
+        "customer_managed_enabled": bool(row["customer_managed_enabled"]),
+        "nexfai_managed_enabled": bool(row["nexfai_managed_enabled"]),
+        "customer_fee_type": str(row["customer_fee_type"] or "fixed"),
+        "customer_fee_value": int(row["customer_fee_value"] or 0),
+        "nexfai_fee_type": str(row["nexfai_fee_type"] or "percent"),
+        "nexfai_fee_value": int(row["nexfai_fee_value"] or 0),
+        "min_budget_toman": max(0, int(row["min_budget_toman"] or 0)),
+        "max_budget_toman": max(1, int(row["max_budget_toman"] or 500000000)),
+        "terms_text": str(row["terms_text"] or ""),
+        "updated_at": str(row["updated_at"] or ""),
+    }
+
+
+def _miniapp_ads_normalize_tg_link(raw_link):
+    val = str(raw_link or "").strip()
+    if not val:
+        return None
+    if re.search(r"https?://(?!t\.me/|telegram\.me/)", val, re.I):
+        return None
+    val = re.sub(r"^(?:https?://)?(?:t\.me|telegram\.me)/", "", val, flags=re.I)
+    val = val.lstrip("@").strip().split("?")[0].split("/")[0]
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{3,31}", val):
+        return None
+    return f"t.me/{val}"
+
+
+def _miniapp_ads_validate_destination(dest_type, raw_link, cfg=None):
+    dtype = str(dest_type or "").strip().lower()
+    if dtype == "account":
+        raise ValueError("تبلیغ مستقیم اکانت شخصی در پلتفرم رسمی Telegram Ads پشتیبانی نمی‌شود؛ لطفاً کانال عمومی یا ربات تلگرام را انتخاب کنید.")
+    if dtype not in {"channel", "bot"}:
+        raise ValueError("نوع مقصد تبلیغ باید کانال عمومی یا ربات تلگرام باشد.")
+    if cfg:
+        if dtype == "channel" and not cfg.get("allow_channel", True):
+            raise ValueError("تبلیغ کانال در حال حاضر توسط مدیریت غیرفعال شده است.")
+        if dtype == "bot" and not cfg.get("allow_bot", True):
+            raise ValueError("تبلیغ ربات در حال حاضر توسط مدیریت غیرفعال شده است.")
+    norm = _miniapp_ads_normalize_tg_link(raw_link)
+    if not norm:
+        raise ValueError("لینک مقصد معتبر نیست؛ از قالب t.me/username یا @username استفاده کنید (لینک خارجی یا دعوت خصوصی مجاز نیست).")
+    slug = norm.split("/", 1)[1].lower()
+    if dtype == "bot" and not slug.endswith("bot"):
+        raise ValueError("شناسه ربات تلگرام باید به bot ختم شود (مثلاً t.me/my_sample_bot).")
+    return norm
+
+
+def _miniapp_ads_validate_copy(ad_text, normalized_dest):
+    text = str(ad_text or "").strip()
+    if not text:
+        raise ValueError("متن تبلیغ نمی‌تواند خالی باشد.")
+    if len(text) > 160:
+        raise ValueError("متن تبلیغ رسمی تلگرام نباید بیش از ۱۶۰ کاراکتر باشد.")
+    if re.search(r"https?://(?!t\.me/|telegram\.me/)", text, re.I) or re.search(r"\bwww\.", text, re.I):
+        raise ValueError("در متن تبلیغ رسمی تلگرام امکان درج لینک وب‌سایت خارجی وجود ندارد.")
+    dest_slug = normalized_dest.split("/", 1)[1].lower()
+    for m in re.finditer(r"(?:(?:https?://)?(?:t\.me|telegram\.me)/|@)([A-Za-z][A-Za-z0-9_]{3,31})", text, re.I):
+        if m.group(1).lower() != dest_slug:
+            raise ValueError("لینک یا منشن داخل متن تبلیغ باید دقیقاً با لینک مقصد یکسان باشد.")
+    return text
+
+
+def _miniapp_ads_validate_targets(targets):
+    if targets is None:
+        return []
+    if isinstance(targets, str):
+        raw_list = [x.strip() for x in re.split(r"[\n,;]+", targets) if x.strip()]
+    elif isinstance(targets, list):
+        raw_list = [str(x or "").strip() for x in targets if str(x or "").strip()]
+    else:
+        raise ValueError("فهرست کانال‌های هدف معتبر نیست.")
+    cleaned = []
+    seen = set()
+    for item in raw_list:
+        if "+" in item or "joinchat" in item.lower():
+            raise ValueError("لینک دعوت خصوصی برای هدف‌گیری مجاز نیست؛ فقط کانال‌های عمومی (بالای ۱۰۰۰ عضو) مجاز هستند.")
+        norm = _miniapp_ads_normalize_tg_link(item)
+        if not norm:
+            raise ValueError(f"لینک کانال هدف نامعتبر است: {item}")
+        low = norm.lower()
+        if low not in seen:
+            seen.add(low)
+            cleaned.append(norm)
+    if len(cleaned) > 50:
+        raise ValueError("حداکثر ۵۰ کانال هدف در هر درخواست قابل ثبت است.")
+    return cleaned
+
+
+def _miniapp_ads_quote(cfg, mode, budget_toman):
+    m = str(mode or "").strip()
+    if m not in {"customer_managed", "nexfai_managed"}:
+        raise ValueError("روش مدیریت کمپین معتبر نیست.")
+    if m == "customer_managed" and not cfg.get("customer_managed_enabled"):
+        raise ValueError("روش مدیریت توسط مشتری در حال حاضر غیرفعال است.")
+    if m == "nexfai_managed" and not cfg.get("nexfai_managed_enabled"):
+        raise ValueError("روش مدیریت توسط NEXFAI در حال حاضر غیرفعال است.")
+    raw_budget = normalize_ascii_digits(str(budget_toman or "0").strip())
+    if not re.fullmatch(r"[0-9]{1,12}", raw_budget):
+        raise ValueError("مبلغ بودجه باید عدد صحیح باشد.")
+    budget = int(raw_budget)
+    min_b = int(cfg.get("min_budget_toman", 0))
+    max_b = int(cfg.get("max_budget_toman", 500000000))
+    if m == "nexfai_managed" and not (min_b <= budget <= max_b):
+        raise ValueError(f"بودجه کمپین باید بین {min_b:,} تا {max_b:,} تومان باشد.")
+    if m == "customer_managed" and budget < 0:
+        raise ValueError("بودجه نامعتبر است.")
+    fee_type = cfg["customer_fee_type"] if m == "customer_managed" else cfg["nexfai_fee_type"]
+    fee_val = int(cfg["customer_fee_value"] if m == "customer_managed" else cfg["nexfai_fee_value"])
+    if fee_type == "percent":
+        base = budget if budget > 0 else min_b
+        fee = int((Decimal(base) * Decimal(fee_val) / Decimal(100)).to_integral_value(rounding=ROUND_CEILING))
+    else:
+        fee = max(0, fee_val)
+    total = fee if m == "customer_managed" else (budget + fee)
+    return {
+        "management_mode": m,
+        "budget_toman": budget,
+        "fee_toman": fee,
+        "total_toman": total,
+        "currency": "تومان",
+        "fee_type": fee_type,
+        "fee_value": fee_val,
+        "min_budget_toman": min_b,
+        "max_budget_toman": max_b,
+    }
+
+
+def _miniapp_ads_copy_suggestions(dest_type, dest_link, tone, seed_text=""):
+    slug = (dest_link or "t.me/channel").split("/", 1)[-1]
+    t = str(tone or "رسمی").strip()
+    is_bot = dest_type == "bot"
+    noun = f"ربات @{slug}" if is_bot else f"کانال @{slug}"
+    templates = {
+        "رسمی": [
+            f"آشنایی با خدمات و محتوای تخصصی در {noun}. برای مشاهده جزئیات وارد شوید.",
+            f"اطلاع‌رسانی و دسترسی سریع به امکانات در {noun}. همین حالا بررسی کنید.",
+            f"تجربه‌ای منظم و حرفه‌ای در {noun}؛ جزئیات بیشتر در دسترس شماست.",
+        ],
+        "حرفه‌ای": [
+            f"ابزارها و تحلیل‌های کاربردی روزانه در {noun}. برای شروع کلیک کنید.",
+            f"راهکارهای دقیق و به‌روز برای کاربران حرفه‌ای در {noun}.",
+            f"کیفیت و سرعت را در {noun} تجربه کنید؛ مشاهده اطلاعات تکمیلی.",
+        ],
+        "دوستانه": [
+            f"به جمع ما در {noun} سر بزنید و از مطالب و امکانات تازه باخبر شوید.",
+            f"همه‌چیز ساده و آماده است! وارد {noun} شوید و بخش‌های جدید را ببینید.",
+            f"اگر دنبال محتوای کاربردی هستید، {noun} منتظر شماست.",
+        ],
+        "مینیمال و مستقیم": [
+            f"معرفی {noun} — مشاهده مستقیم امکانات و راهنما.",
+            f"{noun}: دسترسی سریع، شفاف و بدون پیچیدگی.",
+            f"ورود به {noun} برای بررسی جزئیات.",
+        ],
+    }
+    pool = templates.get(t, templates["رسمی"])
+    if seed_text and len(seed_text.strip()) <= 120:
+        pool = [f"{seed_text.strip()} — {noun}"[:160]] + pool[:2]
+    return [p[:160] for p in pool[:3]]
+
+
+def _miniapp_ads_serialize_campaign(row, history=None):
+    has_metrics = any(row[k] is not None for k in ("impressions", "clicks", "joins", "spent_toman"))
+    return {
+        "id": int(row["id"]),
+        "campaign_code": str(row["campaign_code"]),
+        "user_id": int(row["user_id"]),
+        "order_id": int(row["order_id"]) if row["order_id"] is not None else None,
+        "management_mode": str(row["management_mode"]),
+        "destination_type": str(row["destination_type"]),
+        "destination_link": str(row["destination_link"]),
+        "ad_title": str(row["ad_title"] or ""),
+        "ad_text": str(row["ad_text"]),
+        "tone": str(row["tone"] or "رسمی"),
+        "target_channels": json.loads(str(row["target_channels_json"] or "[]")),
+        "budget_toman": int(row["budget_toman"] or 0),
+        "fee_toman": int(row["fee_toman"] or 0),
+        "total_toman": int(row["total_toman"] or 0),
+        "currency": str(row["currency"] or "تومان"),
+        "status": str(row["status"]),
+        "status_source": str(row["status_source"] or "nexfai_internal"),
+        "status_source_label": "رسمی تلگرام" if row["status_source"] == "telegram_official" else "داخلی NEXFAI",
+        "official_campaign_ref": str(row["official_campaign_ref"] or ""),
+        "metrics_available": has_metrics,
+        "metrics": {
+            "impressions": row["impressions"],
+            "clicks": row["clicks"],
+            "joins": row["joins"],
+            "spent_toman": row["spent_toman"],
+            "updated_at": str(row["metrics_updated_at"] or ""),
+            "message": "" if has_metrics else "اطلاعات عملکرد هنوز در دسترس نیست.",
+        },
+        "created_at": str(row["created_at"]),
+        "updated_at": str(row["updated_at"]),
+        "history": history or [],
+    }
+
+
+def _miniapp_ads_create_campaign(uid, body):
+    idem = str(body.get("idempotency_key") or "").strip()[:80]
+    now = iran_timestamp_now()
+    with db() as con:
+        if not getattr(con, "in_transaction", False):
+            con.execute("BEGIN IMMEDIATE")
+        cfg = _miniapp_ads_load_settings(con)
+        if not cfg["enabled"]:
+            raise ValueError("سرویس تبلیغات رسمی در حال حاضر توسط مدیریت غیرفعال است.")
+        if idem:
+            existing = con.execute(
+                "SELECT * FROM miniapp_ads_campaigns WHERE user_id=? AND idempotency_key=?",
+                (int(uid), idem),
+            ).fetchone()
+            if existing:
+                hist = [dict(r) for r in con.execute("SELECT status,source,actor_id,note,created_at FROM miniapp_ads_status_history WHERE campaign_id=? ORDER BY id DESC", (int(existing["id"]),)).fetchall()]
+                return _miniapp_ads_serialize_campaign(existing, hist), False
+        dest_link = _miniapp_ads_validate_destination(body.get("destination_type"), body.get("destination_link"), cfg)
+        ad_title = str(body.get("ad_title") or "").strip()[:80]
+        ad_text = _miniapp_ads_validate_copy(body.get("ad_text"), dest_link)
+        targets = _miniapp_ads_validate_targets(body.get("target_channels"))
+        if not body.get("terms_accepted"):
+            raise ValueError("تأیید قوانین و محدودیت‌های Telegram Ads الزامی است.")
+        quote = _miniapp_ads_quote(cfg, body.get("management_mode"), body.get("budget_toman"))
+        code = f"ADS-{int(uid)}-{int(time.time())}-{secrets.token_hex(2).upper()}"
+        init_status = "Awaiting Payment" if quote["total_toman"] > 0 else "Preparing"
+        cur = con.execute(
+            """INSERT INTO miniapp_ads_campaigns(
+                campaign_code, user_id, management_mode, destination_type, destination_link,
+                ad_title, ad_text, tone, target_channels_json, budget_toman, fee_toman, total_toman,
+                currency, status, status_source, idempotency_key, created_at, updated_at
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                code, int(uid), quote["management_mode"], str(body.get("destination_type")).lower(),
+                dest_link, ad_title, ad_text, str(body.get("tone") or "رسمی")[:40],
+                json.dumps(targets, ensure_ascii=False), quote["budget_toman"], quote["fee_toman"],
+                quote["total_toman"], "تومان", init_status, "nexfai_internal", idem, now, now,
+            ),
+        )
+        cid = int(cur.lastrowid)
+        con.execute(
+            "INSERT INTO miniapp_ads_status_history(campaign_id,status,source,actor_id,note,created_at) VALUES(?,?,?,?,?,?)",
+            (cid, init_status, "nexfai_internal", int(uid), "ثبت اولیه درخواست کمپین در سامانه", now),
+        )
+        row = con.execute("SELECT * FROM miniapp_ads_campaigns WHERE id=?", (cid,)).fetchone()
+        hist = [dict(r) for r in con.execute("SELECT status,source,actor_id,note,created_at FROM miniapp_ads_status_history WHERE campaign_id=? ORDER BY id DESC", (cid,)).fetchall()]
+        return _miniapp_ads_serialize_campaign(row, hist), True
+
+
+def _miniapp_ads_list_campaigns(uid, is_admin=False):
+    with db() as con:
+        _miniapp_ensure_ads_schema(con)
+        if is_admin:
+            rows = con.execute("SELECT * FROM miniapp_ads_campaigns ORDER BY id DESC LIMIT 100").fetchall()
+        else:
+            rows = con.execute("SELECT * FROM miniapp_ads_campaigns WHERE user_id=? ORDER BY id DESC LIMIT 50", (int(uid),)).fetchall()
+        return [_miniapp_ads_serialize_campaign(r) for r in rows]
+
+
+def _miniapp_ads_get_campaign(uid, campaign_id, is_admin=False):
+    with db() as con:
+        _miniapp_ensure_ads_schema(con)
+        row = con.execute("SELECT * FROM miniapp_ads_campaigns WHERE id=?", (int(campaign_id),)).fetchone()
+        if not row or (not is_admin and int(row["user_id"]) != int(uid)):
+            raise ValueError("کمپین موردنظر یافت نشد یا دسترسی مجاز نیست.")
+        hist = [dict(r) for r in con.execute("SELECT status,source,actor_id,note,created_at FROM miniapp_ads_status_history WHERE campaign_id=? ORDER BY id DESC", (int(campaign_id),)).fetchall()]
+        return _miniapp_ads_serialize_campaign(row, hist)
+
+
+def _miniapp_ads_admin_update_settings(admin_uid, body):
+    now = iran_timestamp_now()
+    with db() as con:
+        _miniapp_ensure_ads_schema(con)
+        cur_cfg = _miniapp_ads_load_settings(con)
+        enabled = 1 if body.get("enabled", cur_cfg["enabled"]) else 0
+        allow_channel = 1 if body.get("allow_channel", cur_cfg["allow_channel"]) else 0
+        allow_bot = 1 if body.get("allow_bot", cur_cfg["allow_bot"]) else 0
+        cust_en = 1 if body.get("customer_managed_enabled", cur_cfg["customer_managed_enabled"]) else 0
+        nxf_en = 1 if body.get("nexfai_managed_enabled", cur_cfg["nexfai_managed_enabled"]) else 0
+        c_type = str(body.get("customer_fee_type") or cur_cfg["customer_fee_type"])
+        if c_type not in {"fixed", "percent"}:
+            raise ValueError("نوع کارمزد نامعتبر است.")
+        n_type = str(body.get("nexfai_fee_type") or cur_cfg["nexfai_fee_type"])
+        if n_type not in {"fixed", "percent"}:
+            raise ValueError("نوع کارمزد نامعتبر است.")
+        c_val = max(0, int(body.get("customer_fee_value", cur_cfg["customer_fee_value"])))
+        n_val = max(0, int(body.get("nexfai_fee_value", cur_cfg["nexfai_fee_value"])))
+        min_b = max(0, int(body.get("min_budget_toman", cur_cfg["min_budget_toman"])))
+        max_b = max(min_b, int(body.get("max_budget_toman", cur_cfg["max_budget_toman"])))
+        terms = str(body.get("terms_text", cur_cfg["terms_text"]))[:2000]
+        con.execute(
+            """UPDATE miniapp_ads_settings SET
+                enabled=?, allow_channel=?, allow_bot=?, customer_managed_enabled=?,
+                nexfai_managed_enabled=?, customer_fee_type=?, customer_fee_value=?,
+                nexfai_fee_type=?, nexfai_fee_value=?, min_budget_toman=?, max_budget_toman=?,
+                terms_text=?, updated_at=?, updated_by=? WHERE id=1""",
+            (enabled, allow_channel, allow_bot, cust_en, nxf_en, c_type, c_val, n_type, n_val, min_b, max_b, terms, now, int(admin_uid)),
+        )
+        return _miniapp_ads_load_settings(con)
+
+
+def _miniapp_ads_admin_update_campaign(admin_uid, campaign_id, body):
+    now = iran_timestamp_now()
+    with db() as con:
+        if not getattr(con, "in_transaction", False):
+            con.execute("BEGIN IMMEDIATE")
+        _miniapp_ensure_ads_schema(con)
+        row = con.execute("SELECT * FROM miniapp_ads_campaigns WHERE id=?", (int(campaign_id),)).fetchone()
+        if not row:
+            raise ValueError("کمپین یافت نشد.")
+        new_status = str(body.get("status") or row["status"])
+        if new_status not in _MINIAPP_ADS_STATUSES:
+            raise ValueError("وضعیت کمپین نامعتبر است.")
+        source = str(body.get("status_source") or row["status_source"])
+        if source not in {"nexfai_internal", "telegram_official"}:
+            source = "nexfai_internal"
+        official_ref = str(body.get("official_campaign_ref", row["official_campaign_ref"] or ""))[:120]
+        note = str(body.get("note") or "")[:500]
+        imp = body.get("impressions", row["impressions"])
+        clk = body.get("clicks", row["clicks"])
+        jns = body.get("joins", row["joins"])
+        spt = body.get("spent_toman", row["spent_toman"])
+        metrics_at = now if any(k in body for k in ("impressions", "clicks", "joins", "spent_toman")) else str(row["metrics_updated_at"] or "")
+        con.execute(
+            """UPDATE miniapp_ads_campaigns SET
+                status=?, status_source=?, official_campaign_ref=?,
+                impressions=?, clicks=?, joins=?, spent_toman=?, metrics_updated_at=?, updated_at=?
+                WHERE id=?""",
+            (new_status, source, official_ref, imp, clk, jns, spt, metrics_at, now, int(campaign_id)),
+        )
+        con.execute(
+            "INSERT INTO miniapp_ads_status_history(campaign_id,status,source,actor_id,note,created_at) VALUES(?,?,?,?,?,?)",
+            (int(campaign_id), new_status, source, int(admin_uid), note or f"تغییر وضعیت به {new_status}", now),
+        )
+        updated = con.execute("SELECT * FROM miniapp_ads_campaigns WHERE id=?", (int(campaign_id),)).fetchone()
+        hist = [dict(r) for r in con.execute("SELECT status,source,actor_id,note,created_at FROM miniapp_ads_status_history WHERE campaign_id=? ORDER BY id DESC", (int(campaign_id),)).fetchall()]
+        return _miniapp_ads_serialize_campaign(updated, hist)
+
+
+def _miniapp_ensure_product_control_stars_column(con):
+    """Add the existing Telegram Stars invoice amount field on older shop schemas."""
+    columns = {str(row[1]).lower() for row in con.execute("PRAGMA table_info(miniapp_product_controls)").fetchall()}
+    if "telegram_stars_price" not in columns:
+        con.execute("ALTER TABLE miniapp_product_controls ADD COLUMN telegram_stars_price INTEGER NOT NULL DEFAULT 0")
+    if "reaction_metadata_json" not in columns:
+        con.execute("ALTER TABLE miniapp_product_controls ADD COLUMN reaction_metadata_json TEXT NOT NULL DEFAULT '{}'")
+    return True
+
+
+def _miniapp_seed_store_catalog(con):
+    """Create editable, inactive product templates without inventing price or supply."""
+    now = iran_timestamp_now()
+    # Forms only collect details needed to quote/fulfil a manually verified SKU.
+    # Unit quantities are deliberately represented as separate draft SKUs so
+    # the price can never be detached from a customer-entered quantity.
+    def field(key, label, kind='text', required=True, placeholder='', **extra):
+        item = {'key': key, 'label': label, 'type': kind, 'required': required, 'placeholder': placeholder}
+        item.update(extra)
+        return item
+    def content(kind, subtitle, features, specs, faq, delivery, terms, checklist=None):
+        return {
+            'product_kind': kind, 'subtitle': subtitle, 'features': features,
+            'specifications': specs, 'faq': faq, 'delivery_notes': delivery,
+            'terms_text': terms, 'activation_checklist': checklist or {
+                'supplier_verified': False, 'price_verified': False,
+                'delivery_verified': False, 'terms_verified': False,
+            }
+        }
+    general_faq = [
+        {'question':'چه زمانی سفارش قابل ثبت می‌شود؟','answer':'پس از تأیید قیمت، موجودی یا ظرفیت ارائه و فعال‌سازی محصول توسط مدیر.'},
+        {'question':'چطور سفارش را پیگیری کنم؟','answer':'وضعیت و سوابق سفارش از بخش سفارش‌های حساب کاربری قابل مشاهده است.'},
+        {'question':'اگر اطلاعات اشتباه وارد کنم چه می‌شود؟','answer':'پیش از پرداخت، اطلاعات را بازبینی کنید؛ اصلاح بعد از ثبت تابع وضعیت سفارش و قوانین محصول است.'},
+    ]
+    common_terms = 'این محصول در وضعیت پیش‌نویس قرار دارد. پیش از فعال‌سازی باید تأمین‌کننده، قیمت نهایی، روش تحویل، زمان‌بندی و شرایط بازپرداخت توسط مالک فروشگاه تأیید شوند. هیچ سفارش یا پرداختی پیش از تأییدهای لازم پذیرفته نمی‌شود.'
+    specs = [
+        {'label':'واحد قیمت','value':'تومان؛ فقط پس از ثبت قیمت معتبر توسط مدیر'},
+        {'label':'وضعیت کاتالوگ','value':'پیش‌نویس غیرفعال؛ آماده تکمیل و بررسی'},
+    ]
+    rows=[]
+    # Premium durations requested by the owner; dynamic pricing will resolve only
+    # when the existing premium quote engine returns a valid current quote.
+    for months in (3,6,12):
+        rows.append({
+            'seed_key':f'premium_{months}m','category':'premium','name':f'تلگرام پرمیوم {months} ماهه',
+            'description':f'اشتراک تلگرام پرمیوم با اعتبار {months} ماه. مشخصات گیرنده و امکان ارائه باید پیش از فعال‌سازی توسط مدیر بررسی شود.',
+            'icon':'💎','sort_order':10+months,'star_amount':None,'form_schema':[
+                field('recipient_username','آیدی تلگرام گیرنده','username',True,'مثلاً @username')],
+            'content':content('subscription',f'اشتراک رسمی تلگرام پرمیوم با مدت {months} ماه',
+                ['دوره اشتراک مشخص و قابل مشاهده در خلاصه سفارش','ثبت شناسه گیرنده پیش از ادامه خرید','پیگیری وضعیت فعال‌سازی از بخش سفارش‌ها'],
+                [{'label':'مدت اشتراک','value':f'{months} ماه'},{'label':'نوع تحویل','value':'پس از تأیید روش فعال‌سازی و ظرفیت فروشگاه'},*specs],
+                [{'question':'اشتراک برای چه کسی فعال می‌شود؟','answer':'برای حساب تلگرامی که آیدی آن هنگام سفارش وارد می‌شود.'},*general_faq],
+                'زمان فعال‌سازی فقط پس از تأیید تأمین‌کننده و روش تحویل اعلام می‌شود.',common_terms)
+        })
+    # Package sizes already represented in the existing pricing logic.
+    for amount in (50,75,100,150,250,350,500,1000,2500,5000,10000,50000):
+        rows.append({
+            'seed_key':f'stars_{amount}','category':'stars','name':f'{amount:,} استارز تلگرام',
+            'description':f'بسته {amount:,} عددی Telegram Stars. قیمت صرفاً از موتور قیمت‌گذاری معتبر موجود دریافت می‌شود.',
+            'icon':'⭐','sort_order':100+amount,'star_amount':amount,'form_schema':[
+                field('recipient_username','آیدی تلگرام گیرنده','username',True,'مثلاً @username')],
+            'content':content('digital_credit','بسته ثابت Telegram Stars',
+                ['مقدار دقیق استارز در نام بسته مشخص است','قیمت‌گذاری از موتور نرخ معتبر سمت سرور','گیرنده پیش از ثبت سفارش کنترل می‌شود'],
+                [{'label':'مقدار بسته','value':f'{amount:,} Stars'},{'label':'قیمت','value':'نیازمند نرخ معتبر و تازه در سرور'},*specs],
+                [{'question':'استارز به کدام حساب ارسال می‌شود؟','answer':'به آیدی تلگرام واردشده در فرم سفارش.'},*general_faq],
+                'ارسال تنها پس از تأیید قیمت، محدودیت‌های رسمی و مسیر تحویل انجام می‌شود.',common_terms)
+        })
+    # Single/variant draft SKUs: all inactive with zero price until an actual
+    # supplier and its service unit/quote are confirmed by the owner.
+    rows.extend([
+      {'seed_key':'gift_manual','category':'gifts','name':'گیفت تلگرام — سفارش هدیه','description':'ثبت درخواست هدیه تلگرام با انتخاب/تأیید نوع هدیه توسط پشتیبانی پیش از فعال‌سازی.', 'icon':'🎁','sort_order':210,'form_schema':[field('recipient_username','آیدی تلگرام گیرنده','username',True,'@username'),field('gift_reference','نام یا شناسه هدیه موردنظر','text',True,'نام یا شناسه دقیق هدیه'),field('gift_note','پیام همراه هدیه','textarea',False,'پیام اختیاری',max_length=500)],'content':content('gift','درخواست ارسال هدیه برای حساب تلگرام', ['ثبت گیرنده و مشخصات هدیه','امکان ثبت پیام همراه در صورت پشتیبانی سرویس','بررسی هدیه و موجودی قبل از پذیرش سفارش'],[{'label':'نوع هدیه','value':'باید بر اساس کاتالوگ رسمیِ در دسترس تأیید شود'},*specs],general_faq,'هدیه و امکان ارسال باید پیش از دریافت وجه تأیید شود.',common_terms)},
+      {'seed_key':'boost_request','category':'boost','name':'بوست تلگرام — سفارش بوست','description':'خدمات بوست کانال یا گروه تلگرام؛ ظرفیت، تعداد و شرایط ارائه باید توسط مدیر مشخص شود.','icon':'🚀','sort_order':220,'form_schema':[field('target_url','لینک کانال یا گروه','url',True,'https://t.me/yourchannel'),field('boost_requirement','تعداد یا سطح موردنیاز','text',True,'نیاز خود را دقیق بنویس')],'content':content('telegram_boost','ثبت درخواست بوست کانال یا گروه', ['بررسی مقصد پیش از سفارش','ثبت نیاز و تعداد موردنظر','اعلام وضعیت از بخش سفارش‌ها'],[{'label':'واحد خدمت','value':'پس از تأیید تأمین‌کننده مشخص می‌شود'},*specs],general_faq,'سطح/تعداد قابل ارائه و زمان تحویل پس از بررسی مقصد تأیید خواهد شد.',common_terms)},
+    ])
+    # Clearly defined draft package SKUs; package counts are selectable only as
+    # inactive templates and are not claims of currently available supply.
+    for cat, title, icon, counts, sort_base, kind in [
+        ('members','ممبر تلگرام','👥',(100,500,1000),300,'telegram_members'),
+        ('reactions','ری‌اکشن تلگرام','💜',(100,500,1000),400,'telegram_reactions'),
+        ('views','ویو تلگرام','👁',(1000,5000,10000,50000),500,'telegram_views'),
+    ]:
+        for count in counts:
+            rows.append({'seed_key':f'{cat}_{count}','category':cat,'name':f'{title} — بسته {count:,} عددی',
+                'description':f'قالب بسته {count:,} عددی {title}. قیمت و امکان تأمین هنوز باید توسط مدیر تأیید شود.',
+                'icon':icon,'sort_order':sort_base+count,'form_schema':[field('target_url','لینک کانال، گروه یا پست','url',True,'https://t.me/...')],
+                'content':content(kind,f'بسته {count:,} عددی {title}', ['مقدار بسته در عنوان محصول مشخص است','ثبت لینک مقصد برای بررسی','قیمت و امکان انجام پس از تأیید مدیر'],[{'label':'مقدار بسته','value':f'{count:,}'},*specs],general_faq,'زمان تحویل پس از تأیید مقصد و ظرفیت اعلام می‌شود.',common_terms)})
+    for key,name,desc,form,sort in [
+      ('ads_text','تبلیغات تلگرام — پست متنی','قالب سفارش تبلیغ متنی در کانال‌ها.',[field('target_url','لینک مقصد','url',True,'https://t.me/...'),field('ad_text','متن تبلیغ','textarea',True,'متن کامل تبلیغ',max_length=1500),field('campaign_notes','توضیحات کمپین','textarea',False,'زمان یا مخاطب پیشنهادی',max_length=800)],610),
+      ('ads_media','تبلیغات تلگرام — پست تصویری','قالب سفارش تبلیغ تصویری؛ فایل و شرایط انتشار پس از تأیید مدیر مشخص می‌شود.',[field('target_url','لینک مقصد','url',True,'https://t.me/...'),field('ad_text','متن همراه تصویر','textarea',True,'متن تبلیغ',max_length=1500),field('media_reference','شناسه/لینک فایل تصویر','text',False,'مرجع فایل در گفت‌وگوی پشتیبانی')],620),
+      ('ads_campaign','تبلیغات تلگرام — کمپین زمان‌بندی‌شده','قالب درخواست کمپین چندمرحله‌ای.',[field('target_url','لینک مقصد','url',True,'https://t.me/...'),field('campaign_notes','شرح کمپین و بازه پیشنهادی','textarea',True,'جزئیات موردنظر',max_length=1500)],630),
+    ]:
+        rows.append({'seed_key':key,'category':'ads','name':name,'description':desc,'icon':'📣','sort_order':sort,'form_schema':form,
+          'content':content('advertising','درخواست تبلیغات و معرفی کسب‌وکار در تلگرام',['ثبت اطلاعات کمپین','بررسی متن و لینک مقصد','تأیید محل، زمان و شرایط انتشار پیش از پرداخت'],[*specs],general_faq,'انتشار فقط پس از تأیید رسانه/کانال، تعرفه و زمان‌بندی ممکن است.',common_terms)})
+    for app in ('تلگرام','واتساپ','اینستاگرام'):
+        sk={'تلگرام':'telegram','واتساپ':'whatsapp','اینستاگرام':'instagram'}[app]
+        rows.append({'seed_key':f'number_{sk}','category':'numbers','name':f'شماره مجازی {app} — قالب سفارش','description':f'قالب درخواست شماره مجازی برای {app}. کشورها و موجودی فقط پس از تأیید منبع تأمین فعال می‌شوند.', 'icon':'📱','sort_order':700+len(rows),'form_schema':[field('country_preference','کشور موردنظر','text',True,'نام کشور یا کد کشور'),field('purpose','کاربرد شماره','text',False,'کاربرد موردنظر')],
+          'content':content('virtual_number',f'قالب درخواست شماره مجازی {app}',['ثبت کشور موردنظر','نمایش جزئیات و محدودیت‌های سرویس پیش از فعال‌سازی','عدم نمایش کشور فاقد موجودی تأییدشده'],[*specs],general_faq,'کشور، اپلیکیشن پشتیبانی‌شده، مدت اعتبار و امکان دریافت کد باید پیش از فعال‌سازی تأیید شود.',common_terms)})
+    rows.append({'seed_key':'vpn_config_general','category':'configs','name':'کانفیگ VPN — پلن سفارشی','description':'قالب فروش کانفیگ؛ پروتکل، حجم، مدت و محدودیت دستگاه پس از ثبت مشخصات تأمین‌کننده تکمیل می‌شود.','icon':'🔐','sort_order':800,'form_schema':[field('protocol_preference','پروتکل موردنیاز','choice',True,'انتخاب پروتکل',choices=['VLESS','VMess','Trojan','WireGuard','مهم نیست']),field('device_count','تعداد دستگاه','number',True,'۱',min=1,max=20),field('usage_notes','توضیحات نیاز مصرف','textarea',False,'حجم/مدت دلخواه',max_length=500)],
+      'content':content('vpn_configuration','قالب پلن کانفیگ و VPN',['ثبت پروتکل و تعداد دستگاه','نمایش حجم و مدت فقط پس از تعریف پلن واقعی','اطلاع‌رسانی محدودیت‌های سازگاری'],[*specs],general_faq,'پارامترهای اتصال، حجم، مدت، موقعیت سرور و تعداد دستگاه باید پیش از فعال‌سازی تأیید شوند.',common_terms)})
+    social_specs=[('instagram_followers','فالوور اینستاگرام','instagram', (100,500,1000)),('instagram_likes','لایک اینستاگرام','instagram',(100,500,1000)),('instagram_views','ویو اینستاگرام','instagram',(1000,5000,10000)),('youtube_views','ویو یوتیوب','youtube',(1000,5000,10000)),('youtube_subscribers','سابسکرایبر یوتیوب','youtube',(100,500,1000)),('tiktok_followers','فالوور تیک‌تاک','tiktok',(100,500,1000)),('tiktok_likes','لایک تیک‌تاک','tiktok',(100,500,1000))]
+    for cat,title,platform,counts in social_specs:
+        for count in counts:
+            rows.append({'seed_key':f'{cat}_{count}','category':cat,'name':f'{title} — بسته {count:,} عددی','description':f'قالب بسته {count:,} عددی {title}. پشتیبانی پلتفرم و منبع تأمین قبل از فعال‌سازی تأیید می‌شود.','icon':'📈','sort_order':900+len(rows),'form_schema':[field('target_url','لینک عمومی مقصد','url',True,'https://...')],
+              'content':content('social_service',f'بسته {count:,} عددی {title}', ['مشخص بودن مقدار بسته','ثبت لینک عمومی مقصد','بررسی سازگاری پلتفرم و محدودیت‌ها پیش از سفارش'],[{'label':'پلتفرم','value':platform},{'label':'مقدار','value':f'{count:,}'},*specs],general_faq,'روش اجرا و زمان تحویل مطابق منبع تأمین تأییدشده خواهد بود.',common_terms)})
+
+    columns={str(r[1]) for r in con.execute('PRAGMA table_info(products)').fetchall()}
+    for item in rows:
+        seed_key=item['seed_key']
+        reg=con.execute('SELECT product_id FROM miniapp_catalog_seed_registry WHERE seed_key=?',(seed_key,)).fetchone()
+        product_id=int(reg[0]) if reg else 0
+        if product_id:
+            exists=con.execute('SELECT id FROM products WHERE id=?',(product_id,)).fetchone()
+            if not exists:
+                product_id=0
+        if not product_id:
+            # Reuse an existing semantically identical pack if present. Never
+            # overwrite its price, active state, source, description or form.
+            if item.get('star_amount') and 'star_amount' in columns:
+                found=con.execute('SELECT id FROM products WHERE lower(category)=? AND star_amount=? ORDER BY id LIMIT 1',(item['category'],item['star_amount'])).fetchone()
+            elif item['category']=='premium':
+                target_months = premium_product_months(item['name'])
+                candidates = con.execute("SELECT id,name FROM products WHERE lower(category)='premium' ORDER BY id").fetchall()
+                found = next((candidate for candidate in candidates if premium_product_months(candidate['name']) == target_months), None)
+            else:
+                found=con.execute('SELECT id FROM products WHERE lower(category)=? AND name=? ORDER BY id LIMIT 1',(item['category'],item['name'])).fetchone()
+            if found:
+                product_id=int(found[0])
+            else:
+                data={'category':item['category'],'name':item['name'],'price':0,'active':0,
+                      'description':item['description'],'button_text':item['name'],'icon':item['icon'],
+                      'button_style':'primary','sort_order':item['sort_order'],'currency':'تومان','featured':0,
+                      'source_type':'manual','star_amount':item.get('star_amount')}
+                use={k:v for k,v in data.items() if k in columns}
+                names=list(use)
+                cur=con.execute('INSERT INTO products('+','.join('"'+n+'"' for n in names)+') VALUES('+','.join('?' for _ in names)+')',[use[n] for n in names])
+                product_id=int(cur.lastrowid)
+            con.execute('INSERT INTO miniapp_catalog_seed_registry(seed_key,product_id,created_at) VALUES(?,?,?) ON CONFLICT(seed_key) DO UPDATE SET product_id=excluded.product_id',(seed_key,product_id,now))
+        schema=item.get('form_schema',[])
+        schema_json=json.dumps(schema,ensure_ascii=False,separators=(',',':'))
+        con.execute('INSERT INTO miniapp_product_controls(product_id,inventory_enabled,stock_quantity,form_schema_json,updated_at) VALUES(?,0,0,?,?) ON CONFLICT(product_id) DO NOTHING',(product_id,schema_json,now))
+        c=item['content']
+        current_product=con.execute('SELECT active FROM products WHERE id=?',(product_id,)).fetchone()
+        seed_status='legacy' if current_product and int(current_product['active'] or 0) else 'draft'
+        con.execute('''INSERT OR IGNORE INTO miniapp_product_content(
+            product_id,seed_key,product_kind,subtitle,features_json,specifications_json,faq_json,
+            delivery_notes,terms_text,activation_checklist_json,activation_status,updated_at
+        ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)''',(
+            product_id,seed_key,c['product_kind'],c['subtitle'],json.dumps(c['features'],ensure_ascii=False),
+            json.dumps(c['specifications'],ensure_ascii=False),json.dumps(c['faq'],ensure_ascii=False),
+            c['delivery_notes'],c['terms_text'],json.dumps(c['activation_checklist'],ensure_ascii=False),seed_status,now))
+        category_labels={'premium':'تلگرام پرمیوم','stars':'استارز تلگرام','gifts':'گیفت تلگرام','boost':'بوست تلگرام','members':'ممبر تلگرام','reactions':'ری‌اکشن تلگرام','views':'ویو تلگرام','ads':'تبلیغات تلگرام','numbers':'شماره مجازی','configs':'کانفیگ و VPN'}
+        key=item['category']
+        display=category_labels.get(key, {'instagram':'اینستاگرام','youtube':'یوتیوب','tiktok':'تیک‌تاک'}.get(key.split('_')[0], key.replace('_',' ').title()))
+        con.execute("INSERT OR IGNORE INTO miniapp_categories(category_key,display_name,icon,active,sort_order,updated_at) VALUES(?,?, '✦',1,?,?)",(key,display,item['sort_order'],now))
+    return len(rows)
+
+
+def _miniapp_product_content_map(con, product_ids):
+    ids=sorted({int(x) for x in product_ids if int(x)>0})
+    if not ids:
+        return {}
+    placeholders=','.join('?' for _ in ids)
+    try:
+        rows=con.execute('SELECT * FROM miniapp_product_content WHERE product_id IN ('+placeholders+')',ids).fetchall()
+    except sqlite3.Error:
+        return {}
+    result={}
+    for row in rows:
+        item=dict(row)
+        def load_json(key, fallback):
+            try:
+                value=json.loads(str(item.get(key) or ''))
+                return value if isinstance(value,type(fallback)) else fallback
+            except Exception:
+                return fallback
+        result[int(item['product_id'])]={
+            'product_kind':str(item.get('product_kind') or 'service'),
+            'subtitle':str(item.get('subtitle') or ''),
+            'features':load_json('features_json',[]),
+            'specifications':load_json('specifications_json',[]),
+            'faq':load_json('faq_json',[]),
+            'delivery_notes':str(item.get('delivery_notes') or ''),
+            'terms_text':str(item.get('terms_text') or ''),
+            'activation_checklist':load_json('activation_checklist_json',{}),
+            'activation_status':str(item.get('activation_status') or 'legacy'),
+            'seed_key':str(item.get('seed_key') or ''),
+        }
+    return result
 
 
 def _miniapp_record_product_event(user_id, product_id, category_key, event_type="view"):
@@ -17364,18 +18431,68 @@ def _miniapp_normalize_form_schema(value):
     return result
 
 
+def _miniapp_normalize_reaction_metadata(raw):
+    data = raw if isinstance(raw, dict) else {}
+    tier = str(data.get("reaction_type") or "normal").strip().lower()
+    if tier not in {"normal", "premium", "star"}:
+        tier = "normal"
+    sales_model = str(data.get("sales_model") or "single").strip().lower()
+    if sales_model not in {"single", "bundle", "custom_qty", "multi_select"}:
+        sales_model = "single"
+    status = str(data.get("reaction_status") or "ready").strip().lower()
+    if status not in {"identified", "usable", "suppliable", "ready", "disabled", "review_needed"}:
+        status = "review_needed"
+    dests = [str(x).strip().lower() for x in (data.get("supported_destinations") or ["channel", "group"]) if str(x).strip().lower() in {"channel", "group"}]
+    if not dests:
+        dests = ["channel", "group"]
+    return {
+        "reaction_type": tier,
+        "reaction_id": str(data.get("reaction_id") or "")[:120],
+        "original_name": str(data.get("original_name") or "")[:120],
+        "custom_emoji_id": str(data.get("custom_emoji_id") or "")[:64],
+        "sales_model": sales_model,
+        "bundle_items": [str(x)[:64] for x in (data.get("bundle_items") or [])[:24]],
+        "min_qty": max(1, int(data.get("min_qty") or 10)),
+        "max_qty": max(1, int(data.get("max_qty") or 100000)),
+        "unit_price_toman": max(0, int(data.get("unit_price_toman") or 0)),
+        "stars_required": max(0, int(data.get("stars_required") or 0)),
+        "supplier_name": str(data.get("supplier_name") or "")[:80],
+        "supplier_service_id": str(data.get("supplier_service_id") or "")[:80],
+        "supported_destinations": dests,
+        "reaction_status": status,
+        "badge_label": str(data.get("badge_label") or "")[:40],
+        "sort_order": int(data.get("sort_order") or 0),
+        "is_animated": bool(data.get("is_animated", False)),
+        "preview_url": str(data.get("preview_url") or "")[:300],
+        "supported_reactions": [str(x)[:64] for x in (data.get("supported_reactions") or [])[:50]],
+    }
+
+
 def _miniapp_product_control(product_id):
     with db() as con:
-        row = con.execute("SELECT inventory_enabled,stock_quantity,form_schema_json FROM miniapp_product_controls WHERE product_id=?", (int(product_id),)).fetchone()
+        try:
+            row = con.execute("SELECT inventory_enabled,stock_quantity,form_schema_json,reaction_metadata_json FROM miniapp_product_controls WHERE product_id=?", (int(product_id),)).fetchone()
+        except sqlite3.OperationalError:
+            row = con.execute("SELECT inventory_enabled,stock_quantity,form_schema_json FROM miniapp_product_controls WHERE product_id=?", (int(product_id),)).fetchone()
     if not row:
-        return {"inventory_enabled": False, "stock_quantity": None, "form_schema": []}
+        return {"inventory_enabled": False, "stock_quantity": None, "form_schema": [], "reaction_metadata": {}}
     try:
         schema = _miniapp_normalize_form_schema(json.loads(str(row["form_schema_json"] or "[]")))
     except Exception:
         logger.exception("Invalid saved Mini App form schema for product_id=%s", product_id)
         schema = []
+    rx_meta = {}
+    try:
+        raw_rx = row["reaction_metadata_json"] if "reaction_metadata_json" in row.keys() else "{}"
+        parsed_rx = json.loads(str(raw_rx or "{}"))
+        if isinstance(parsed_rx, dict) and parsed_rx:
+            rx_meta = _miniapp_normalize_reaction_metadata(parsed_rx)
+    except Exception:
+        rx_meta = {}
     return {"inventory_enabled": bool(row["inventory_enabled"]),
-            "stock_quantity": max(0, int(row["stock_quantity"] or 0)), "form_schema": schema}
+            "stock_quantity": max(0, int(row["stock_quantity"] or 0)),
+            "form_schema": schema,
+            "reaction_metadata": rx_meta}
 
 
 def _miniapp_validate_init_data(raw):
@@ -17532,6 +18649,14 @@ def _miniapp_public_product(row, resolve_live_quote=True):
             "custom_stars": bool(is_custom_stars),
             "custom_stars_min": int(custom_stars_cfg["min_order"]) if custom_stars_cfg else None,
             "custom_stars_max": int(min(custom_stars_cfg["max_order"], stars_effective_max_order(custom_stars_cfg))) if custom_stars_cfg else None}
+    if category_key in {"reactions", "reactions_premium", "reactions_star"}:
+        rx_meta = control.get("reaction_metadata") or {}
+        if rx_meta:
+            public_item.update(rx_meta)
+            if rx_meta.get("reaction_status") in {"disabled", "review_needed"}:
+                public_item["available"] = False
+            if category_key == "reactions_star" and not (rx_meta.get("supplier_name") and rx_meta.get("supplier_service_id")):
+                public_item["available"] = False
     # Optional metadata is forwarded only when the existing products row has it.
     # This keeps the catalog read-only and allows the Mini App to draw ISO flags
     # without inventing countries or phone prefixes.
@@ -17720,6 +18845,7 @@ def _miniapp_catalog(limit=None, resolve_live_quotes=True):
 def _miniapp_get_product(product_id):
     with db() as con:
         row = con.execute("SELECT * FROM products WHERE id=?", (int(product_id),)).fetchone()
+        content_map = _miniapp_product_content_map(con, [int(product_id)])
         if row and not int(row["active"] or 0) and not _is_custom_stars_product(row):
             row = None
         if row and not _is_custom_stars_product(row) and _veltra_customer_product_hidden(row):
@@ -17732,6 +18858,13 @@ def _miniapp_get_product(product_id):
         return None
     item = _miniapp_public_product(row)
     item["description"] = str(row["description"] or "")[:2000]
+    content = content_map.get(int(product_id), {})
+    item.update(content)
+    if str(content.get('activation_status') or 'legacy') == 'draft':
+        item['available'] = False
+        item['activation_required'] = True
+    else:
+        item['activation_required'] = False
     username = _MINIAPP_BOT_USERNAME
     if username:
         item["purchase_url"] = f"https://t.me/{username}?start=miniapp_product_{int(product_id)}"
@@ -18552,7 +19685,7 @@ def _miniapp_send_html(handler):
         ("Cache-Control", cache_policy),
         ("Vary", "Accept-Encoding"),
         ("ETag", etag),
-        ("X-SEYED-MiniApp-Build", "2026.12.11-nexfai-referral-r97"),
+        ("X-SEYED-MiniApp-Build", "2026.12.12-nexfai-store-r100"),
         ("X-Content-Type-Options", "nosniff"),
         ("Referrer-Policy", "no-referrer"),
         ("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-ancestors https://web.telegram.org https://*.telegram.org https://t.me; base-uri 'none'; form-action 'self'"),
@@ -18602,6 +19735,8 @@ def _miniapp_send_asset_file(handler, route):
         ".svg": "image/svg+xml; charset=utf-8",
         ".css": "text/css; charset=utf-8",
         ".js": "text/javascript; charset=utf-8",
+        ".mp3": "audio/mpeg",
+        ".wav": "audio/wav",
     }
     # Asset names are intentionally ASCII and path components are strictly limited.
     if (not relative or len(relative) > 240 or "\\" in relative or "%" in relative
@@ -19089,6 +20224,12 @@ def _miniapp_validate_order_details(product, raw_details, user):
     elif category == "boost":
         if not re.search(r"(?:https?://)?(?:t\.me|telegram\.me)/[A-Za-z0-9_+/=-]+", details, re.I):
             raise ValueError("لینک معتبر گروه یا کانال تلگرام را وارد کن.")
+    elif category.startswith("youtube"):
+        if not re.search(r"https?://(?:www\.|m\.|studio\.)?(?:youtube\.com|youtu\.be)/[^\s<>]{2,400}", details, re.I):
+            raise ValueError("لینک معتبر کانال، ویدئو یا Shorts یوتیوب را وارد کن.")
+    elif category == "views":
+        if not re.search(r"(?:https?://)?(?:t\.me|telegram\.me)/(?:c/[0-9]+/[0-9]+|[A-Za-z0-9_]{4,64}/[0-9]+|[A-Za-z0-9_]{4,64})", details, re.I):
+            raise ValueError("لینک معتبر پست یا کانال تلگرام (t.me/...) را وارد کن.")
     return details, recipient_id, recipient_username
 
 
@@ -19155,6 +20296,7 @@ def _miniapp_catalog_listing_all():
         category_rows = con.execute(
             "SELECT category_key,display_name,icon,active FROM miniapp_categories ORDER BY sort_order,display_name"
         ).fetchall()
+        content_map = _miniapp_product_content_map(con, [int(r['id']) for r in rows])
 
     labels = {str(r["category_key"]).lower(): str(r["display_name"]) for r in category_rows}
     categories = [{"key": str(r["category_key"]), "name": str(r["display_name"]),
@@ -19218,6 +20360,10 @@ def _miniapp_catalog_listing_all():
         fulfillment_supported = delivery_mode != "auto"
         available = bool(price_available and not (inventory_enabled and (stock or 0) <= 0) and fulfillment_supported)
         description = str(item.get("description") or "")[:2000]
+        content = content_map.get(pid, {})
+        content_status = str(content.get('activation_status') or 'legacy')
+        if content_status == 'draft':
+            available = False
         products.append({
             "id": pid, "name": str(item.get("name") or "محصول")[:160],
             "button_text": str(item.get("button_text") or item.get("name") or "محصول")[:160],
@@ -19234,6 +20380,9 @@ def _miniapp_catalog_listing_all():
             "premium_months": premium_product_months(str(item.get("name") or "")) if key == "premium" else None,
             "telegram_gift_id": str(item.get("telegram_gift_id") or ""),
             "source_type": source_type, "placeholder": False,
+            **content,
+            "available": bool(available),
+            "activation_required": content_status == 'draft',
         })
 
     # Create/reuse exactly one hidden order-template row. It is not a normal product.
@@ -20504,10 +21653,12 @@ def _miniapp_cart_read_lines(user_id):
             continue
         try:
             unit_price, currency, _quote, delivery_mode = _miniapp_checkout_quote(raw)
+            ai_enabled = os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+            is_ai_sku = str(product.get("category") or "").strip().lower() in {"ai_subscriptions", "chatgpt", "gemini", "claude", "grok"}
             inventory_enabled = bool(product.get("inventory_enabled"))
             stock_quantity = product.get("stock_quantity")
             stock_available = (not inventory_enabled) or int(stock_quantity or 0) >= quantity
-            available = bool(product.get("available")) and bool(product.get("price_available")) and delivery_mode != "auto" and stock_available
+            available = bool(product.get("available")) and bool(product.get("price_available")) and delivery_mode != "auto" and stock_available and (ai_enabled or not is_ai_sku)
             if not available:
                 unit_price = 0
         except Exception:
@@ -20948,6 +22099,8 @@ def _wallet_expire_due_manual_topups(user_id=None, topup_id=None):
 
 
 def _miniapp_http_get(handler, route):
+    if route.startswith("/api/miniapp/ai/") and os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() not in {"1", "true", "yes", "on"}:
+        return _miniapp_send_json(handler, 404, {"ok": False, "error": "مینی‌اپ هوش مصنوعی فعلاً غیرفعال است."})
     # This dispatcher is called only from BaseHTTPRequestHandler.do_GET.
     # Define the HTTP verb explicitly for route guards.
     method = "GET"
@@ -20963,6 +22116,20 @@ def _miniapp_http_get(handler, route):
             return _veltra_ai_http_get(handler, route)
         user = _miniapp_http_auth(handler)
         uid = user["id"]
+        if route == "/api/miniapp/admin/products":
+            _miniapp_require_admin(uid, "products")
+            with db() as con:
+                product_rows = con.execute("SELECT * FROM products ORDER BY category,sort_order,id").fetchall()
+                content_map = _miniapp_product_content_map(con, [int(r['id']) for r in product_rows])
+                controls = {int(r['product_id']):r for r in con.execute("SELECT product_id,inventory_enabled,stock_quantity,form_schema_json,COALESCE(telegram_stars_price,0) AS telegram_stars_price FROM miniapp_product_controls").fetchall()}
+                catalog=[]
+                for row in product_rows:
+                    p=dict(row); pid=int(p['id']); c=content_map.get(pid,{})
+                    ctrl=controls.get(pid)
+                    try: schema=json.loads(str(ctrl['form_schema_json'] or '[]')) if ctrl else []
+                    except Exception: schema=[]
+                    catalog.append({"id":pid,"name":str(p.get('name') or ''),"category":str(p.get('category') or ''),"price":int(p.get('price') or 0),"currency":str(p.get('currency') or 'تومان'),"active":bool(p.get('active')),"description":str(p.get('description') or ''),"inventory_enabled":bool(ctrl and ctrl['inventory_enabled']),"stock_quantity":int(ctrl['stock_quantity'] or 0) if ctrl else 0,"telegram_stars_price":int(ctrl['telegram_stars_price'] or 0) if ctrl else 0,"purchase_cost_toman":p.get('purchase_cost_toman'),"supplier_fee_toman":int(p.get('supplier_fee_toman') or 0),"direct_cost_toman":int(p.get('direct_cost_toman') or 0),"source_type":str(p.get('source_type') or 'manual'),"delivery_mode":str(p.get('delivery_mode') or 'manual'),"form_schema":schema,**c})
+            return _miniapp_send_json(handler,200,{"ok":True,"products":catalog})
         if route == "/api/miniapp/cart":
             if not _miniapp_rate_limit(uid, "cart_read"):
                 raise OverflowError("درخواست‌های سبد خرید زیاد است؛ کمی بعد دوباره تلاش کنید.")
@@ -20980,6 +22147,9 @@ def _miniapp_http_get(handler, route):
             payload = _miniapp_build_bootstrap_payload(user, db_timeout=2.5)
             logger.info("Mini App bootstrap completed in %.3fs", time.monotonic() - bootstrap_started)
             return _miniapp_send_json(handler, 200, {"ok": True, **payload})
+        if route == "/api/miniapp/ai/universe":
+            with db() as con:
+                return _miniapp_send_json(handler, 200, ai_universe.get_ai_universe_payload(con, uid))
         if route == "/api/miniapp/wallet":
             _wallet_expire_due_manual_topups(user_id=uid)
             # One authenticated snapshot supplies the customer wallet dashboard.
@@ -21275,16 +22445,26 @@ def _miniapp_http_get(handler, route):
             snapshot = _miniapp_personalization_payload(uid)
             favorite_set = set(snapshot["favorite_ids"])
             products, _categories = _miniapp_catalog_listing_all()
-            favorites = [p for p in products if int(p.get("id") or 0) in favorite_set and p.get("active")]
+            ai_enabled = os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+            favorites = [p for p in products if int(p.get("id") or 0) in favorite_set and p.get("active")
+                         and (ai_enabled or str(p.get("category") or "").strip().lower() not in {"ai_subscriptions", "chatgpt", "gemini", "claude", "grok"})]
             return _miniapp_send_json(handler, 200, {"ok": True, "products": favorites,
                 "favorite_ids": snapshot["favorite_ids"]})
         if route == "/api/miniapp/products":
             # Read-only listing includes active and inactive products; checkout revalidates on the server.
             products, categories = _miniapp_catalog_listing_all()
+            ai_enabled = os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+            if not ai_enabled:
+                ai_categories = {"ai_subscriptions", "chatgpt", "gemini", "claude", "grok"}
+                products = [p for p in products if str(p.get("category") or "").strip().lower() not in ai_categories]
+                categories = [c for c in categories if str(c.get("category_key") or c.get("key") or "").strip().lower() not in ai_categories]
             return _miniapp_send_json(handler, 200, {"ok": True, "products": products, "categories": categories})
         if route.startswith("/api/miniapp/products/"):
             product_id = int(route.rsplit("/", 1)[1])
             product = _miniapp_get_product(product_id)
+            ai_enabled = os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+            if product and not ai_enabled and str(product.get("category") or "").strip().lower() in {"ai_subscriptions", "chatgpt", "gemini", "claude", "grok"}:
+                product = None
             if not product:
                 return _miniapp_send_json(handler, 404, {"ok": False, "error": "محصول پیدا نشد."})
             _miniapp_record_product_event(uid, product_id, product.get("category", ""), "view")
@@ -21661,6 +22841,90 @@ def _miniapp_http_get(handler, route):
                 "messages": [{"id": int(m["id"]), "sender_role": str(m["sender_role"]), "kind": str(m["message_kind"] or "message"), "message": str(m["message_text"] or ""), "created_at": str(m["created_at"] or "")} for m in messages],
             }
             return _miniapp_send_json(handler, 200, {"ok": True, "topup": detail})
+        if route == "/api/miniapp/bulk/config":
+            params = dict(parse_qsl(urlsplit(handler.path).query, keep_blank_values=True))
+            svc_key = str(params.get("service") or "").strip().lower()
+            with db() as con:
+                _bulk_engine.ensure_bulk_order_schema(con)
+                if svc_key:
+                    cfg = _bulk_engine.get_service_bulk_config(con, svc_key)
+                    if not cfg:
+                        raise ValueError("سرویس معتبر نیست.")
+                    return _miniapp_send_json(handler, 200, {"ok": True, "config": cfg})
+                configs = [_bulk_engine.get_service_bulk_config(con, k) for k in _bulk_engine.BULK_ADAPTERS]
+                return _miniapp_send_json(handler, 200, {"ok": True, "configs": configs})
+        if route == "/api/miniapp/bulk/orders":
+            with db() as con:
+                items = _bulk_engine.list_user_bulk_orders(con, uid)
+            return _miniapp_send_json(handler, 200, {"ok": True, "orders": items})
+        if route == "/api/miniapp/admin/bulk/orders":
+            _miniapp_require_admin(uid, "orders")
+            params = dict(parse_qsl(urlsplit(handler.path).query, keep_blank_values=True))
+            with db() as con:
+                items = _bulk_engine.admin_list_bulk_orders(
+                    con,
+                    service_filter=str(params.get("service") or ""),
+                    status_filter=str(params.get("status") or ""),
+                    search=str(params.get("q") or ""),
+                )
+            return _miniapp_send_json(handler, 200, {"ok": True, "orders": items})
+        if route == "/api/miniapp/admin/bulk/report":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                rep = _bulk_engine.admin_bulk_report(con)
+            return _miniapp_send_json(handler, 200, rep)
+        if route == "/api/miniapp/vpn/catalog":
+            with db() as con:
+                res = _vpn_engine.get_public_vpn_catalog(con)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/vpn/subscriptions":
+            with db() as con:
+                res = _vpn_engine.list_user_subscriptions(con, uid)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/instagram/catalog":
+            with db() as con:
+                res = _ig_engine.get_instagram_catalog(con)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/instagram/orders":
+            with db() as con:
+                res = {"ok": True, "orders": _ig_engine.list_user_instagram_orders(con, uid)}
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/instagram":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                res = _ig_engine.admin_instagram_overview(con)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/facebook/catalog":
+            with db() as con:
+                res = _fb_engine.get_facebook_catalog(con)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/facebook/orders":
+            with db() as con:
+                res = {"ok": True, "orders": _fb_engine.list_user_facebook_orders(con, uid)}
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/facebook":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                res = _fb_engine.admin_facebook_overview(con)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/tiktok/catalog":
+            with db() as con:
+                res = _tt_engine.get_tiktok_catalog(con)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/tiktok/orders":
+            with db() as con:
+                res = {"ok": True, "orders": _tt_engine.list_user_tiktok_orders(con, uid)}
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/tiktok":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                res = _tt_engine.admin_tiktok_overview(con)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/vpn/dashboard":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                res = _vpn_engine.admin_vpn_dashboard(con)
+            return _miniapp_send_json(handler, 200, res)
         if route == "/api/miniapp/orders":
             params = dict(parse_qsl(urlsplit(handler.path).query, keep_blank_values=True))
             page = int(params.get("page") or 1)
@@ -21960,6 +23224,16 @@ def _miniapp_http_get(handler, route):
             with db() as con:
                 rows = con.execute("SELECT id,ticket_code,sender_user_id,buyer_user_id,product_name,message_text,status,created_at,updated_at FROM support_tickets ORDER BY updated_at DESC LIMIT 100").fetchall()
             return _miniapp_send_json(handler, 200, {"ok": True, "tickets": [dict(r) for r in rows]})
+        if route == "/api/miniapp/admin/orders":
+            _miniapp_require_admin(uid, "orders")
+            params = dict(parse_qsl(urlsplit(handler.path).query, keep_blank_values=True))
+            status_q = str(params.get("status") or "").strip()[:40]
+            with db() as con:
+                if status_q and status_q.lower() != "all":
+                    rows = con.execute("SELECT id,order_code,user_id,username,product_name,category,price,currency,status,created_at,payment_verified_at,delivered_at FROM orders WHERE status LIKE ? ORDER BY id DESC LIMIT 80", (f"%{status_q}%",)).fetchall()
+                else:
+                    rows = con.execute("SELECT id,order_code,user_id,username,product_name,category,price,currency,status,created_at,payment_verified_at,delivered_at FROM orders ORDER BY id DESC LIMIT 80").fetchall()
+            return _miniapp_send_json(handler, 200, {"ok": True, "orders": [dict(r) for r in rows]})
         if route == "/api/miniapp/admin/dashboard":
             _miniapp_require_admin(uid, "dashboard")
             with db() as con:
@@ -22004,6 +23278,8 @@ def _miniapp_http_get(handler, route):
 
 
 def _miniapp_http_post(handler, route, method):
+    if route.startswith("/api/miniapp/ai/") and os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() not in {"1", "true", "yes", "on"}:
+        return _miniapp_send_json(handler, 404, {"ok": False, "error": "مینی‌اپ هوش مصنوعی فعلاً غیرفعال است."})
     try:
         if not _miniapp_request_origin_is_valid(handler):
             return _miniapp_send_json(handler, 403, {"ok": False, "error": "مبدأ درخواست معتبر نیست؛ Mini App را از داخل ربات باز کن."})
@@ -22035,6 +23311,9 @@ def _miniapp_http_post(handler, route, method):
                 raise ValueError("تعداد محصول باید بین ۱ تا ۹۹ باشد.")
             quantity = int(quantity_raw)
             product = _miniapp_get_product(product_id)
+            ai_enabled = os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+            if product and not ai_enabled and str(product.get("category") or "").strip().lower() in {"ai_subscriptions", "chatgpt", "gemini", "claude", "grok"}:
+                raise ValueError("مینی‌اپ هوش مصنوعی فعلاً غیرفعال است.")
             if not product or not product.get("active") or not product.get("available") or not product.get("price_available"):
                 raise ValueError("این محصول فعال، دارای قیمت معتبر یا قابل سفارش نیست.")
             raw_product = None
@@ -22088,6 +23367,295 @@ def _miniapp_http_post(handler, route, method):
                              "ON CONFLICT(user_id) DO UPDATE SET coupon_code=excluded.coupon_code,updated_at=excluded.updated_at",
                              (uid, validation["code"], now_cart))
             return _miniapp_send_json(handler, 200, {"ok": True, "cart": _miniapp_cart_snapshot(uid, user.get("username", ""))})
+        if route == "/api/miniapp/bulk/validate" and method == "POST":
+            if not _miniapp_rate_limit(uid, "bulk_validate"):
+                raise OverflowError("تعداد درخواست‌های بررسی زیاد است؛ کمی بعد تلاش کنید.")
+            svc_key = str(body.get("service_key") or "").strip().lower()
+            raw_dests = body.get("destinations") or body.get("items") or ""
+            with db() as con:
+                _bulk_engine.ensure_bulk_order_schema(con)
+                cfg = _bulk_engine.get_service_bulk_config(con, svc_key)
+                res = _bulk_engine.validate_and_parse_destinations(svc_key, raw_dests, cfg)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/bulk/quote" and method == "POST":
+            if not _miniapp_rate_limit(uid, "bulk_quote"):
+                raise OverflowError("تعداد درخواست‌های استعلام زیاد است؛ کمی بعد تلاش کنید.")
+            svc_key = str(body.get("service_key") or "").strip().lower()
+            items = body.get("items") or []
+            def _load_prod(pid):
+                with db() as c2:
+                    r = c2.execute("SELECT * FROM products WHERE id=?", (int(pid),)).fetchone()
+                return dict(r) if r else None
+            with db() as con:
+                _bulk_engine.ensure_bulk_order_schema(con)
+                res = _bulk_engine.quote_bulk_order(con, svc_key, items, _load_prod, _miniapp_checkout_quote)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/bulk/checkout" and method == "POST":
+            if not _miniapp_rate_limit(uid, "cart_checkout"):
+                raise OverflowError("تعداد تلاش‌های ثبت سفارش زیاد است؛ کمی بعد دوباره تلاش کنید.")
+            def _load_prod_co(pid):
+                with db() as c2:
+                    r = c2.execute("SELECT * FROM products WHERE id=?", (int(pid),)).fetchone()
+                return dict(r) if r else None
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _bulk_engine.create_and_pay_bulk_order(con, user, body, _load_prod_co, _miniapp_checkout_quote)
+            return _miniapp_send_json(handler, 200, res)
+        if route.startswith("/api/miniapp/bulk/orders/") and route.endswith("/retry") and method == "POST":
+            parent_id = int(route.split("/")[5])
+            child_id = int(body.get("child_id") or 0)
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _bulk_engine.retry_failed_child_order(con, parent_id, child_id, uid, is_admin=False)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/bulk/limits" and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                cfg = _bulk_engine.admin_update_service_limits(con, uid, body)
+            return _miniapp_send_json(handler, 200, {"ok": True, "config": cfg})
+        if route.startswith("/api/miniapp/admin/bulk/child/") and route.endswith("/retry") and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            child_id = int(route.split("/")[6])
+            parent_id = int(body.get("parent_id") or 0)
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _bulk_engine.retry_failed_child_order(con, parent_id, child_id, uid, is_admin=True)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/instagram/quote" and method == "POST":
+            with db() as con:
+                res = _ig_engine.calculate_instagram_quote(con, body.get("service_key"), body.get("items") or [])
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/instagram/orders" and method == "POST":
+            if not _miniapp_rate_limit(uid, "instagram_checkout"):
+                raise OverflowError("درخواست‌های ثبت سفارش زیاد است؛ کمی بعد تلاش کنید.")
+            def _ig_wallet_debit(con, user_id, amount_toman, desc):
+                u = con.execute("SELECT wallet_balance_toman FROM users WHERE user_id=?", (int(user_id),)).fetchone()
+                if not u:
+                    raise ValueError("حساب کاربری یافت نشد.")
+                bal = int(u["wallet_balance_toman"] or 0)
+                if bal < int(amount_toman):
+                    raise ValueError("موجودی کیف پول کافی نیست. لطفاً ابتدا کیف پول را شارژ کنید.")
+                new_bal = bal - int(amount_toman)
+                con.execute("UPDATE users SET wallet_balance_toman=? WHERE user_id=?", (new_bal, int(user_id)))
+                tbl = con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='wallet_ledger'").fetchone()
+                if tbl:
+                    cur = con.execute(
+                        "INSERT INTO wallet_ledger(user_id,entry_type,amount_toman,balance_after_toman,reference_code,description,created_at) VALUES(?,?,?,?,?,?,?)",
+                        (int(user_id), "purchase", -int(amount_toman), new_bal, "IG", desc[:200], iran_timestamp_now()),
+                    )
+                    return int(cur.lastrowid)
+                return None
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _ig_engine.checkout_instagram_order(
+                    con,
+                    uid,
+                    body.get("service_key"),
+                    body.get("items") or [],
+                    str(body.get("idempotency_key") or ""),
+                    _ig_wallet_debit,
+                )
+            return _miniapp_send_json(handler, 200, {"ok": True, "order": res})
+        if route == "/api/miniapp/admin/instagram/providers" and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                pid = _ig_engine.admin_save_provider(con, uid, body)
+                res = _ig_engine.admin_instagram_overview(con)
+                res["saved_provider_id"] = pid
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/instagram/services" and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                _ig_engine.admin_save_service(con, uid, body)
+                res = _ig_engine.admin_instagram_overview(con)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/facebook/quote" and method == "POST":
+            with db() as con:
+                res = _fb_engine.calculate_facebook_quote(
+                    con,
+                    body.get("service_key"),
+                    body.get("budget_toman"),
+                    body.get("duration_days", 7),
+                    body.get("campaign_type", ""),
+                )
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/facebook/orders" and method == "POST":
+            if not _miniapp_rate_limit(uid, "facebook_checkout"):
+                raise OverflowError("درخواست‌های ثبت سفارش فیسبوک زیاد است؛ کمی بعد تلاش کنید.")
+            def _fb_wallet_debit(con, user_id, amount_toman, desc):
+                u = con.execute("SELECT wallet_balance_toman FROM users WHERE user_id=?", (int(user_id),)).fetchone()
+                if not u:
+                    raise ValueError("حساب کاربری یافت نشد.")
+                bal = int(u["wallet_balance_toman"] or 0)
+                if bal < int(amount_toman):
+                    raise ValueError("موجودی کیف پول کافی نیست. لطفاً ابتدا کیف پول را شارژ کنید.")
+                new_bal = bal - int(amount_toman)
+                con.execute("UPDATE users SET wallet_balance_toman=? WHERE user_id=?", (new_bal, int(user_id)))
+                tbl = con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='wallet_ledger'").fetchone()
+                if tbl:
+                    cur = con.execute(
+                        "INSERT INTO wallet_ledger(user_id,entry_type,amount_toman,balance_after_toman,reference_code,description,created_at) VALUES(?,?,?,?,?,?,?)",
+                        (int(user_id), "purchase", -int(amount_toman), new_bal, "FB", desc[:200], iran_timestamp_now()),
+                    )
+                    return int(cur.lastrowid)
+                return None
+            def _fb_main_order_sync(con, user_id, order_code, title, total_toman, detail_text):
+                try:
+                    cols = {r[1] for r in con.execute("PRAGMA table_info(orders)").fetchall()}
+                    if "order_code" in cols and "user_id" in cols and "price" in cols:
+                        now_ts = iran_timestamp_now()
+                        cur = con.execute(
+                            "INSERT INTO orders(user_id,product_id,price,status,order_code,created_at) VALUES(?,?,?,?,?,?)",
+                            (int(user_id), 0, int(total_toman), "در حال بررسی", str(order_code), now_ts),
+                        )
+                        return int(cur.lastrowid)
+                except Exception:
+                    pass
+                return None
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _fb_engine.checkout_facebook_order(
+                    con,
+                    uid,
+                    body,
+                    str(body.get("idempotency_key") or ""),
+                    _fb_wallet_debit,
+                    _fb_main_order_sync,
+                )
+            return _miniapp_send_json(handler, 200, {"ok": True, "order": res})
+        if route == "/api/miniapp/admin/facebook/providers" and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                pid = _fb_engine.admin_save_provider(con, uid, body)
+                res = _fb_engine.admin_facebook_overview(con)
+                res["saved_provider_id"] = pid
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/facebook/services" and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                _fb_engine.admin_save_service(con, uid, body)
+                res = _fb_engine.admin_facebook_overview(con)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/tiktok/quote" and method == "POST":
+            with db() as con:
+                res = _tt_engine.calculate_tiktok_quote(
+                    con,
+                    body.get("service_key"),
+                    body.get("amount_or_budget"),
+                    body.get("plan_name", ""),
+                )
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/tiktok/orders" and method == "POST":
+            if not _miniapp_rate_limit(uid, "tiktok_checkout"):
+                raise OverflowError("درخواست‌های ثبت سفارش تیک‌تاک زیاد است؛ کمی بعد تلاش کنید.")
+            def _tt_wallet_debit(con, user_id, amount_toman, desc):
+                u = con.execute("SELECT wallet_balance_toman FROM users WHERE user_id=?", (int(user_id),)).fetchone()
+                if not u:
+                    raise ValueError("حساب کاربری یافت نشد.")
+                bal = int(u["wallet_balance_toman"] or 0)
+                if bal < int(amount_toman):
+                    raise ValueError("موجودی کیف پول کافی نیست. لطفاً ابتدا کیف پول را شارژ کنید.")
+                new_bal = bal - int(amount_toman)
+                con.execute("UPDATE users SET wallet_balance_toman=? WHERE user_id=?", (new_bal, int(user_id)))
+                tbl = con.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='wallet_ledger'").fetchone()
+                if tbl:
+                    cur = con.execute(
+                        "INSERT INTO wallet_ledger(user_id,entry_type,amount_toman,balance_after_toman,reference_code,description,created_at) VALUES(?,?,?,?,?,?,?)",
+                        (int(user_id), "purchase", -int(amount_toman), new_bal, "TT", desc[:200], iran_timestamp_now()),
+                    )
+                    return int(cur.lastrowid)
+                return None
+            def _tt_main_order_sync(con, user_id, order_code, title, total_toman, detail_text):
+                try:
+                    cols = {r[1] for r in con.execute("PRAGMA table_info(orders)").fetchall()}
+                    if "order_code" in cols and "user_id" in cols and "price" in cols:
+                        now_ts = iran_timestamp_now()
+                        cur = con.execute(
+                            "INSERT INTO orders(user_id,product_id,price,status,order_code,created_at) VALUES(?,?,?,?,?,?)",
+                            (int(user_id), 0, int(total_toman), "در حال بررسی", str(order_code), now_ts),
+                        )
+                        return int(cur.lastrowid)
+                except Exception:
+                    pass
+                return None
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _tt_engine.checkout_tiktok_order(
+                    con,
+                    uid,
+                    body,
+                    str(body.get("idempotency_key") or ""),
+                    _tt_wallet_debit,
+                    _tt_main_order_sync,
+                )
+            return _miniapp_send_json(handler, 200, {"ok": True, "order": res})
+        if route == "/api/miniapp/admin/tiktok/providers" and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                pid = _tt_engine.admin_save_provider(con, uid, body)
+                res = _tt_engine.admin_tiktok_overview(con)
+                res["saved_provider_id"] = pid
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/tiktok/services" and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                _tt_engine.admin_save_service(con, uid, body)
+                res = _tt_engine.admin_tiktok_overview(con)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/tiktok/orders/status" and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                ord_res = _tt_engine.admin_update_order_status(con, uid, body)
+                res = _tt_engine.admin_tiktok_overview(con)
+                res["updated_order"] = ord_res
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/vpn/quote" and method == "POST":
+            with db() as con:
+                res = _vpn_engine.quote_vpn_items(con, body.get("items") or [])
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/vpn/checkout" and method == "POST":
+            if not _miniapp_rate_limit(uid, "vpn_checkout"):
+                raise OverflowError("درخواست‌های ثبت سفارش زیاد است؛ کمی بعد تلاش کنید.")
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _vpn_engine.checkout_and_provision_vpn(
+                    con,
+                    uid,
+                    body.get("items") or [],
+                    payment_method=str(body.get("payment_method") or "wallet"),
+                    idempotency_key=str(body.get("idempotency_key") or ""),
+                )
+            return _miniapp_send_json(handler, 200, res)
+        vpn_renew_m = re.fullmatch(r"/api/miniapp/vpn/subscriptions/([0-9]+)/renew", route)
+        if vpn_renew_m and method == "POST":
+            if not _miniapp_rate_limit(uid, "vpn_renew"):
+                raise OverflowError("درخواست تمدید زیاد است؛ کمی بعد تلاش کنید.")
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _vpn_engine.renew_user_subscription(
+                    con, uid, int(vpn_renew_m.group(1)), idempotency_key=str(body.get("idempotency_key") or "")
+                )
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/vpn/servers" and method == "POST":
+            _miniapp_require_admin(uid, "catalog")
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _vpn_engine.admin_upsert_server(con, uid, body)
+            return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/admin/vpn/plans" and method == "POST":
+            _miniapp_require_admin(uid, "catalog")
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _vpn_engine.admin_upsert_plan(con, uid, body)
+            return _miniapp_send_json(handler, 200, res)
+        vpn_deliv_m = re.fullmatch(r"/api/miniapp/admin/vpn/subscriptions/([0-9]+)/deliver", route)
+        if vpn_deliv_m and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = _vpn_engine.admin_deliver_subscription(con, uid, int(vpn_deliv_m.group(1)), body.get("config_uri") or "")
+            return _miniapp_send_json(handler, 200, res)
         if route == "/api/miniapp/cart/checkout" and method == "POST":
             if not _miniapp_rate_limit(uid, "cart_checkout"):
                 raise OverflowError("تعداد تلاش‌های ثبت سفارش زیاد است؛ کمی بعد دوباره تلاش کنید.")
@@ -22397,6 +23965,267 @@ def _miniapp_http_post(handler, route, method):
                 raise OverflowError("درخواست‌های مدیریت حساب زیاد است؛ کمی بعد دوباره تلاش کن.")
             accounts = _miniapp_google_activate(uid, int(google_activate_match.group(1)))
             return _miniapp_send_json(handler, 200, {"ok": True, "accounts": accounts})
+        if route == "/api/miniapp/reactions/quote" and method == "POST":
+            pid = int(body.get("product_id") or 0)
+            if pid <= 0:
+                raise ValueError("شناسه محصول ری‌اکشن معتبر نیست.")
+            with db() as con:
+                row = con.execute("SELECT * FROM products WHERE id=?", (pid,)).fetchone()
+            if not row:
+                raise ValueError("محصول ری‌اکشن پیدا نشد.")
+            prod = dict(row)
+            cat_key = str(prod.get("category") or "").strip().lower()
+            if cat_key not in {"reactions", "reactions_premium", "reactions_star"}:
+                raise ValueError("این محصول متعلق به سرویس ری‌اکشن نیست.")
+            ctrl = _miniapp_product_control(pid)
+            rx_meta = ctrl.get("reaction_metadata") or {}
+            if not bool(prod.get("active")) or rx_meta.get("reaction_status") in {"disabled", "review_needed"}:
+                raise ValueError("این محصول در حال حاضر غیرفعال یا نیازمند بررسی است.")
+            if cat_key == "reactions_star" and not (rx_meta.get("supplier_name") and rx_meta.get("supplier_service_id")):
+                raise ValueError("تأمین‌کننده ری‌اکشن استاری هنوز متصل نشده است.")
+            dest_type = str(body.get("destination_type") or "channel").strip().lower()
+            allowed_dests = rx_meta.get("supported_destinations") or ["channel", "group"]
+            if dest_type not in allowed_dests:
+                raise ValueError("مقصد انتخاب‌شده توسط این واکنش پشتیبانی نمی‌شود.")
+            sales_model = rx_meta.get("sales_model") or "single"
+            qty = int(normalize_ascii_digits(str(body.get("quantity") or "1").strip()) or "1")
+            if sales_model == "custom_qty":
+                mn = int(rx_meta.get("min_qty") or 10)
+                mx = int(rx_meta.get("max_qty") or 100000)
+                if not mn <= qty <= mx:
+                    raise ValueError(f"تعداد مجاز بین {mn:,} تا {mx:,} است.")
+                unit_p = int(rx_meta.get("unit_price_toman") or prod.get("price") or 0)
+                if unit_p <= 0:
+                    raise ValueError("قیمت هر واحد این واکنش هنوز تنظیم نشده است.")
+                total = unit_p * qty
+            else:
+                qty = 1
+                total = int(prod.get("price") or 0)
+                unit_p = total
+                if total <= 0:
+                    raise ValueError("قیمت این محصول هنوز تایید نشده است.")
+            return _miniapp_send_json(handler, 200, {
+                "ok": True, "product_id": pid, "sales_model": sales_model,
+                "quantity": qty, "unit_price_toman": unit_p, "total_price_toman": total,
+                "currency": "تومان", "reaction_type": rx_meta.get("reaction_type") or "normal",
+            })
+
+        if route == "/api/miniapp/admin/reactions" and method == "GET":
+            _miniapp_require_admin(uid, "products")
+            with db() as con:
+                rows = con.execute(
+                    "SELECT * FROM products WHERE lower(category) IN ('reactions','reactions_premium','reactions_star') ORDER BY id DESC"
+                ).fetchall()
+            items = [_miniapp_public_product(r, resolve_live_quote=True) for r in rows]
+            stats = {
+                "total": len(items),
+                "normal": sum(1 for x in items if str(x.get("category") or "").lower() == "reactions"),
+                "premium": sum(1 for x in items if str(x.get("category") or "").lower() == "reactions_premium"),
+                "star": sum(1 for x in items if str(x.get("category") or "").lower() == "reactions_star"),
+                "active": sum(1 for x in items if x.get("active")),
+                "review_needed": sum(1 for x in items if x.get("reaction_status") == "review_needed"),
+            }
+            return _miniapp_send_json(handler, 200, {"ok": True, "items": items, "stats": stats})
+
+        if route == "/api/miniapp/admin/reactions/discover" and method == "POST":
+            _miniapp_require_admin(uid, "products")
+            standard_emojis = [
+                ("👍", "پسندیدن"), ("👎", "نپسندیدن"), ("❤️", "قلب"), ("🔥", "آتش"),
+                ("🥰", "قلب‌های عاشق"), ("👏", "تشویق"), ("😁", "لبخند"), ("🤔", "تفکر"),
+                ("🤯", "شگفت‌زده"), ("😱", "وحشت"), ("🤬", "خشم"), ("😢", "ناراحت"),
+                ("🎉", "جشن"), ("🤩", "ستاره‌چشم"), ("🙏", "سپاس"), ("👌", "عالی"),
+                ("🕊", "کبوتر"), ("😍", "عشق"), ("🐳", "نهنگ"), ("❤️‍🔥", "قلب شعله‌ور"),
+                ("💯", "صددرصد"), ("🤣", "خنده"), ("⚡", "برق"), ("🏆", "جام"),
+                ("💔", "قلب شکسته"), ("💎", "الماس"), ("👀", "چشم"), ("😇", "فرشته")
+            ]
+            with db() as con:
+                existing = con.execute(
+                    "SELECT c.reaction_metadata_json FROM products p LEFT JOIN miniapp_product_controls c ON c.product_id=p.id WHERE lower(p.category) IN ('reactions','reactions_premium','reactions_star')"
+                ).fetchall()
+            registered_ids = set()
+            for r in existing:
+                try:
+                    m = json.loads(str(r["reaction_metadata_json"] or "{}"))
+                    if m.get("reaction_id"):
+                        registered_ids.add(str(m["reaction_id"]))
+                except Exception:
+                    pass
+            candidates = [
+                {
+                    "reaction_id": em,
+                    "name": f"ری‌اکشن {fa}",
+                    "original_name": fa,
+                    "reaction_type": "normal",
+                    "already_registered": em in registered_ids,
+                    "source": "telegram_bot_api_standard",
+                }
+                for em, fa in standard_emojis
+            ]
+            return _miniapp_send_json(handler, 200, {
+                "ok": True,
+                "candidates": candidates,
+                "api_limitations": "Bot API به‌صورت استاندارد فهرست واکنش‌های پایه تلگرام را می‌شناسد؛ برای افزودن Custom Emoji پرمیوم یا Star Reaction باید شناسه واقعی و وضعیت تأمین‌کننده به‌صورت دستی یا از طریق آداپتور تأمین‌کننده ثبت شود.",
+            })
+
+        if route == "/api/miniapp/admin/reactions" and method == "POST":
+            _miniapp_require_admin(uid, "products")
+            name = str(body.get("name") or "").strip()[:160]
+            if len(name) < 2:
+                raise ValueError("نام محصول ری‌اکشن حداقل ۲ نویسه باشد.")
+            tier = str(body.get("reaction_type") or "normal").strip().lower()
+            cat_map = {"normal": "reactions", "premium": "reactions_premium", "star": "reactions_star"}
+            if tier not in cat_map:
+                raise ValueError("دسته باید normal، premium یا star باشد.")
+            category = cat_map[tier]
+            price_text = normalize_ascii_digits(str(body.get("price") or "0").strip())
+            if not re.fullmatch(r"[0-9]{1,10}", price_text):
+                raise ValueError("قیمت باید عدد صحیح باشد.")
+            price = int(price_text)
+            requested_active = bool(body.get("active", False))
+            meta = _miniapp_normalize_reaction_metadata(body)
+            if requested_active and price <= 0 and not (meta["sales_model"] == "custom_qty" and meta["unit_price_toman"] > 0):
+                raise ValueError("برای فعال‌سازی محصول باید قیمت معتبر تعیین شود.")
+            if category == "reactions_star" and requested_active and not (meta["supplier_name"] and meta["supplier_service_id"]):
+                raise ValueError("برای فعال‌سازی ری‌اکشن استاری، تأمین‌کننده و شناسه سرویس الزامی است.")
+            description = str(body.get("description") or "").strip()[:1000]
+            with db() as con:
+                cur = con.execute(
+                    "INSERT INTO products(category,name,price,active,description,icon) VALUES(?,?,?,?,?,?)",
+                    (category, name, price, int(requested_active), description, meta["reaction_id"][:12] or "💜")
+                )
+                pid = int(cur.lastrowid)
+                con.execute(
+                    "INSERT INTO miniapp_product_controls(product_id,inventory_enabled,stock_quantity,form_schema_json,telegram_stars_price,reaction_metadata_json,updated_at) VALUES(?,?,?,?,?,?,?)",
+                    (pid, int(bool(body.get("inventory_enabled", False))), int(body.get("stock_quantity") or 0), "[]", int(meta["stars_required"]), json.dumps(meta, ensure_ascii=False), iran_timestamp_now())
+                )
+                log_admin_action(con, uid, "miniapp_reaction_created", pid, f"tier={tier};reaction_id={meta['reaction_id']};active={int(requested_active)}")
+            return _miniapp_send_json(handler, 201, {"ok": True, "product_id": pid})
+
+        rx_admin_item_match = re.fullmatch(r"/api/miniapp/admin/reactions/([1-9][0-9]{0,17})", route)
+        if rx_admin_item_match and method in {"PATCH", "DELETE"}:
+            _miniapp_require_admin(uid, "products")
+            pid = int(rx_admin_item_match.group(1))
+            with db() as con:
+                row = con.execute("SELECT * FROM products WHERE id=?", (pid,)).fetchone()
+                if not row:
+                    raise ValueError("محصول ری‌اکشن پیدا نشد.")
+                if method == "DELETE":
+                    con.execute("UPDATE products SET active=0 WHERE id=?", (pid,))
+                    log_admin_action(con, uid, "miniapp_reaction_archived", pid, "active=0")
+                    return _miniapp_send_json(handler, 200, {"ok": True, "archived": True})
+                updates, vals = [], []
+                if "name" in body:
+                    updates.append("name=?"); vals.append(str(body["name"] or "")[:160])
+                if "description" in body:
+                    updates.append("description=?"); vals.append(str(body["description"] or "")[:1000])
+                if "price" in body:
+                    p_txt = normalize_ascii_digits(str(body["price"] or "0").strip())
+                    if not re.fullmatch(r"[0-9]{1,10}", p_txt):
+                        raise ValueError("قیمت معتبر نیست.")
+                    updates.append("price=?"); vals.append(int(p_txt))
+                if "active" in body:
+                    updates.append("active=?"); vals.append(1 if bool(body["active"]) else 0)
+                if updates:
+                    vals.append(pid)
+                    con.execute(f"UPDATE products SET {','.join(updates)} WHERE id=?", tuple(vals))
+                ctrl_row = con.execute("SELECT reaction_metadata_json FROM miniapp_product_controls WHERE product_id=?", (pid,)).fetchone()
+                cur_meta = {}
+                try:
+                    cur_meta = json.loads(str((ctrl_row["reaction_metadata_json"] if ctrl_row else "{}") or "{}"))
+                except Exception:
+                    cur_meta = {}
+                if not isinstance(cur_meta, dict):
+                    cur_meta = {}
+                cur_meta.update({k: v for k, v in body.items() if k in {
+                    "reaction_type", "reaction_id", "custom_emoji_id", "sales_model", "bundle_items",
+                    "min_qty", "max_qty", "unit_price_toman", "stars_required", "supplier_name",
+                    "supplier_service_id", "supported_destinations", "reaction_status", "badge_label", "sort_order"
+                }})
+                norm_meta = _miniapp_normalize_reaction_metadata(cur_meta)
+                con.execute(
+                    "UPDATE miniapp_product_controls SET reaction_metadata_json=?,updated_at=? WHERE product_id=?",
+                    (json.dumps(norm_meta, ensure_ascii=False), iran_timestamp_now(), pid)
+                )
+                log_admin_action(con, uid, "miniapp_reaction_updated", pid, f"status={norm_meta['reaction_status']}")
+            return _miniapp_send_json(handler, 200, {"ok": True})
+
+        if route == "/api/miniapp/ads/config" and method == "GET":
+            with db() as con:
+                cfg = _miniapp_ads_load_settings(con)
+            campaigns = _miniapp_ads_list_campaigns(uid, is_admin=False)
+            return _miniapp_send_json(handler, 200, {"ok": True, "config": cfg, "campaigns": campaigns})
+        if route == "/api/miniapp/ads/validate" and method == "POST":
+            with db() as con:
+                cfg = _miniapp_ads_load_settings(con)
+            if not cfg["enabled"]:
+                raise ValueError("سرویس تبلیغات رسمی در حال حاضر غیرفعال است.")
+            dest_link = _miniapp_ads_validate_destination(body.get("destination_type"), body.get("destination_link"), cfg)
+            ad_text = _miniapp_ads_validate_copy(body.get("ad_text"), dest_link)
+            targets = _miniapp_ads_validate_targets(body.get("target_channels"))
+            quote = _miniapp_ads_quote(cfg, body.get("management_mode"), body.get("budget_toman"))
+            return _miniapp_send_json(handler, 200, {
+                "ok": True, "destination_link": dest_link, "ad_text": ad_text,
+                "char_count": len(ad_text), "target_channels": targets, "quote": quote,
+            })
+        if route == "/api/miniapp/ads/copy-suggest" and method == "POST":
+            if not _miniapp_rate_limit(uid, "ads_copy"):
+                raise OverflowError("درخواست پیشنهاد متن زیاد است؛ کمی بعد تلاش کنید.")
+            dest_type = str(body.get("destination_type") or "channel").lower()
+            dest_link = _miniapp_ads_normalize_tg_link(body.get("destination_link")) or "t.me/channel"
+            suggestions = _miniapp_ads_copy_suggestions(dest_type, dest_link, body.get("tone"), str(body.get("ad_text") or ""))
+            return _miniapp_send_json(handler, 200, {"ok": True, "suggestions": suggestions, "note": "خروجی پیشنهادی است و پیش از ثبت توسط قوانین سرور بررسی می‌شود."})
+        if route == "/api/miniapp/ads/campaigns" and method == "GET":
+            return _miniapp_send_json(handler, 200, {"ok": True, "campaigns": _miniapp_ads_list_campaigns(uid, is_admin=False)})
+        if route == "/api/miniapp/ads/campaigns" and method == "POST":
+            if not _miniapp_rate_limit(uid, "ads_create"):
+                raise OverflowError("تعداد درخواست‌های ثبت کمپین زیاد است.")
+            campaign, created = _miniapp_ads_create_campaign(uid, body)
+            return _miniapp_send_json(handler, 201 if created else 200, {"ok": True, "created": created, "campaign": campaign})
+        ads_camp_match = re.fullmatch(r"/api/miniapp/ads/campaigns/([0-9]+)", route)
+        if ads_camp_match and method == "GET":
+            return _miniapp_send_json(handler, 200, {"ok": True, "campaign": _miniapp_ads_get_campaign(uid, int(ads_camp_match.group(1)), is_admin=False)})
+        if route == "/api/miniapp/admin/ads" and method == "GET":
+            _miniapp_require_admin(uid, "orders")
+            with db() as con:
+                cfg = _miniapp_ads_load_settings(con)
+            return _miniapp_send_json(handler, 200, {"ok": True, "config": cfg, "campaigns": _miniapp_ads_list_campaigns(uid, is_admin=True), "statuses": list(_MINIAPP_ADS_STATUSES)})
+        if route == "/api/miniapp/admin/ads/settings" and method == "POST":
+            _miniapp_require_admin(uid, "settings")
+            cfg = _miniapp_ads_admin_update_settings(uid, body)
+            return _miniapp_send_json(handler, 200, {"ok": True, "config": cfg})
+        ads_adm_match = re.fullmatch(r"/api/miniapp/admin/ads/campaigns/([0-9]+)", route)
+        if ads_adm_match and method == "POST":
+            _miniapp_require_admin(uid, "orders")
+            camp = _miniapp_ads_admin_update_campaign(uid, int(ads_adm_match.group(1)), body)
+            return _miniapp_send_json(handler, 200, {"ok": True, "campaign": camp})
+        if route == "/api/miniapp/ai/order" and method == "POST":
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = ai_universe.create_ai_group_order(con, uid, body)
+                return _miniapp_send_json(handler, 200, res)
+        if route == "/api/miniapp/ai/tickets" and method == "POST":
+            group_order_id = int(body.get("group_order_id") or 0)
+            member_index = max(1, int(body.get("member_index") or 1))
+            category = str(body.get("category") or "").strip()
+            message = str(body.get("message") or "").strip()
+            if category not in ai_universe.SUPPORT_CATEGORIES or len(message) < 5:
+                raise ValueError("دسته‌بندی یا متن درخواست پشتیبانی معتبر نیست.")
+            with db() as con:
+                ai_universe.ensure_ai_universe_schema(con)
+                own = con.execute("SELECT id FROM ai_group_orders WHERE id=? AND user_id=?", (group_order_id, uid)).fetchone()
+                if not own:
+                    return _miniapp_send_json(handler, 404, {"ok": False, "error": "سفارش مورد نظر برای حساب شما یافت نشد."})
+                con.execute(
+                    "INSERT INTO ai_subscription_tickets(user_id, group_order_id, member_index, category, message, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (uid, group_order_id, member_index, category, message[:1200], ai_universe.now_iso(), ai_universe.now_iso()),
+                )
+            return _miniapp_send_json(handler, 200, {"ok": True, "message": "درخواست پشتیبانی اشتراک ثبت شد."})
+        if route == "/api/miniapp/admin/ai/plans" and method == "POST":
+            _miniapp_require_admin(uid, "catalog")
+            with db() as con:
+                con.execute("BEGIN IMMEDIATE")
+                res = ai_universe.admin_update_ai_plan(con, uid, body)
+                return _miniapp_send_json(handler, 200, res)
         if route == "/api/miniapp/stars/quote" and method == "POST":
             if not _miniapp_rate_limit(uid, "stars_quote"):
                 raise OverflowError("درخواست محاسبه استارز زیاد است؛ کمی بعد دوباره تلاش کن.")
@@ -22426,6 +24255,327 @@ def _miniapp_http_post(handler, route, method):
                 "rate_updated_at": rate_updated_at,
                 "pricing_mode": "automatic" if cfg.get("auto_enabled") else "manual",
             })
+        if route == "/api/miniapp/numbers/catalog" and method == "GET":
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                settings = _vn_get_settings_dict(con)
+                providers = [dict(r) for r in con.execute("SELECT id,code,name,adapter_type,priority,enabled,supports_non_reported,supports_special,supports_change_number,supports_otp,last_status FROM vn_providers ORDER BY priority ASC, id ASC").fetchall()]
+                for p in providers:
+                    p["configured"] = _vn_provider_is_configured(p)
+                provider_connected = any(p["configured"] for p in providers)
+                any_non_reported = any(p["configured"] and bool(p["supports_non_reported"]) for p in providers)
+                countries = [dict(r) for r in con.execute("SELECT id,iso_code,name_fa,phone_code,flag_emoji,popular,enabled,in_stock,starting_price_toman,sort_order,provider_code FROM vn_countries WHERE enabled=1 ORDER BY popular DESC, sort_order ASC, id ASC").fetchall()]
+                services_rows = [dict(r) for r in con.execute("SELECT id,service_code,name_fa,icon_key,description,enabled,sort_order FROM vn_services WHERE enabled=1 ORDER BY sort_order ASC, id ASC").fetchall()]
+                special_rows = []
+                if settings.get("special_enabled"):
+                    special_rows = [dict(r) for r in con.execute("SELECT id,country_iso,service_code,phone_number,pattern_label,price_toman,stock_count,provider_code FROM vn_special_numbers WHERE active=1 AND stock_count>0 ORDER BY id DESC LIMIT 50").fetchall()]
+            return _miniapp_send_json(handler, 200, {
+                "ok": True,
+                "provider_connected": provider_connected,
+                "provider_supports_non_reported": any_non_reported,
+                "settings": settings,
+                "countries": countries,
+                "services": services_rows,
+                "special_numbers": special_rows,
+            })
+        if route == "/api/miniapp/numbers/quote" and method == "POST":
+            product_id = int(body.get("product_id") or 0)
+            quality_type = str(body.get("quality_type") or "standard").strip().lower()
+            special_id = int(body.get("special_number_id") or 0)
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                settings = _vn_get_settings_dict(con)
+                providers = [dict(r) for r in con.execute("SELECT * FROM vn_providers WHERE enabled=1").fetchall()]
+                any_non_rep = any(_vn_provider_is_configured(p) and bool(p["supports_non_reported"]) for p in providers)
+                base_price = 0
+                if product_id > 0:
+                    prow = con.execute("SELECT price,active FROM products WHERE id=?", (product_id,)).fetchone()
+                    if prow and int(prow["active"] or 0) == 1:
+                        base_price = int(prow["price"] or 0)
+                sp_price = 0
+                if quality_type == "special" and special_id > 0:
+                    srow = con.execute("SELECT price_toman,stock_count,active FROM vn_special_numbers WHERE id=?", (special_id,)).fetchone()
+                    if srow and int(srow["active"] or 0) == 1 and int(srow["stock_count"] or 0) > 0:
+                        sp_price = int(srow["price_toman"] or 0)
+                quote = _vn_calculate_quote(base_price, quality_type, settings, provider_supports_non_reported=any_non_rep, special_price_toman=sp_price)
+            if not quote:
+                raise ValueError("گزینه انتخاب‌شده در حال حاضر برای استعلام قیمت در دسترس نیست.")
+            return _miniapp_send_json(handler, 200, {"ok": True, **quote})
+        if route == "/api/miniapp/numbers/orders" and method == "GET":
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                rows = [dict(r) for r in con.execute("SELECT * FROM vn_number_orders WHERE user_id=? ORDER BY id DESC LIMIT 30", (uid,)).fetchall()]
+            return _miniapp_send_json(handler, 200, {"ok": True, "orders": rows})
+        vn_otp_match = re.fullmatch(r"/api/miniapp/numbers/orders/([0-9]+)/otp/refresh", route)
+        if vn_otp_match and method == "POST":
+            vn_oid = int(vn_otp_match.group(1))
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                row = con.execute("SELECT * FROM vn_number_orders WHERE id=? AND user_id=?", (vn_oid, uid)).fetchone()
+                if not row:
+                    raise ValueError("سفارش شماره مجازی یافت نشد.")
+                prow = con.execute("SELECT * FROM vn_providers WHERE code=?", (row["provider_code"],)).fetchone()
+                if not _vn_provider_is_configured(prow) or not int(prow["supports_otp"] or 0):
+                    return _miniapp_send_json(handler, 200, {"ok": True, "order": dict(row), "provider_connected": False, "message": "دریافت خودکار پیامک برای این سفارش فعال نیست."})
+                return _miniapp_send_json(handler, 200, {"ok": True, "order": dict(row), "provider_connected": True})
+        vn_chg_match = re.fullmatch(r"/api/miniapp/numbers/orders/([0-9]+)/change", route)
+        if vn_chg_match and method == "POST":
+            vn_oid = int(vn_chg_match.group(1))
+            reason = str(body.get("reason") or "").strip()[:240]
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                settings = _vn_get_settings_dict(con)
+                if not settings.get("change_number_enabled"):
+                    raise ValueError("قابلیت تعویض شماره در حال حاضر غیرفعال است.")
+                row = con.execute("SELECT * FROM vn_number_orders WHERE id=? AND user_id=?", (vn_oid, uid)).fetchone()
+                if not row:
+                    raise ValueError("سفارش شماره مجازی یافت نشد.")
+                if int(row["change_count"] or 0) >= int(settings.get("max_change_per_order") or 0):
+                    raise ValueError("سقف مجاز تعویض شماره برای این سفارش تکمیل شده است.")
+                prow = con.execute("SELECT * FROM vn_providers WHERE code=?", (row["provider_code"],)).fetchone()
+                if not _vn_provider_is_configured(prow) or not int(prow["supports_change_number"] or 0):
+                    raise ValueError("تأمین‌کننده فعلی متصل نیست یا از تعویض خودکار شماره پشتیبانی نمی‌کند.")
+                now = iran_timestamp_now()
+                con.execute(
+                    "INSERT INTO vn_number_changes(vn_order_id,order_id,user_id,old_phone_number,new_phone_number,reason,fee_toman,status,provider_ref,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (vn_oid, int(row["order_id"] or 0), uid, row["phone_number"], "", reason, int(settings.get("change_fee_toman") or 0), "requested", "", now)
+                )
+            return _miniapp_send_json(handler, 200, {"ok": True, "message": "درخواست تعویض شماره ثبت شد و پس از تأیید تأمین‌کننده انجام می‌شود."})
+        if route == "/api/miniapp/numbers/multi-quote" and method == "POST":
+            items = body.get("items") or []
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                settings = _vn_get_settings_dict(con)
+                providers = [dict(r) for r in con.execute("SELECT * FROM vn_providers WHERE enabled=1 ORDER BY priority ASC, id ASC").fetchall()]
+                any_non_rep = any(_vn_provider_is_configured(p) and bool(p["supports_non_reported"]) for p in providers)
+                quote = _vn_calculate_multi_quote(con, items, settings, provider_supports_non_reported=any_non_rep)
+            return _miniapp_send_json(handler, 200, {"ok": True, **quote})
+        if route == "/api/miniapp/numbers/orders/checkout" and method == "POST":
+            items = body.get("items") or []
+            idem_key = str(body.get("idempotency_key") or "").strip()[:80] or f"vn-{uid}-{int(time.time())}"
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                settings = _vn_get_settings_dict(con)
+                providers = [dict(r) for r in con.execute("SELECT * FROM vn_providers WHERE enabled=1 ORDER BY priority ASC, id ASC").fetchall()]
+                configured_providers = [p for p in providers if _vn_provider_is_configured(p)]
+                if not configured_providers:
+                    raise ValueError("در حال حاضر هیچ تأمین‌کننده زنده‌ای به سرور متصل نیست؛ خرید شماره غیرفعال است.")
+                any_non_rep = any(bool(p["supports_non_reported"]) for p in configured_providers)
+                quote = _vn_calculate_multi_quote(con, items, settings, provider_supports_non_reported=any_non_rep)
+                existing_parent = con.execute("SELECT * FROM vn_parent_orders WHERE user_id=? AND idempotency_key=?", (uid, idem_key)).fetchone()
+                if existing_parent:
+                    children = [dict(r) for r in con.execute("SELECT * FROM vn_number_orders WHERE parent_vn_order_id=? ORDER BY id ASC", (existing_parent["id"],)).fetchall()]
+                    return _miniapp_send_json(handler, 200, {"ok": True, "duplicate": True, "parent_order": dict(existing_parent), "orders": children})
+            total_toman = int(quote["final_price_toman"])
+            if total_toman <= 0:
+                raise ValueError("مبلغ سفارش معتبر نیست.")
+            tx = wallet_apply_transaction(
+                uid, -total_toman, "virtual_number_purchase", f"vn_pay_{idem_key}",
+                reason=f"خرید {quote['total_count']} شماره مجازی (NUMI)",
+                username=str(user.get("username") or ""),
+                metadata={"total_count": quote["total_count"], "idempotency_key": idem_key},
+            )
+            now = iran_timestamp_now()
+            created_children = []
+            refund_toman = 0
+            with db() as con:
+                cur_p = con.execute(
+                    "INSERT INTO vn_parent_orders(order_id,user_id,total_count,total_price_toman,discount_toman,final_price_toman,payment_method,payment_status,status,idempotency_key,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (0, uid, quote["total_count"], quote["subtotal_toman"], quote["discount_toman"], total_toman, "wallet", "paid", "Paid", idem_key, now, now)
+                )
+                parent_id = int(cur_p.lastrowid)
+                for item in quote["items"]:
+                    for _ in range(int(item["quantity"])):
+                        chosen_provider = configured_providers[0]
+                        disp = _vn_provider_dispatch(chosen_provider, "purchase", {
+                            "country": item["country_iso"],
+                            "service": item["service_code"],
+                            "quality_type": item["quality_type"],
+                        })
+                        if not disp.get("ok") and len(configured_providers) > 1:
+                            for alt in configured_providers[1:]:
+                                disp = _vn_provider_dispatch(alt, "purchase", {
+                                    "country": item["country_iso"],
+                                    "service": item["service_code"],
+                                    "quality_type": item["quality_type"],
+                                })
+                                if disp.get("ok"):
+                                    chosen_provider = alt
+                                    break
+                        if disp.get("ok"):
+                            pdata = disp.get("data") or {}
+                            phone_num = str(pdata.get("phone") or pdata.get("phone_number") or "")
+                            p_oid = str(pdata.get("id") or pdata.get("order_id") or "")
+                            status_val = "Assigned" if phone_num else "Waiting for Assignment"
+                            alloc_val = "assigned" if phone_num else "pending"
+                            err_val = ""
+                        else:
+                            phone_num = ""
+                            p_oid = ""
+                            status_val = "Provider Error"
+                            alloc_val = "failed"
+                            err_val = str(disp.get("error") or "خطا در تخصیص شماره")[:240]
+                            refund_toman += int(item["unit_price_toman"])
+                        c_cur = con.execute(
+                            "INSERT INTO vn_number_orders(order_id,user_id,parent_vn_order_id,special_number_id,provider_code,provider_order_id,country_iso,service_code,quality_type,phone_number,base_price_toman,markup_toman,final_price_toman,status,allocation_status,validity_status,sms_status,session_status,error_message,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                            (0, uid, parent_id, int(item.get("special_number_id") or 0), chosen_provider["code"], p_oid, item["country_iso"], item["service_code"], item["quality_type"], phone_num, item["unit_base_toman"], item["unit_markup_toman"], item["unit_price_toman"], status_val, alloc_val, "active" if disp.get("ok") else "failed", "Waiting for SMS" if disp.get("ok") else "failed", "unknown", err_val, now, now)
+                        )
+                        cid = int(c_cur.lastrowid)
+                        _vn_log_lifecycle(con, cid, "Paid", status_val, err_val or "تخصیص از تأمین‌کننده", p_oid)
+                        created_children.append(dict(con.execute("SELECT * FROM vn_number_orders WHERE id=?", (cid,)).fetchone()))
+                parent_row = dict(con.execute("SELECT * FROM vn_parent_orders WHERE id=?", (parent_id,)).fetchone())
+            if refund_toman > 0:
+                wallet_apply_transaction(
+                    uid, min(total_toman, refund_toman), "virtual_number_refund", f"vn_ref_{idem_key}",
+                    reason="بازگشت وجه خودکار برای بخش ناموفق تخصیص شماره",
+                    username=str(user.get("username") or ""),
+                )
+            return _miniapp_send_json(handler, 200, {
+                "ok": True,
+                "parent_order": parent_row,
+                "orders": created_children,
+                "refunded_toman": min(total_toman, refund_toman),
+                "wallet_balance": tx.get("balance"),
+            })
+        vn_inbox_match = re.fullmatch(r"/api/miniapp/numbers/orders/([0-9]+)/inbox", route)
+        if vn_inbox_match and method == "GET":
+            vn_oid = int(vn_inbox_match.group(1))
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                row = con.execute("SELECT * FROM vn_number_orders WHERE id=? AND user_id=?", (vn_oid, uid)).fetchone()
+                if not row:
+                    raise ValueError("سفارش شماره مجازی یافت نشد.")
+                messages = [dict(r) for r in con.execute("SELECT * FROM vn_sms_messages WHERE vn_order_id=? AND user_id=? ORDER BY id DESC LIMIT 50", (vn_oid, uid)).fetchall()]
+                sessions = [dict(r) for r in con.execute("SELECT * FROM vn_session_logs WHERE vn_order_id=? AND user_id=? ORDER BY id DESC LIMIT 20", (vn_oid, uid)).fetchall()]
+                lifecycle = [dict(r) for r in con.execute("SELECT * FROM vn_lifecycle_events WHERE vn_order_id=? ORDER BY id DESC LIMIT 30", (vn_oid,)).fetchall()]
+            return _miniapp_send_json(handler, 200, {"ok": True, "order": dict(row), "messages": messages, "sessions": sessions, "lifecycle": lifecycle})
+        vn_sess_match = re.fullmatch(r"/api/miniapp/numbers/orders/([0-9]+)/session", route)
+        if vn_sess_match and method == "POST":
+            vn_oid = int(vn_sess_match.group(1))
+            act = str(body.get("action") or "check").strip().lower()
+            if act not in {"check", "logout"}:
+                raise ValueError("عملیات نشست نامعتبر است.")
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                row = con.execute("SELECT * FROM vn_number_orders WHERE id=? AND user_id=?", (vn_oid, uid)).fetchone()
+                if not row:
+                    raise ValueError("سفارش شماره مجازی یافت نشد.")
+                now = iran_timestamp_now()
+                detail = "سرویس مقصد API رسمی برای بررسی یا خروج خودکار نشست ارائه نمی‌کند؛ از راهنمای رسمی خروج دستی داخل اپلیکیشن مقصد استفاده کنید."
+                con.execute("INSERT INTO vn_session_logs(vn_order_id,user_id,action,status,detail,created_at) VALUES(?,?,?,?,?,?)", (vn_oid, uid, act, "unsupported", detail, now))
+                con.execute("UPDATE vn_number_orders SET session_status=?,updated_at=? WHERE id=?", ("unsupported", now, vn_oid))
+            return _miniapp_send_json(handler, 200, {
+                "ok": True, "supported": False, "status": "unsupported", "detail": detail,
+                "manual_guide": "در اپلیکیشن مقصد (مثلاً تلگرام > Settings > Devices > Terminate All Other Sessions) نشست‌های فعال را به‌صورت دستی بررسی و خارج کنید.",
+            })
+        vn_sup_match = re.fullmatch(r"/api/miniapp/numbers/orders/([0-9]+)/support", route)
+        if vn_sup_match and method == "POST":
+            vn_oid = int(vn_sup_match.group(1))
+            note = str(body.get("message") or "").strip()[:500]
+            if len(note) < 4:
+                raise ValueError("شرح درخواست پشتیبانی باید حداقل ۴ کاراکتر باشد.")
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                row = con.execute("SELECT * FROM vn_number_orders WHERE id=? AND user_id=?", (vn_oid, uid)).fetchone()
+                if not row:
+                    raise ValueError("سفارش شماره مجازی یافت نشد.")
+                now = iran_timestamp_now()
+                tcode = f"VN-{vn_oid}-{int(time.time()) % 10000}"
+                safe_msg = (
+                    f"درخواست پشتیبانی شماره مجازی #{vn_oid}\n"
+                    f"کشور: {row['country_iso']} | سرویس: {row['service_code']} | نوع: {row['quality_type']}\n"
+                    f"وضعیت: {row['status']} | تأمین‌کننده: {row['provider_code'] or 'نامشخص'}\n"
+                    f"توضیح کاربر: {note}"
+                )
+                con.execute(
+                    "INSERT INTO support_tickets(ticket_code,sender_user_id,sender_username,sender_full_name,buyer_user_id,buyer_username,recipient_user_id,recipient_username,product_name,order_code,order_id,message_text,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (tcode, uid, str(user.get("username") or ""), str(user.get("first_name") or ""), uid, str(user.get("username") or ""), uid, "", f"شماره مجازی ({row['country_iso']}/{row['service_code']})", tcode, int(row["order_id"] or 0), safe_msg, "open", now, now)
+                )
+            return _miniapp_send_json(handler, 200, {"ok": True, "ticket_code": tcode, "message": "تیکت پشتیبانی با اطلاعات امن سفارش ثبت شد."})
+        if route == "/api/miniapp/admin/numbers/dashboard" and method == "GET":
+            _miniapp_require_admin(uid, "catalog")
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                total_orders = int(con.execute("SELECT COUNT(*) FROM vn_number_orders").fetchone()[0])
+                total_sms = int(con.execute("SELECT COUNT(*) FROM vn_sms_messages").fetchone()[0])
+                revenue_toman = int(con.execute("SELECT COALESCE(SUM(final_price_toman),0) FROM vn_number_orders WHERE allocation_status!='failed'").fetchone()[0])
+                providers = [dict(r) for r in con.execute("SELECT id,code,name,adapter_type,priority,enabled,last_status FROM vn_providers ORDER BY priority ASC").fetchall()]
+                countries = [dict(r) for r in con.execute("SELECT * FROM vn_countries ORDER BY sort_order ASC, id ASC").fetchall()]
+                services_rows = [dict(r) for r in con.execute("SELECT * FROM vn_services ORDER BY sort_order ASC, id ASC").fetchall()]
+                special_rows = [dict(r) for r in con.execute("SELECT * FROM vn_special_numbers ORDER BY id DESC LIMIT 50").fetchall()]
+                recent_orders = [dict(r) for r in con.execute("SELECT * FROM vn_number_orders ORDER BY id DESC LIMIT 30").fetchall()]
+            return _miniapp_send_json(handler, 200, {
+                "ok": True,
+                "metrics": {"total_orders": total_orders, "total_sms": total_sms, "revenue_toman": revenue_toman},
+                "providers": providers, "countries": countries, "services": services_rows,
+                "special_numbers": special_rows, "recent_orders": recent_orders,
+            })
+        if route == "/api/miniapp/admin/numbers/countries" and method == "POST":
+            _miniapp_require_admin(uid, "catalog")
+            iso = str(body.get("iso_code") or "").strip().upper()[:8]
+            name_fa = str(body.get("name_fa") or "").strip()[:80]
+            if not iso or not name_fa:
+                raise ValueError("کد ISO و نام فارسی کشور الزامی است.")
+            now = iran_timestamp_now()
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                con.execute(
+                    "INSERT INTO vn_countries(iso_code,name_fa,phone_code,flag_emoji,popular,enabled,in_stock,starting_price_toman,provider_code,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(iso_code) DO UPDATE SET name_fa=excluded.name_fa,phone_code=excluded.phone_code,flag_emoji=excluded.flag_emoji,popular=excluded.popular,enabled=excluded.enabled,in_stock=excluded.in_stock,starting_price_toman=excluded.starting_price_toman,provider_code=excluded.provider_code,updated_at=excluded.updated_at",
+                    (iso, name_fa, str(body.get("phone_code") or "")[:12], str(body.get("flag_emoji") or "🌐")[:8], 1 if body.get("popular") else 0, 1 if body.get("enabled", True) else 0, 1 if body.get("in_stock", True) else 0, max(0, int(body.get("starting_price_toman") or 0)), str(body.get("provider_code") or "")[:40], now, now)
+                )
+            return _miniapp_send_json(handler, 200, {"ok": True})
+        if route == "/api/miniapp/admin/numbers/providers" and method == "POST":
+            _miniapp_require_admin(uid, "catalog")
+            code = str(body.get("code") or "").strip().lower()[:40]
+            name = str(body.get("name") or "").strip()[:80]
+            if not code or not name:
+                raise ValueError("کد و نام تأمین‌کننده الزامی است.")
+            now = iran_timestamp_now()
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                con.execute(
+                    "INSERT INTO vn_providers(code,name,adapter_type,base_url,api_key_env,priority,enabled,supports_non_reported,supports_special,supports_change_number,supports_otp,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET name=excluded.name,adapter_type=excluded.adapter_type,base_url=excluded.base_url,api_key_env=excluded.api_key_env,priority=excluded.priority,enabled=excluded.enabled,supports_non_reported=excluded.supports_non_reported,supports_special=excluded.supports_special,supports_change_number=excluded.supports_change_number,supports_otp=excluded.supports_otp,updated_at=excluded.updated_at",
+                    (code, name, str(body.get("adapter_type") or "custom_http")[:32], str(body.get("base_url") or "")[:240], str(body.get("api_key_env") or "")[:64], int(body.get("priority") or 10), 1 if body.get("enabled") else 0, 1 if body.get("supports_non_reported") else 0, 1 if body.get("supports_special") else 0, 1 if body.get("supports_change_number") else 0, 1 if body.get("supports_otp") else 0, now, now)
+                )
+            return _miniapp_send_json(handler, 200, {"ok": True})
+        if route == "/api/miniapp/admin/numbers/special" and method == "POST":
+            _miniapp_require_admin(uid, "catalog")
+            iso = str(body.get("country_iso") or "").strip().upper()[:8]
+            svc_c = str(body.get("service_code") or "telegram").strip().lower()[:32]
+            phone = str(body.get("phone_number") or "").strip()[:32]
+            if not iso or not phone:
+                raise ValueError("کشور و شماره ویژه الزامی است.")
+            now = iran_timestamp_now()
+            with db() as con:
+                _miniapp_ensure_virtual_numbers_schema(con)
+                con.execute(
+                    "INSERT INTO vn_special_numbers(country_iso,service_code,phone_number,pattern_label,price_toman,stock_count,provider_code,active,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (iso, svc_c, phone, str(body.get("pattern_label") or "")[:64], max(0, int(body.get("price_toman") or 0)), max(0, int(body.get("stock_count") or 1)), str(body.get("provider_code") or "")[:40], 1 if body.get("active", True) else 0, now, now)
+                )
+            return _miniapp_send_json(handler, 200, {"ok": True})
+        if route == "/api/miniapp/admin/numbers/settings" and method in {"GET", "POST"}:
+            _miniapp_require_admin(uid, "catalog")
+            with db() as con:
+                if method == "POST":
+                    _miniapp_ensure_virtual_numbers_schema(con)
+                    pct = Decimal(str(body.get("non_reported_markup_percent", "30")))
+                    if not pct.is_finite() or not Decimal(0) <= pct <= Decimal(500):
+                        raise ValueError("درصد افزایش گزارش‌نشده باید بین ۰ تا ۵۰۰ باشد.")
+                    con.execute(
+                        "UPDATE vn_quality_settings SET standard_enabled=?,non_reported_enabled=?,non_reported_markup_percent=?,special_enabled=?,change_number_enabled=?,max_change_per_order=?,change_fee_toman=?,updated_at=? WHERE id=1",
+                        (
+                            1 if body.get("standard_enabled", True) else 0,
+                            1 if body.get("non_reported_enabled", False) else 0,
+                            str(pct),
+                            1 if body.get("special_enabled", False) else 0,
+                            1 if body.get("change_number_enabled", True) else 0,
+                            max(0, int(body.get("max_change_per_order", 1))),
+                            max(0, int(body.get("change_fee_toman", 0))),
+                            iran_timestamp_now(),
+                        )
+                    )
+                settings = _vn_get_settings_dict(con)
+            return _miniapp_send_json(handler, 200, {"ok": True, "settings": settings})
         if route == "/api/miniapp/loyalty/redeem" and method == "POST":
             if not _miniapp_rate_limit(uid, "customer_points_redeem"):
                 raise OverflowError("درخواست تبدیل امتیاز زیاد است؛ کمی بعد دوباره تلاش کن.")
@@ -23671,7 +25821,8 @@ def _miniapp_http_post(handler, route, method):
                 # Kept for older admin clients, but the current referral policy
                 # applies to all products and cannot be disabled per product.
                 updates.append("reward_eligible=?"); values.append(1)
-            if "description" not in body and "price" not in body and "active" not in body and not any(k in body for k in ("name", "category", "icon", "form_schema", "inventory_enabled", "stock_quantity", "telegram_stars_price", "purchase_cost_toman", "supplier_fee_toman", "direct_cost_toman", "reward_eligible")):
+            content_fields = {"subtitle","features","specifications","faq","delivery_notes","terms_text","activation_checklist","activation_status","product_kind"}
+            if "description" not in body and "price" not in body and "active" not in body and not any(k in body for k in ("name", "category", "icon", "form_schema", "inventory_enabled", "stock_quantity", "telegram_stars_price", "purchase_cost_toman", "supplier_fee_toman", "direct_cost_toman", "reward_eligible")) and not content_fields.intersection(body):
                 raise ValueError("هیچ تغییر مجازی ارسال نشده است.")
             with db() as con:
                 row = con.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
@@ -23731,6 +25882,46 @@ def _miniapp_http_post(handler, route, method):
                     control_values.extend([iran_timestamp_now(), product_id])
                     con.execute("INSERT INTO miniapp_product_controls(product_id,updated_at) VALUES(?,?) ON CONFLICT(product_id) DO NOTHING", (product_id, iran_timestamp_now()))
                     con.execute("UPDATE miniapp_product_controls SET " + ",".join(control_updates) + ",updated_at=? WHERE product_id=?", control_values)
+                if content_fields.intersection(body):
+                    current_content = con.execute("SELECT * FROM miniapp_product_content WHERE product_id=?", (product_id,)).fetchone()
+                    if not current_content:
+                        con.execute("INSERT INTO miniapp_product_content(product_id,updated_at,activation_status) VALUES(?,?,'legacy')", (product_id, iran_timestamp_now()))
+                        current_content = con.execute("SELECT * FROM miniapp_product_content WHERE product_id=?", (product_id,)).fetchone()
+                    allowed_json = {"features":("features_json",30),"specifications":("specifications_json",30),"faq":("faq_json",30),"activation_checklist":("activation_checklist_json",20)}
+                    content_updates=[]; content_values=[]
+                    for public_key,(column,limit) in allowed_json.items():
+                        if public_key in body:
+                            value=body[public_key]
+                            if not isinstance(value,(list,dict)) or len(value)>limit:
+                                raise ValueError(f"محتوای {public_key} نامعتبر یا بیش از حد بزرگ است.")
+                            if public_key in {"features","specifications","faq"} and not isinstance(value,list):
+                                raise ValueError("ساختار محتوای محصول باید فهرست باشد.")
+                            content_updates.append(column+"=?"); content_values.append(json.dumps(value,ensure_ascii=False))
+                    for public_key,column,max_len in (("subtitle","subtitle",240),("delivery_notes","delivery_notes",1500),("terms_text","terms_text",3000),("product_kind","product_kind",60)):
+                        if public_key in body:
+                            value=str(body[public_key] or "").strip()
+                            content_updates.append(column+"=?"); content_values.append(value[:max_len])
+                    if "activation_status" in body:
+                        status=str(body["activation_status"] or "draft").strip().lower()
+                        if status not in {"draft","ready"}: raise ValueError("وضعیت آماده‌سازی محصول معتبر نیست.")
+                        if status=="ready":
+                            raw_checks=body.get("activation_checklist")
+                            checks=raw_checks if isinstance(raw_checks,dict) else json.loads(str(current_content["activation_checklist_json"] or "{}"))
+                            required_checks=("supplier_verified","price_verified","delivery_verified","terms_verified")
+                            if not all(checks.get(k) is True for k in required_checks):
+                                raise ValueError("برای آماده‌سازی محصول، تأمین‌کننده، قیمت، تحویل و شرایط باید همگی تأیید شوند.")
+                            candidate=dict(row)
+                            if "price" in body: candidate["price"]=price
+                            _miniapp_checkout_quote(candidate)
+                        content_updates.append("activation_status=?"); content_values.append(status)
+                    if content_updates:
+                        content_values.extend([iran_timestamp_now(),product_id])
+                        con.execute("UPDATE miniapp_product_content SET "+",".join(content_updates)+",updated_at=? WHERE product_id=?",content_values)
+                # Seeded draft SKUs cannot be activated until all commercial checks pass.
+                if requested_active == 1:
+                    readiness=con.execute("SELECT activation_status,activation_checklist_json FROM miniapp_product_content WHERE product_id=?",(product_id,)).fetchone()
+                    if readiness and str(readiness["activation_status"] or "draft")=="draft":
+                        raise ValueError("این قالب هنوز پیش‌نویس است؛ ابتدا تأمین، قیمت، تحویل و شرایط را تأیید و وضعیت را آماده کنید.")
                 log_admin_action(con, uid, "miniapp_product_update", product_id, json.dumps(body, ensure_ascii=False)[:500])
             return _miniapp_send_json(handler, 200, {"ok": True})
         return _miniapp_send_json(handler, 404, {"ok": False, "error": "مسیر API پیدا نشد."})
@@ -23763,6 +25954,8 @@ def _miniapp_http_post(handler, route, method):
 
 
 def _miniapp_http_delete(handler, route):
+    if route.startswith("/api/miniapp/ai/") and os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() not in {"1", "true", "yes", "on"}:
+        return _miniapp_send_json(handler, 404, {"ok": False, "error": "مینی‌اپ هوش مصنوعی فعلاً غیرفعال است."})
     try:
         if not _miniapp_request_origin_is_valid(handler):
             return _miniapp_send_json(handler, 403, {"ok": False, "error": "مبدأ درخواست معتبر نیست؛ Mini App را از داخل ربات باز کن."})
@@ -24112,6 +26305,13 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         # All web features share this listener and the host-provided PORT.
         route = urlsplit(self.path).path
+        ai_miniapp_enabled = os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+        if not ai_miniapp_enabled and (
+            route.rstrip("/") == "/ai"
+            or route == "/veltra/checkout"
+            or route.startswith(("/api/ai-auth/", "/api/veltra/", "/api/veltra-id/"))
+        ):
+            return self._send(404, {"ok": False, "error": "مینی‌اپ هوش مصنوعی فعلاً غیرفعال است."})
         if route in {"/ai/auth/google/start", "/ai/auth/google/callback"}:
             return self._send(410, {"ok": False, "error": "این مسیر ورود قدیمی غیرفعال است؛ برای مرورگر از OpenID Connect رسمی تلگرام استفاده کن."})
         if route == "/api/veltra/oidc/start":
@@ -24228,7 +26428,7 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
                     "schema_ready": database_ready, "missing_tables": missing,
                     "assets_ready": assets_ready, "missing_assets": missing_assets,
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
-                    "build": "2026.12.11-nexfai-referral-r97",
+                    "build": "2026.12.12-nexfai-store-r100",
                 })
             except Exception:
                 logger.exception("Mini App readiness probe failed")
@@ -24238,22 +26438,26 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
         # Browser return page only; this endpoint never marks an invoice as paid.
         if route in ("/healthz", "/miniapp/health"):
             db_ok = False
-            ai_db_ok = False
+            ai_db_ok = True
+            ai_db_persistent = True
+            ai_miniapp_enabled = os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
             try:
                 with db() as con:
                     con.execute("SELECT 1").fetchone()
                 db_ok = True
             except Exception:
                 logger.exception("Mini App health check shop database probe failed")
-            try:
-                with _veltra_ai_db() as con:
-                    con.execute("SELECT 1").fetchone()
-                    con.execute("SELECT 1 FROM veltra_id_accounts LIMIT 1").fetchone()
-                ai_db_ok = True
-            except Exception:
-                logger.exception("Mini App health check AI database probe failed")
-            ai_db_persistent = True
-            if Path(__file__).resolve().parent == Path("/data/app"):
+            # The standalone AI database is deliberately outside the health gate while its Mini App is disabled.
+            if ai_miniapp_enabled:
+                ai_db_ok = False
+                try:
+                    with _veltra_ai_db() as con:
+                        con.execute("SELECT 1").fetchone()
+                        con.execute("SELECT 1 FROM veltra_id_accounts LIMIT 1").fetchone()
+                    ai_db_ok = True
+                except Exception:
+                    logger.exception("Mini App health check AI database probe failed")
+            if ai_miniapp_enabled and Path(__file__).resolve().parent == Path("/data/app"):
                 try:
                     ai_db_persistent = (
                         Path(AI_DB_FILE).resolve().is_relative_to(Path("/data").resolve())
@@ -24275,6 +26479,9 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         route = urlsplit(self.path).path
+        ai_miniapp_enabled = os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+        if not ai_miniapp_enabled and (route.startswith(("/api/ai-auth/", "/api/veltra/", "/api/veltra-id/")) or route == "/veltra/checkout"):
+            return self._send(404, {"ok": False, "error": "مینی‌اپ هوش مصنوعی فعلاً غیرفعال است."})
         if route.startswith("/api/veltra-id/email/") or route in {
             "/api/veltra-id/otp/send", "/api/veltra-id/signup", "/api/veltra-id/login",
             "/api/veltra-id/password/reset", "/api/veltra-id/phone/recover",
@@ -24361,12 +26568,18 @@ class _BluPalWebhookHandler(BaseHTTPRequestHandler):
 
     def do_PATCH(self):
         route = urlsplit(self.path).path
+        ai_miniapp_enabled = os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+        if not ai_miniapp_enabled and (route.startswith(("/api/ai-auth/", "/api/veltra/", "/api/veltra-id/")) or route == "/veltra/checkout"):
+            return self._send(404, {"ok": False, "error": "مینی‌اپ هوش مصنوعی فعلاً غیرفعال است."})
         if route.startswith("/api/miniapp/"):
             return _miniapp_http_post(self, route, "PATCH")
         return self._send(404, {"ok": False})
 
     def do_DELETE(self):
         route = urlsplit(self.path).path
+        ai_miniapp_enabled = os.getenv("NEXFAI_AI_MINIAPP_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+        if not ai_miniapp_enabled and (route.startswith(("/api/ai-auth/", "/api/veltra/", "/api/veltra-id/")) or route == "/veltra/checkout"):
+            return self._send(404, {"ok": False, "error": "مینی‌اپ هوش مصنوعی فعلاً غیرفعال است."})
         if route.startswith("/api/miniapp/"):
             return _miniapp_http_delete(self, route)
         return self._send(404, {"ok": False})
