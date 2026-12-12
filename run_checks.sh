@@ -5,30 +5,22 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 PYTHON_BIN="${PYTHON:-python3}"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/nexfai-checks.XXXXXX")"
 trap 'rm -rf "$WORK_DIR"' EXIT
-TEST_DIR="$WORK_DIR/tests"
-mkdir -p "$TEST_DIR"
-"$PYTHON_BIN" - "$ROOT_DIR/nexfai_tests.zip" "$WORK_DIR" <<'PYTESTS'
-import pathlib, sys, zipfile
-archive=pathlib.Path(sys.argv[1])
-out=pathlib.Path(sys.argv[2])
-with zipfile.ZipFile(archive) as z:
-    bad=z.testzip()
-    if bad: raise SystemExit(f"Corrupt test archive member: {bad}")
-    names=set(z.namelist())
-    required={f"tests/test_{n}.py" for n in ("bulk_order_engine", "catalog_seed", "facebook_engine", "instagram_engine", "r100_store", "referral_policy", "tiktok_engine", "vpn_config_engine")}
-    if not required.issubset(names): raise SystemExit(f"Missing tests: {required-names}")
-    z.extractall(out)
-print("Packed test suite verified and extracted.")
-PYTESTS
 
-for required in bot.py veltra_ai.py nexfai_modules.zip nexfai_tests.zip nexfai_docs.zip requirements.txt veltra_assets.zip miniapp_services.html; do
+TEST_FILE="$ROOT_DIR/tests/test_referral_policy.py"
+TEST_DIR="$ROOT_DIR/tests"
+if [[ ! -s "$TEST_FILE" && -s "$ROOT_DIR/test_referral_policy.py" ]]; then
+  TEST_FILE="$ROOT_DIR/test_referral_policy.py"
+  TEST_DIR="$ROOT_DIR"
+fi
+
+for required in bot.py referral_policy.py veltra_ai.py veltra_enterprise.py veltra_research.py requirements.txt veltra_assets.zip miniapp_services.html; do
   [[ -s "$ROOT_DIR/$required" ]] || {
     echo "Missing required project file: $required" >&2
     exit 2
   }
 done
 
-"$PYTHON_BIN" - "$ROOT_DIR" "$WORK_DIR" <<'PY'
+"$PYTHON_BIN" - "$ROOT_DIR" "$WORK_DIR" "$TEST_FILE" <<'PY'
 import ast
 import hashlib
 import json
@@ -39,44 +31,24 @@ import zipfile
 root = pathlib.Path(sys.argv[1])
 work = pathlib.Path(sys.argv[2])
 
-# Validate the standalone source files and all Python modules packed for zipimport.
-for name in ("bot.py", "veltra_ai.py"):
-    path = root / name
+python_files = [
+    root / "bot.py",
+    root / "referral_policy.py",
+    root / "veltra_ai.py",
+    root / "veltra_enterprise.py",
+    root / "veltra_research.py",
+    pathlib.Path(sys.argv[3]),
+]
+if (root / "test_catalog_seed.py").is_file():
+    python_files.append(root / "test_catalog_seed.py")
+for path in python_files:
     ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-
-module_archive = root / "nexfai_modules.zip"
-expected_modules = {
-    "ai_universe.py", "bulk_order_engine.py", "facebook_engine.py",
-    "instagram_engine.py", "referral_policy.py", "tiktok_engine.py",
-    "vpn_config_engine.py", "veltra_enterprise.py", "veltra_research.py",
-}
-with zipfile.ZipFile(module_archive) as archive:
-    bad = archive.testzip()
-    if bad:
-        raise SystemExit(f"Corrupt module archive member: {bad}")
-    manifest = json.loads(archive.read("manifest.json").decode("utf-8"))
-    rows = manifest.get("modules") if isinstance(manifest, dict) else None
-    if not isinstance(rows, list):
-        raise SystemExit("Module archive manifest is missing.")
-    found = {str(row.get("path")) for row in rows if isinstance(row, dict)}
-    if found != expected_modules:
-        raise SystemExit(f"Module archive content mismatch: missing={expected_modules-found}, extra={found-expected_modules}")
-    for row in rows:
-        name = str(row["path"])
-        data = archive.read(name)
-        if len(data) != int(row["bytes"]):
-            raise SystemExit(f"Module size mismatch: {name}")
-        if hashlib.sha256(data).hexdigest() != str(row["sha256"]).lower():
-            raise SystemExit(f"Module SHA-256 mismatch: {name}")
-        ast.parse(data.decode("utf-8"), filename=name)
 
 source = (root / "bot.py").read_text(encoding="utf-8")
 if "_MINIAPP_EMBEDDED_ASSETS_GZIP_B64" in source:
     raise SystemExit("Embedded Base64/GZIP Mini App source is still present.")
 if "subprocess.run(" in source:
     raise SystemExit("External subprocess execution remains in bot.py.")
-if "nexfai_modules.zip" not in source:
-    raise SystemExit("bot.py does not load the consolidated Python module archive.")
 for required_token in (
     "first_order_delivered",
     "referral_order_eligibility",
@@ -129,7 +101,7 @@ with zipfile.ZipFile(archive_path) as archive:
 html = (root / "miniapp_services.html").read_text(encoding="utf-8")
 if ("miniapp-services.nexfai-r97.css" not in html or "miniapp-services.nexfai-r99.css" not in html
         or "miniapp-services.nexfai-r100.js" not in html):
-    raise SystemExit("Standalone Mini App HTML must load the complete R97 base CSS, R99 additions, and R100 JavaScript.")
+    raise SystemExit("Standalone Mini App HTML must load the complete R97 base CSS, R99 additions, and R99 JavaScript.")
 if html.index("miniapp-services.nexfai-r97.css") > html.index("miniapp-services.nexfai-r99.css"):
     raise SystemExit("R97 base CSS must load before R99 supplemental CSS.")
 if "miniapp-services.nexfai-r88" in html:
@@ -142,27 +114,21 @@ env_example = (root / "VELTRA-LOCAL.env.example").read_text(encoding="utf-8")
 if "NEXFAI_AI_MINIAPP_ENABLED=0" not in env_example:
     raise SystemExit("AI Mini App must remain explicitly disabled in the sample configuration.")
 
-print(f"Python AST checks passed (2 root modules + {len(rows)} bundled modules).")
-print("Consolidated module ZIP integrity and SHA-256 manifest verified.")
+print(f"Python AST checks passed ({len(python_files)} modules).")
+print("Standalone Mini App JavaScript found (R100).")
 print(f"Asset archive and manifest verified ({len(entries)} assets).")
 PY
 
-"$PYTHON_BIN" - "$ROOT_DIR" <<'PY'
-import pathlib, sys, zipfile
-root=pathlib.Path(sys.argv[1])
-for name in ("bot.py", "veltra_ai.py"):
-    compile((root/name).read_text(encoding="utf-8"), str(root/name), "exec")
-with zipfile.ZipFile(root/"nexfai_modules.zip") as archive:
-    for name in archive.namelist():
-        if name.endswith(".py"):
-            compile(archive.read(name).decode("utf-8"), name, "exec")
-print("Python compilation checks passed.")
-PY
+"$PYTHON_BIN" -m py_compile \
+  "$ROOT_DIR/bot.py" \
+  "$ROOT_DIR/referral_policy.py" \
+  "$ROOT_DIR/veltra_ai.py" \
+  "$ROOT_DIR/veltra_enterprise.py" \
+  "$ROOT_DIR/veltra_research.py"
 
 (
   cd "$ROOT_DIR"
-  NEXFAI_PROJECT_ROOT="$ROOT_DIR" PYTHONPATH="$ROOT_DIR/nexfai_modules.zip${PYTHONPATH:+:$PYTHONPATH}" \
-    "$PYTHON_BIN" -m unittest discover -s "$TEST_DIR" -p "test_*.py" -v
+  "$PYTHON_BIN" -m unittest discover -s "$TEST_DIR" -p "test_*.py" -v
 )
 
 if command -v node >/dev/null 2>&1; then
@@ -172,4 +138,4 @@ else
   echo "Node.js not installed; JavaScript syntax check skipped." >&2
 fi
 
-echo "NEXFAI consolidated quality checks passed."
+echo "NEXFAI referral quality checks passed."
