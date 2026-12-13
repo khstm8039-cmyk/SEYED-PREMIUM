@@ -5527,11 +5527,101 @@ async def refresh_auto_pricing(force=False, background=False):
         return auto_pricing_ready(cfg)
 
 
+
+_USD_PRODUCT_REFRESH_INTERVAL_SECONDS = 1800
+_LAST_USD_PRODUCT_REFRESH_TS = 0.0
+
+def _miniapp_live_usd_rate_toman():
+    try:
+        rate, _src, _fresh = stars_effective_usd_rate(require_fresh=False)
+        if rate and rate > 0:
+            return rate
+    except Exception:
+        pass
+    try:
+        cfg = load_auto_pricing_config()
+        rate = _pricing_decimal(cfg.get("fx_rate_toman"))
+        if rate and rate > 0:
+            return rate
+    except Exception:
+        pass
+    return Decimal("0")
+
+
+def _miniapp_compute_smart_product_price(pricing_mode, cost_usd, profit_percent, purchase_cost_toman, fx_rate_toman, direct_cost_toman=0, supplier_fee_toman=0):
+    mode = str(pricing_mode or "toman").strip().lower()
+    try:
+        margin = Decimal(str(profit_percent if profit_percent not in (None, "") else 0))
+    except Exception:
+        margin = Decimal("0")
+    if margin < 0:
+        margin = Decimal("0")
+    if margin > 500:
+        margin = Decimal("500")
+    extra = int(direct_cost_toman or 0) + int(supplier_fee_toman or 0)
+    if mode == "usd":
+        usd_dec = _pricing_decimal(str(cost_usd or "").strip())
+        fx_dec = _pricing_decimal(str(fx_rate_toman or "").strip())
+        if usd_dec is None or usd_dec <= 0 or fx_dec is None or fx_dec <= 0:
+            return None, None
+        cost_toman = _ceil_toman(usd_dec * fx_dec)
+        total_cost = cost_toman + max(0, extra)
+        sale_toman = _ceil_toman(Decimal(total_cost) * (Decimal(100) + margin) / Decimal(100))
+        return cost_toman, sale_toman
+    if purchase_cost_toman is None:
+        return None, None
+    cost_toman = max(0, int(purchase_cost_toman))
+    if margin > 0:
+        total_cost = cost_toman + max(0, extra)
+        sale_toman = _ceil_toman(Decimal(total_cost) * (Decimal(100) + margin) / Decimal(100))
+    else:
+        sale_toman = None
+    return cost_toman, sale_toman
+
+
+def _miniapp_refresh_all_usd_products(con=None):
+    fx = _miniapp_live_usd_rate_toman()
+    if not fx or fx <= 0:
+        return 0
+    def _run(c):
+        rows = c.execute(
+            "SELECT p.id, p.direct_cost_toman, p.supplier_fee_toman, "
+            "mc.pricing_mode, mc.cost_usd, mc.profit_percent "
+            "FROM products p JOIN miniapp_product_controls mc ON mc.product_id=p.id "
+            "WHERE LOWER(COALESCE(mc.pricing_mode,''))='usd' AND TRIM(COALESCE(mc.cost_usd,''))!=''"
+        ).fetchall()
+        updated = 0
+        for r in rows:
+            cost_toman, sale_toman = _miniapp_compute_smart_product_price(
+                "usd", r["cost_usd"], r["profit_percent"], None, fx,
+                r["direct_cost_toman"], r["supplier_fee_toman"]
+            )
+            if cost_toman is not None and sale_toman is not None and sale_toman > 0:
+                c.execute(
+                    "UPDATE products SET price=?, purchase_cost_toman=?, loyalty_cost_override_toman=? WHERE id=?",
+                    (int(sale_toman), int(cost_toman), int(cost_toman) + int(r["direct_cost_toman"] or 0) + int(r["supplier_fee_toman"] or 0), int(r["id"]))
+                )
+                updated += 1
+        return updated
+    if con is not None:
+        return _run(con)
+    with db() as local_con:
+        return _run(local_con)
+
+
 async def auto_pricing_refresh_loop(application):
     """Refresh only the supplier reference catalog; the Stars worker owns FX refresh."""
     while True:
         try:
             await refresh_auto_pricing(force=False, background=True)
+            global _LAST_USD_PRODUCT_REFRESH_TS
+            now_mono = time.monotonic()
+            if (now_mono - _LAST_USD_PRODUCT_REFRESH_TS) >= _USD_PRODUCT_REFRESH_INTERVAL_SECONDS:
+                _LAST_USD_PRODUCT_REFRESH_TS = now_mono
+                try:
+                    _miniapp_refresh_all_usd_products()
+                except Exception:
+                    logger.exception("30-minute USD product auto-refresh failed")
         except asyncio.CancelledError:
             raise
         except Exception:
@@ -17035,6 +17125,21 @@ def _miniapp_ensure_schema():
             updated_at TEXT NOT NULL)""")
         con.execute("CREATE INDEX IF NOT EXISTS idx_miniapp_product_controls_inventory ON miniapp_product_controls(inventory_enabled,stock_quantity)")
         _miniapp_ensure_product_control_stars_column(con)
+        try:
+            ctrl_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(miniapp_product_controls)").fetchall()}
+            for col_name, col_def in (
+                ("discount_enabled", "INTEGER NOT NULL DEFAULT 1"),
+                ("pricing_mode", "TEXT NOT NULL DEFAULT 'toman'"),
+                ("cost_usd", "TEXT NOT NULL DEFAULT ''"),
+                ("profit_percent", "REAL NOT NULL DEFAULT 0"),
+                ("pricing_unit", "TEXT NOT NULL DEFAULT 'item'"),
+                ("custom_icon_data", "TEXT NOT NULL DEFAULT ''"),
+                ("button_preset", "TEXT NOT NULL DEFAULT 'auto'"),
+            ):
+                if col_name not in ctrl_cols:
+                    con.execute(f"ALTER TABLE miniapp_product_controls ADD COLUMN {col_name} {col_def}")
+        except Exception:
+            pass
         # NEXFAI R99: rich product content and an idempotent draft catalog.
         # Seeded rows are inactive and have no price until an owner verifies the
         # supplier, quote, fulfillment and terms. Existing products are untouched.
@@ -17088,7 +17193,13 @@ def _miniapp_ensure_schema():
             CHECK(quantity BETWEEN 1 AND 99))""")
         con.execute("CREATE INDEX IF NOT EXISTS idx_miniapp_cart_items_user ON miniapp_cart_items(user_id,updated_at DESC)")
         con.execute("""CREATE TABLE IF NOT EXISTS miniapp_cart_state (
-            user_id INTEGER PRIMARY KEY, coupon_code TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)""")
+            user_id INTEGER PRIMARY KEY, coupon_code TEXT NOT NULL DEFAULT '', auto_use_points INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL)""")
+        try:
+            cs_cols = {str(r[1]) for r in con.execute("PRAGMA table_info(miniapp_cart_state)").fetchall()}
+            if "auto_use_points" not in cs_cols:
+                con.execute("ALTER TABLE miniapp_cart_state ADD COLUMN auto_use_points INTEGER NOT NULL DEFAULT 1")
+        except Exception:
+            pass
         con.execute("""CREATE TABLE IF NOT EXISTS miniapp_cart_checkouts (
             id INTEGER PRIMARY KEY AUTOINCREMENT, checkout_code TEXT NOT NULL UNIQUE, user_id INTEGER NOT NULL,
             payment_method TEXT NOT NULL, coupon_code TEXT NOT NULL DEFAULT '', subtotal INTEGER NOT NULL,
@@ -21717,6 +21828,103 @@ def _miniapp_cart_coupon_check(user_id, lines, code, username="", con=None):
         return _validate_on_connection(local_con)
 
 
+def _miniapp_cart_compute_auto_loyalty(con, user_id, lines, auto_use_points=True):
+    """Compute automatic per-line and cart-wide VIP + points discount within the 30% net-profit pool."""
+    _customer_loyalty_ensure_schema(con)
+    config = _customer_loyalty_get_config(con)
+    summary = _customer_loyalty_user_summary(con, int(user_id), config)
+    vip = _customer_loyalty_vip_snapshot(con, int(user_id), config)
+    available_points = max(0, int(summary.get("available_points") or 0))
+    point_value_toman = max(1, int((config.get("points") or {}).get("value_toman") or 100))
+    vip_share_pct = max(0, int(vip.get("profit_discount_percent") or 20))
+    tier_key = str(vip.get("tier_key") or "regular")
+    tier_name = str(vip.get("tier_name") or "برنز")
+
+    # Reserve referrer's active commission share inside the 30% reward budget if applicable
+    ref_reserve_pct = 0.0
+    try:
+        ref_row = con.execute("SELECT referrer_id FROM referrals WHERE referred_id=? LIMIT 1", (int(user_id),)).fetchone()
+        if ref_row and ref_row["referrer_id"]:
+            referrer_vip = _customer_loyalty_vip_snapshot(con, int(ref_row["referrer_id"]), config)
+            r_tier = str(referrer_vip.get("tier_key") or "regular")
+            ref_reserve_pct = float({"regular": 2.0, "silver": 3.0, "gold": 4.0, "platinum": 5.0, "diamond": 6.0}.get(r_tier, 2.0))
+    except Exception:
+        ref_reserve_pct = 0.0
+
+    pids = [int(x.get("product_id") or 0) for x in lines if int(x.get("product_id") or 0) > 0]
+    discount_flags = {}
+    if pids:
+        placeholders = ",".join("?" for _ in pids)
+        try:
+            for r in con.execute(f"SELECT product_id, COALESCE(discount_enabled,1) AS discount_enabled FROM miniapp_product_controls WHERE product_id IN ({placeholders})", pids).fetchall():
+                discount_flags[int(r["product_id"])] = bool(int(r["discount_enabled"]))
+        except Exception:
+            pass
+
+    remaining_pts = available_points if auto_use_points else 0
+    total_discount = 0
+    total_points_used = 0
+    total_earn_points = 0
+    line_discounts = {}
+
+    for line in lines:
+        pid = int(line.get("product_id") or 0)
+        qty = max(1, int(line.get("quantity") or 1))
+        line_total = max(0, int(line.get("line_total") or 0))
+        available = bool(line.get("available")) and str(line.get("currency") or "") == "تومان" and line_total > 0
+        disc_enabled = discount_flags.get(pid, True)
+        earn_pts = (line_total // 1_000_000) * 200 if available else 0
+        total_earn_points += earn_pts
+
+        if not available:
+            line_discounts[pid] = {"discount": 0, "points_used": 0, "discount_enabled": disc_enabled, "status": "unavailable", "final_price": line_total}
+            continue
+        if not disc_enabled:
+            line_discounts[pid] = {"discount": 0, "points_used": 0, "discount_enabled": False, "status": "disabled_by_admin", "final_price": line_total}
+            continue
+
+        profit = _customer_loyalty_verified_point_discount_profit(con, line.get("category") or "", line.get("name") or "", line_total, quantity=qty)
+        if profit is None or profit <= 0:
+            line_discounts[pid] = {"discount": 0, "points_used": 0, "discount_enabled": True, "status": "cost_unknown", "final_price": line_total}
+            continue
+
+        budget_30 = (int(profit) * _CUSTOMER_REWARD_BUDGET_PERCENT) // 100
+        earn_reserve = earn_pts * point_value_toman
+        ref_reserve = int((int(profit) * ref_reserve_pct) // 100)
+        headroom = max(0, budget_30 - earn_reserve - ref_reserve)
+        vip_cap = (budget_30 * vip_share_pct) // 100
+        line_cap_toman = min(headroom, vip_cap)
+        max_pts_for_line = max(0, line_cap_toman // point_value_toman)
+        pts_used = min(remaining_pts, max_pts_for_line) if auto_use_points else 0
+        line_disc = pts_used * point_value_toman
+        remaining_pts -= pts_used
+        total_discount += line_disc
+        total_points_used += pts_used
+        status = "applied" if line_disc > 0 else ("no_points" if available_points == 0 else "budget_capped")
+        line_discounts[pid] = {
+            "discount": line_disc,
+            "points_used": pts_used,
+            "discount_enabled": True,
+            "status": status,
+            "max_discount_possible": max_pts_for_line * point_value_toman,
+            "final_price": max(0, line_total - line_disc),
+        }
+
+    return {
+        "ok": True,
+        "enabled": bool(auto_use_points),
+        "available_points": available_points,
+        "points_used": total_points_used,
+        "discount": total_discount,
+        "earn_points_estimate": total_earn_points,
+        "tier_key": tier_key,
+        "tier_name": tier_name,
+        "vip_share_pct": vip_share_pct,
+        "point_value_toman": point_value_toman,
+        "line_discounts": line_discounts,
+    }
+
+
 def _miniapp_cart_snapshot(user_id, username=""):
     lines = _miniapp_cart_read_lines(user_id)
     unavailable_count = sum(1 for x in lines if not x.get("available"))
@@ -21730,15 +21938,24 @@ def _miniapp_cart_snapshot(user_id, username=""):
     subtotal_raw = sum(int(x.get("line_total") or 0) for x in lines)
     with db() as con:
         user = con.execute("SELECT balance FROM users WHERE user_id=?", (int(user_id),)).fetchone()
-        cart_state = con.execute("SELECT coupon_code FROM miniapp_cart_state WHERE user_id=?", (int(user_id),)).fetchone()
+        try:
+            cart_state = con.execute("SELECT coupon_code, COALESCE(auto_use_points,1) AS auto_use_points FROM miniapp_cart_state WHERE user_id=?", (int(user_id),)).fetchone()
+        except Exception:
+            cart_state = con.execute("SELECT coupon_code FROM miniapp_cart_state WHERE user_id=?", (int(user_id),)).fetchone()
+        auto_use_points = bool(int(cart_state["auto_use_points"])) if (cart_state and "auto_use_points" in cart_state.keys()) else True
+        auto_loyalty = _miniapp_cart_compute_auto_loyalty(con, int(user_id), lines, auto_use_points=auto_use_points) if lines else {
+            "ok": True, "enabled": auto_use_points, "available_points": 0, "points_used": 0, "discount": 0,
+            "earn_points_estimate": 0, "tier_key": "regular", "tier_name": "برنز", "vip_share_pct": 20, "point_value_toman": 100, "line_discounts": {}
+        }
     wallet_balance = int(user["balance"] or 0) if user else 0
     coupon_code = str(cart_state["coupon_code"] or "") if cart_state else ""
     coupon = _miniapp_cart_coupon_check(user_id, lines, coupon_code, username) if coupon_code else {"ok": True, "code": "", "discount": 0, "message": ""}
-    discount_raw = int(coupon.get("discount") or 0) if coupon.get("ok") else 0
+    coupon_discount_raw = int(coupon.get("discount") or 0) if (coupon_code and coupon.get("ok")) else 0
+    auto_discount_raw = 0 if coupon_code else int(auto_loyalty.get("discount") or 0)
+    discount_raw = coupon_discount_raw if coupon_code else auto_discount_raw
+
     card_number = str(bot_text("payment_card_number") or "").strip()
     card_ready = bool(card_number and card_number.casefold() not in {"هنوز تنظیم نشده", "تنظیم نشده", "ثبت نشده"})
-    # Existing manual card-to-card verification is per order. A grouped receipt must
-    # not expose independently approvable multi-product orders as one atomic payment.
     card_to_card_available = bool(
         all_lines_ready and card_ready and len(lines) == 1 and
         not any(bool(x.get("inventory_enabled")) for x in lines)
@@ -21771,13 +21988,26 @@ def _miniapp_cart_snapshot(user_id, username=""):
             checkout_block_reason = "روش کارت‌به‌کارت توسط مدیریت تنظیم نشده و موجودی اعتبار نکسا نیز کافی نیست."
         else:
             checkout_block_reason = "موجودی اعتبار نکسا برای این سفارش کافی نیست."
-    public_items = [{k: v for k, v in item.items() if not k.startswith("_")} for item in lines]
+
+    line_disc_map = auto_loyalty.get("line_discounts") or {}
+    public_items = []
+    for item in lines:
+        pid = int(item.get("product_id") or 0)
+        ld = line_disc_map.get(pid, {})
+        pub = {k: v for k, v in item.items() if not k.startswith("_")}
+        item_disc = (coupon_discount_raw if len(lines) == 1 else 0) if coupon_code else int(ld.get("discount") or 0)
+        pub["auto_discount"] = item_disc
+        pub["final_line_total"] = max(0, int(item.get("line_total") or 0) - item_disc)
+        pub["discount_enabled"] = bool(ld.get("discount_enabled", True))
+        pub["discount_status"] = str(ld.get("status") or "applied")
+        pub["points_used"] = 0 if coupon_code else int(ld.get("points_used") or 0)
+        public_items.append(pub)
+
     return {
         "items": public_items,
         "item_count": len(lines),
         "unit_count": sum(int(x.get("quantity") or 0) for x in lines),
         "unavailable_count": unavailable_count,
-        # Do not publish a payable total when even one line is unresolved.
         "subtotal": subtotal_raw if all_lines_ready else None,
         "discount": discount_raw if all_lines_ready else None,
         "total": total_raw if all_lines_ready else None,
@@ -21788,10 +22018,11 @@ def _miniapp_cart_snapshot(user_id, username=""):
         "card_to_card_reason": card_to_card_reason,
         "checkout_ready": bool(all_lines_ready and coupon_ready and (wallet_available or card_to_card_available)),
         "checkout_block_reason": checkout_block_reason,
+        "auto_loyalty": {k: v for k, v in auto_loyalty.items() if k != "line_discounts"} if all_lines_ready else auto_loyalty,
         "coupon": {
             "code": coupon_code,
             "valid": bool(coupon.get("ok")) and bool(coupon_code) and all_lines_ready,
-            "discount": discount_raw if all_lines_ready else 0,
+            "discount": coupon_discount_raw if all_lines_ready else 0,
             "discount_percent": float(coupon.get("discount_percent") or 0) if all_lines_ready else 0,
             "message": str(coupon.get("message") or ""),
         },
@@ -21824,8 +22055,6 @@ def _miniapp_cart_checkout(user, body):
     lines = _miniapp_cart_read_lines(uid)
     if not lines:
         raise ValueError("سبد خرید خالی است.")
-    if len(lines) > 20:
-        raise ValueError("سبد خرید بیش از حد بزرگ است؛ حداکثر ۲۰ محصول متفاوت مجاز است.")
     if any(not x.get("available") or not x.get("price_available") or x.get("currency") != "تومان" for x in lines):
         raise ValueError("حداقل یک محصول قیمت یا موجودی تأییدشده ندارد؛ آن را حذف یا دوباره بررسی کنید.")
     if any(bool(x.get("custom_stars")) for x in lines):
@@ -21879,14 +22108,20 @@ def _miniapp_cart_checkout(user, body):
             raise ValueError(f"تحویل خودکار محصول «{line['name']}» به مسیر اختصاصی نیاز دارد و در این سبد فعال نیست.")
 
     coupon_code = ""
+    auto_use_points = True
     with db() as con:
-        cart_state = con.execute("SELECT coupon_code FROM miniapp_cart_state WHERE user_id=?", (uid,)).fetchone()
+        try:
+            cart_state = con.execute("SELECT coupon_code, COALESCE(auto_use_points,1) AS auto_use_points FROM miniapp_cart_state WHERE user_id=?", (uid,)).fetchone()
+        except Exception:
+            cart_state = con.execute("SELECT coupon_code FROM miniapp_cart_state WHERE user_id=?", (uid,)).fetchone()
         coupon_code = str(cart_state["coupon_code"] or "") if cart_state else ""
+        auto_use_points = bool(int(cart_state["auto_use_points"])) if (cart_state and "auto_use_points" in cart_state.keys()) else True
+        auto_loyalty_preview = _miniapp_cart_compute_auto_loyalty(con, uid, prepared, auto_use_points=auto_use_points) if not coupon_code else {"discount": 0, "points_used": 0, "line_discounts": {}}
     subtotal = sum(int(x["unit_price"]) * int(x["quantity"]) for x in prepared)
     coupon_result = _miniapp_cart_coupon_check(uid, prepared, coupon_code, username) if coupon_code else {"ok": True, "discount": 0, "code": ""}
     if coupon_code and not coupon_result.get("ok"):
         raise ValueError(str(coupon_result.get("message") or "کد تخفیف دیگر معتبر نیست؛ آن را حذف و دوباره بررسی کنید."))
-    discount = int(coupon_result.get("discount") or 0)
+    discount = int(coupon_result.get("discount") or 0) if coupon_code else int(auto_loyalty_preview.get("discount") or 0)
     total = subtotal - discount
     if total <= 0:
         raise ValueError("مبلغ نهایی سفارش معتبر نیست.")
@@ -21948,6 +22183,14 @@ def _miniapp_cart_checkout(user, body):
                                           (qty, iran_timestamp_now(), pid, qty))
                     if changed.rowcount != 1:
                         raise ValueError(f"موجودی محصول «{line['name']}» هم‌زمان تغییر کرده است؛ دوباره تلاش کنید.")
+        auto_checkout_loyalty = _miniapp_cart_compute_auto_loyalty(con, uid, prepared, auto_use_points=auto_use_points) if not coupon_code else {"discount": 0, "points_used": 0, "line_discounts": {}}
+        if not coupon_code:
+            discount = int(auto_checkout_loyalty.get("discount") or 0)
+            total = subtotal - discount
+            if total <= 0:
+                raise ValueError("مبلغ نهایی سفارش معتبر نیست.")
+            if payment_method == "wallet" and old_balance < total:
+                raise ValueError(f"موجودی اعتبار نکسا کافی نیست. مبلغ سفارش: {total:,} تومان؛ موجودی: {old_balance:,} تومان.")
         if payment_method == "wallet":
             balance_after = old_balance - total
             changed = con.execute("UPDATE users SET balance=? WHERE user_id=? AND balance>=?", (balance_after, uid, total))
@@ -21957,9 +22200,11 @@ def _miniapp_cart_checkout(user, body):
                         (uid, -total, balance_after, "purchase", "miniapp-cart:" + checkout_code,
                          "پرداخت سبد خرید NEXFAI " + checkout_code, None, now,
                          json.dumps({"checkout_code": checkout_code, "item_count": len(prepared), "order_total_toman": total}, ensure_ascii=False)))
+        line_disc_map = auto_checkout_loyalty.get("line_discounts") or {}
         for index, line in enumerate(prepared, 1):
+            pid = int(line["product_id"])
             line_total = int(line["unit_price"]) * int(line["quantity"])
-            line_discount = discount if len(prepared) == 1 else 0
+            line_discount = (discount if len(prepared) == 1 else 0) if coupon_code else int((line_disc_map.get(pid) or {}).get("discount") or 0)
             line_price = line_total - line_discount
             detail_text = (f"تعداد: {int(line['quantity'])}\n{line['details']}\n\n" +
                            f"سبد خرید: {checkout_code}\nجمع این ردیف: {line_total:,} تومان" +
@@ -21995,11 +22240,18 @@ def _miniapp_cart_checkout(user, body):
             con.execute("INSERT INTO coupon_usage(code,user_id,order_id,discount_amount,status) VALUES(?,?,?,?,?)",
                         (coupon_code, uid, order_ids[0], discount, coupon_status))
             con.execute("UPDATE discount_codes SET total_uses=COALESCE(total_uses,0)+1,used_order_id=?,used_at=? WHERE UPPER(code)=?", (order_ids[0], now, coupon_code))
+        elif not coupon_code and int(auto_checkout_loyalty.get("points_used") or 0) > 0 and order_ids:
+            pts_used_auto = int(auto_checkout_loyalty.get("points_used") or 0)
+            disc_used_auto = int(auto_checkout_loyalty.get("discount") or 0)
+            auto_code = "AUTO-" + checkout_code
+            exp_ts = (utc_now() + timedelta(days=30)).isoformat(timespec="seconds")
+            con.execute("INSERT INTO customer_points_redemptions(user_id,points_reserved,points_used,discount_cap_toman,discount_applied_toman,coupon_code,status,created_at,expires_at,used_order_id,used_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                        (uid, pts_used_auto, pts_used_auto, disc_used_auto, disc_used_auto, auto_code, "USED", now, exp_ts, order_ids[0], now))
         con.execute("INSERT INTO miniapp_cart_checkouts(checkout_code,user_id,payment_method,coupon_code,subtotal,discount,total,currency,status,order_ids_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                     (checkout_code, uid, method_label, coupon_code, subtotal, discount, total, "تومان", status,
                      json.dumps(order_ids), now, now))
         con.execute("DELETE FROM miniapp_cart_items WHERE user_id=?", (uid,))
-        con.execute("DELETE FROM miniapp_cart_state WHERE user_id=?", (uid,))
+        con.execute("UPDATE miniapp_cart_state SET coupon_code='', updated_at=? WHERE user_id=?", (now, uid))
 
     lines_text = "\n".join(f"• {x['name']} × {x['quantity']} — {int(x['unit_price'])*int(x['quantity']):,} تومان" for x in prepared)
     admin_text = (f"🛒 سفارش سبد خرید NEXFAI\nکد سبد: {checkout_code}\nکاربر: {full_name or 'بدون نام'} (@{username or 'بدون‌آیدی'}) — {uid}\n"
@@ -22121,15 +22373,25 @@ def _miniapp_http_get(handler, route):
             with db() as con:
                 product_rows = con.execute("SELECT * FROM products ORDER BY category,sort_order,id").fetchall()
                 content_map = _miniapp_product_content_map(con, [int(r['id']) for r in product_rows])
-                controls = {int(r['product_id']):r for r in con.execute("SELECT product_id,inventory_enabled,stock_quantity,form_schema_json,COALESCE(telegram_stars_price,0) AS telegram_stars_price FROM miniapp_product_controls").fetchall()}
+                controls = {int(r['product_id']):r for r in con.execute("SELECT product_id,inventory_enabled,stock_quantity,form_schema_json,COALESCE(telegram_stars_price,0) AS telegram_stars_price,COALESCE(discount_enabled,1) AS discount_enabled,COALESCE(pricing_mode,'toman') AS pricing_mode,COALESCE(cost_usd,'') AS cost_usd,COALESCE(profit_percent,0) AS profit_percent,COALESCE(pricing_unit,'item') AS pricing_unit,COALESCE(custom_icon_data,'') AS custom_icon_data,COALESCE(button_preset,'auto') AS button_preset FROM miniapp_product_controls").fetchall()}
                 catalog=[]
                 for row in product_rows:
                     p=dict(row); pid=int(p['id']); c=content_map.get(pid,{})
                     ctrl=controls.get(pid)
                     try: schema=json.loads(str(ctrl['form_schema_json'] or '[]')) if ctrl else []
                     except Exception: schema=[]
-                    catalog.append({"id":pid,"name":str(p.get('name') or ''),"category":str(p.get('category') or ''),"price":int(p.get('price') or 0),"currency":str(p.get('currency') or 'تومان'),"active":bool(p.get('active')),"description":str(p.get('description') or ''),"inventory_enabled":bool(ctrl and ctrl['inventory_enabled']),"stock_quantity":int(ctrl['stock_quantity'] or 0) if ctrl else 0,"telegram_stars_price":int(ctrl['telegram_stars_price'] or 0) if ctrl else 0,"purchase_cost_toman":p.get('purchase_cost_toman'),"supplier_fee_toman":int(p.get('supplier_fee_toman') or 0),"direct_cost_toman":int(p.get('direct_cost_toman') or 0),"source_type":str(p.get('source_type') or 'manual'),"delivery_mode":str(p.get('delivery_mode') or 'manual'),"form_schema":schema,**c})
-            return _miniapp_send_json(handler,200,{"ok":True,"products":catalog})
+                    try:
+                        q = dynamic_product_quote(p)
+                        live_price = int((q or {}).get("sale_toman") or (q or {}).get("price") or p.get("price") or 0)
+                    except Exception:
+                        live_price = int(p.get("price") or 0)
+                    ovr = p.get("loyalty_cost_override_toman")
+                    eff_cost = int(ovr) if ovr is not None else (int(p.get("purchase_cost_toman")) if p.get("purchase_cost_toman") is not None else None)
+                    net_profit = max(0, live_price - eff_cost) if (eff_cost is not None and live_price > 0) else 0
+                    b30 = (net_profit * 30) // 100
+                    o70 = net_profit - b30
+                    catalog.append({"id":pid,"name":str(p.get('name') or ''),"category":str(p.get('category') or ''),"price":int(p.get('price') or 0),"live_sale_price":live_price,"currency":str(p.get('currency') or 'تومان'),"active":bool(p.get('active')),"description":str(p.get('description') or ''),"inventory_enabled":bool(ctrl and ctrl['inventory_enabled']),"stock_quantity":int(ctrl['stock_quantity'] or 0) if ctrl else 0,"telegram_stars_price":int(ctrl['telegram_stars_price'] or 0) if ctrl else 0,"discount_enabled":bool(int(ctrl['discount_enabled'])) if ctrl else True,"pricing_mode":str(ctrl['pricing_mode'] or 'toman') if ctrl else 'toman',"cost_usd":str(ctrl['cost_usd'] or '') if ctrl else '',"profit_percent":float(ctrl['profit_percent'] or 0) if ctrl else 0,"pricing_unit":str(ctrl['pricing_unit'] or 'item') if ctrl else 'item',"custom_icon_data":str(ctrl['custom_icon_data'] or '') if ctrl else '',"button_preset":str(ctrl['button_preset'] or 'auto') if ctrl else 'auto',"purchase_cost_toman":p.get('purchase_cost_toman'),"loyalty_cost_override_toman":ovr,"effective_cost_toman":eff_cost,"net_profit_toman":net_profit,"reward_budget_30_toman":b30,"owner_floor_70_toman":o70,"supplier_fee_toman":int(p.get('supplier_fee_toman') or 0),"direct_cost_toman":int(p.get('direct_cost_toman') or 0),"source_type":str(p.get('source_type') or 'manual'),"delivery_mode":str(p.get('delivery_mode') or 'manual'),"form_schema":schema,**c})
+            return _miniapp_send_json(handler,200,{"ok":True,"fx_rate_toman":int(_miniapp_live_usd_rate_toman() or 0),"products":catalog})
         if route == "/api/miniapp/cart":
             if not _miniapp_rate_limit(uid, "cart_read"):
                 raise OverflowError("درخواست‌های سبد خرید زیاد است؛ کمی بعد دوباره تلاش کنید.")
@@ -23349,13 +23611,21 @@ def _miniapp_http_post(handler, route, method):
                              "ON CONFLICT(user_id,product_id) DO UPDATE SET quantity=excluded.quantity,updated_at=excluded.updated_at",
                              (uid, product_id, new_quantity, now_cart, now_cart))
             return _miniapp_send_json(handler, 200, {"ok": True, "cart": _miniapp_cart_snapshot(uid, user.get("username", ""))})
+        if route == "/api/miniapp/cart/auto-loyalty" and method == "POST":
+            enabled = bool(body.get("enabled", True))
+            now_cart = utc_now().isoformat(timespec="seconds")
+            with db() as con:
+                con.execute("INSERT INTO miniapp_cart_state(user_id,coupon_code,auto_use_points,updated_at) VALUES(?,?,?,?) "
+                            "ON CONFLICT(user_id) DO UPDATE SET auto_use_points=excluded.auto_use_points,updated_at=excluded.updated_at",
+                            (uid, "", 1 if enabled else 0, now_cart))
+            return _miniapp_send_json(handler, 200, {"ok": True, "cart": _miniapp_cart_snapshot(uid, user.get("username", ""))})
         if route == "/api/miniapp/cart/coupon" and method == "POST":
             if not _miniapp_rate_limit(uid, "cart_coupon"):
                 raise OverflowError("درخواست‌های کد تخفیف زیاد است؛ کمی بعد تلاش کنید.")
             code = str(body.get("code") or "").strip().upper()
             if not code:
                 with db() as con:
-                    con.execute("DELETE FROM miniapp_cart_state WHERE user_id=?", (uid,))
+                    con.execute("UPDATE miniapp_cart_state SET coupon_code='', updated_at=? WHERE user_id=?", (utc_now().isoformat(timespec="seconds"), uid))
                 return _miniapp_send_json(handler, 200, {"ok": True, "cart": _miniapp_cart_snapshot(uid, user.get("username", ""))})
             lines = _miniapp_cart_read_lines(uid)
             validation = _miniapp_cart_coupon_check(uid, lines, code, user.get("username", ""))
@@ -25332,7 +25602,7 @@ def _miniapp_http_post(handler, route, method):
             _miniapp_require_admin(uid, "categories")
             key = str(body.get("key") or "").strip().lower()
             name = str(body.get("name") or "").strip()[:80]
-            icon = str(body.get("icon") or "✦").strip()[:12]
+            raw_icon = str(body.get("icon") or "✦").strip(); icon = raw_icon[:120000] if raw_icon.startswith("data:image/") else raw_icon[:120]
             if not re.fullmatch(r"[a-z0-9_-]{2,40}", key) or len(name) < 2:
                 raise ValueError("شناسه دسته باید انگلیسی و نام دسته حداقل دو نویسه باشد.")
             with db() as con:
@@ -25352,7 +25622,7 @@ def _miniapp_http_post(handler, route, method):
                     if field == "name":
                         value=str(value or "").strip()[:80]
                         if len(value)<2: raise ValueError("نام دسته معتبر نیست.")
-                    elif field == "icon": value=str(value or "✦")[:12]
+                    elif field == "icon": raw_iv=str(value or "✦").strip(); value=raw_iv[:120000] if raw_iv.startswith("data:image/") else raw_iv[:120]
                     elif field == "active": value=1 if bool(value) else 0
                     else:
                         if isinstance(value,bool) or not str(value).lstrip('-').isdigit(): raise ValueError("ترتیب نمایش معتبر نیست.")
@@ -25731,6 +26001,19 @@ def _miniapp_http_post(handler, route, method):
                     raise ValueError("مدیر پیدا نشد.")
                 log_admin_action(con, ADMIN_ID, "miniapp_admin_role_status", target_uid, f"active={active}")
             return _miniapp_send_json(handler, 200, {"ok": True})
+        if route == "/api/miniapp/admin/pricing/refresh-usd" and method == "POST":
+            _miniapp_require_admin(uid, "products")
+            try:
+                refresh_stars_usd_rate(force=True)
+            except Exception:
+                pass
+            with db() as con:
+                updated_count = _miniapp_refresh_all_usd_products(con)
+            return _miniapp_send_json(handler, 200, {
+                "ok": True,
+                "fx_rate_toman": int(_miniapp_live_usd_rate_toman() or 0),
+                "updated_count": int(updated_count),
+            })
         if route == "/api/miniapp/admin/products" and method == "POST":
             _miniapp_require_admin(uid, "products")
             name = str(body.get("name") or "").strip()[:160]
@@ -25763,9 +26046,10 @@ def _miniapp_http_post(handler, route, method):
             # All products are referral-commission eligible; a commission is still
             # created only for paid/delivered referred orders with known positive net profit.
             reward_eligible = 1
+            ovr_cost = _earnings_parse_amount(body.get("loyalty_cost_override_toman"), allow_zero=True) if body.get("loyalty_cost_override_toman") not in (None, "") else supplier_cost
             with db() as con:
-                cur = con.execute("INSERT INTO products(category,name,price,active,description,purchase_cost_toman,supplier_fee_toman,direct_cost_toman,reward_eligible) VALUES(?,?,?,?,?,?,?,?,?)",
-                    (category, name, price, int(requested_active), description, supplier_cost, supplier_fee, direct_cost, reward_eligible))
+                cur = con.execute("INSERT INTO products(category,name,price,active,description,purchase_cost_toman,loyalty_cost_override_toman,supplier_fee_toman,direct_cost_toman,reward_eligible) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (category, name, price, int(requested_active), description, supplier_cost, ovr_cost, supplier_fee, direct_cost, reward_eligible))
                 product_id = int(cur.lastrowid)
                 raw_stars_price = body.get("telegram_stars_price", 0)
                 if isinstance(raw_stars_price, bool):
@@ -25774,8 +26058,25 @@ def _miniapp_http_post(handler, route, method):
                 if not re.fullmatch(r"[0-9]{1,10}", stars_price_text) or int(stars_price_text) > 1_000_000_000:
                     raise ValueError("قیمت Telegram Stars باید عدد صحیح بین صفر تا ۱,۰۰۰,۰۰۰,۰۰۰ باشد.")
                 telegram_stars_price = int(stars_price_text)
-                con.execute("INSERT INTO miniapp_product_controls(product_id,inventory_enabled,stock_quantity,form_schema_json,telegram_stars_price,updated_at) VALUES(?,?,?,?,?,?)",
-                            (product_id, int(inventory_enabled), stock_quantity, json.dumps(form_schema, ensure_ascii=False), telegram_stars_price, iran_timestamp_now()))
+                disc_enabled = 1 if bool(body.get("discount_enabled", True)) else 0
+                p_mode = str(body.get("pricing_mode") or "toman").strip().lower()
+                if p_mode not in ("usd", "toman"): p_mode = "toman"
+                c_usd = str(body.get("cost_usd") or "").strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫", "01234567890123456789."))[:32]
+                try: p_pct = max(0.0, min(500.0, float(body.get("profit_percent") or 0)))
+                except Exception: p_pct = 0.0
+                p_unit = "per_unit" if str(body.get("pricing_unit") or "item").strip().lower() == "per_unit" else "item"
+                c_icon = str(body.get("custom_icon_data") or "").strip()
+                c_icon = c_icon[:120000] if c_icon.startswith("data:image/") else c_icon[:120]
+                b_preset = str(body.get("button_preset") or "auto").strip()[:40]
+                fx_now = _miniapp_live_usd_rate_toman()
+                comp_cost, comp_sale = _miniapp_compute_smart_product_price(p_mode, c_usd, p_pct, supplier_cost, fx_now, direct_cost, supplier_fee)
+                if p_mode == "usd" and comp_cost is not None and comp_sale is not None and comp_sale > 0:
+                    con.execute("UPDATE products SET price=?,purchase_cost_toman=?,loyalty_cost_override_toman=? WHERE id=?",
+                                (int(comp_sale), int(comp_cost), int(comp_cost) + int(direct_cost or 0) + int(supplier_fee or 0), product_id))
+                elif p_mode == "toman" and p_pct > 0 and comp_sale is not None and comp_sale > 0 and int(price or 0) == 0:
+                    con.execute("UPDATE products SET price=? WHERE id=?", (int(comp_sale), product_id))
+                con.execute("INSERT INTO miniapp_product_controls(product_id,inventory_enabled,stock_quantity,form_schema_json,telegram_stars_price,discount_enabled,pricing_mode,cost_usd,profit_percent,pricing_unit,custom_icon_data,button_preset,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                            (product_id, int(inventory_enabled), stock_quantity, json.dumps(form_schema, ensure_ascii=False), telegram_stars_price, disc_enabled, p_mode, c_usd, p_pct, p_unit, c_icon, b_preset, iran_timestamp_now()))
                 con.execute("INSERT INTO miniapp_categories(category_key,display_name,icon,active,sort_order,updated_at) VALUES(?,?, '✦',1,0,?) ON CONFLICT(category_key) DO UPDATE SET active=1,updated_at=excluded.updated_at",
                             (category, category.replace('_',' ').title(), iran_timestamp_now()))
                 log_admin_action(con, uid, "miniapp_product_created", product_id, f"category={category};price={price};inventory={int(inventory_enabled)};active={int(requested_active)}")
@@ -25822,7 +26123,13 @@ def _miniapp_http_post(handler, route, method):
                 # applies to all products and cannot be disabled per product.
                 updates.append("reward_eligible=?"); values.append(1)
             content_fields = {"subtitle","features","specifications","faq","delivery_notes","terms_text","activation_checklist","activation_status","product_kind"}
-            if "description" not in body and "price" not in body and "active" not in body and not any(k in body for k in ("name", "category", "icon", "form_schema", "inventory_enabled", "stock_quantity", "telegram_stars_price", "purchase_cost_toman", "supplier_fee_toman", "direct_cost_toman", "reward_eligible")) and not content_fields.intersection(body):
+            if "loyalty_cost_override_toman" in body:
+                raw_ovr = body["loyalty_cost_override_toman"]
+                parsed_ovr = None if raw_ovr in (None, "") else _earnings_parse_amount(raw_ovr, allow_zero=True)
+                if parsed_ovr is not None and parsed_ovr < 0:
+                    raise ValueError("قیمت خرید محصول معتبر نیست.")
+                updates.append("loyalty_cost_override_toman=?"); values.append(parsed_ovr)
+            if "description" not in body and "price" not in body and "active" not in body and not any(k in body for k in ("name", "category", "icon", "form_schema", "inventory_enabled", "stock_quantity", "telegram_stars_price", "purchase_cost_toman", "loyalty_cost_override_toman", "discount_enabled", "supplier_fee_toman", "direct_cost_toman", "reward_eligible", "pricing_mode", "cost_usd", "profit_percent", "pricing_unit", "custom_icon_data", "button_preset")) and not content_fields.intersection(body):
                 raise ValueError("هیچ تغییر مجازی ارسال نشده است.")
             with db() as con:
                 row = con.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
@@ -25878,10 +26185,47 @@ def _miniapp_http_post(handler, route, method):
                     if not re.fullmatch(r"[0-9]{1,10}", stars_price_text) or int(stars_price_text) > 1_000_000_000:
                         raise ValueError("قیمت Telegram Stars باید عدد صحیح بین صفر تا ۱,۰۰۰,۰۰۰,۰۰۰ باشد.")
                     control_updates.append("telegram_stars_price=?"); control_values.append(int(stars_price_text))
+                if "discount_enabled" in body:
+                    control_updates.append("discount_enabled=?"); control_values.append(1 if bool(body["discount_enabled"]) else 0)
+                if "pricing_mode" in body:
+                    pm = str(body["pricing_mode"] or "toman").strip().lower()
+                    if pm in ("usd", "toman"):
+                        control_updates.append("pricing_mode=?"); control_values.append(pm)
+                if "cost_usd" in body:
+                    cu = str(body["cost_usd"] or "").strip().translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫", "01234567890123456789."))[:32]
+                    control_updates.append("cost_usd=?"); control_values.append(cu)
+                if "profit_percent" in body:
+                    try: pp = max(0.0, min(500.0, float(body["profit_percent"] or 0)))
+                    except Exception: pp = 0.0
+                    control_updates.append("profit_percent=?"); control_values.append(pp)
+                if "pricing_unit" in body:
+                    pu = "per_unit" if str(body["pricing_unit"] or "item").strip().lower() == "per_unit" else "item"
+                    control_updates.append("pricing_unit=?"); control_values.append(pu)
+                if "custom_icon_data" in body:
+                    ci = str(body["custom_icon_data"] or "").strip()
+                    ci = ci[:120000] if ci.startswith("data:image/") else ci[:120]
+                    control_updates.append("custom_icon_data=?"); control_values.append(ci)
+                if "button_preset" in body:
+                    bp = str(body["button_preset"] or "auto").strip()[:40]
+                    control_updates.append("button_preset=?"); control_values.append(bp)
                 if control_updates:
                     control_values.extend([iran_timestamp_now(), product_id])
                     con.execute("INSERT INTO miniapp_product_controls(product_id,updated_at) VALUES(?,?) ON CONFLICT(product_id) DO NOTHING", (product_id, iran_timestamp_now()))
                     con.execute("UPDATE miniapp_product_controls SET " + ",".join(control_updates) + ",updated_at=? WHERE product_id=?", control_values)
+                if any(k in body for k in ("pricing_mode", "cost_usd", "profit_percent")):
+                    mc_row = con.execute("SELECT pricing_mode,cost_usd,profit_percent FROM miniapp_product_controls WHERE product_id=?", (product_id,)).fetchone()
+                    p_now = con.execute("SELECT purchase_cost_toman,direct_cost_toman,supplier_fee_toman FROM products WHERE id=?", (product_id,)).fetchone()
+                    if mc_row and p_now:
+                        comp_cost, comp_sale = _miniapp_compute_smart_product_price(
+                            mc_row["pricing_mode"], mc_row["cost_usd"], mc_row["profit_percent"],
+                            p_now["purchase_cost_toman"], _miniapp_live_usd_rate_toman(),
+                            p_now["direct_cost_toman"], p_now["supplier_fee_toman"]
+                        )
+                        if mc_row["pricing_mode"] == "usd" and comp_cost is not None and comp_sale is not None and comp_sale > 0:
+                            con.execute("UPDATE products SET price=?,purchase_cost_toman=?,loyalty_cost_override_toman=? WHERE id=?",
+                                        (int(comp_sale), int(comp_cost), int(comp_cost) + int(p_now["direct_cost_toman"] or 0) + int(p_now["supplier_fee_toman"] or 0), product_id))
+                        elif mc_row["pricing_mode"] == "toman" and float(mc_row["profit_percent"] or 0) > 0 and comp_sale is not None and comp_sale > 0 and "price" not in body:
+                            con.execute("UPDATE products SET price=? WHERE id=?", (int(comp_sale), product_id))
                 if content_fields.intersection(body):
                     current_content = con.execute("SELECT * FROM miniapp_product_content WHERE product_id=?", (product_id,)).fetchone()
                     if not current_content:
