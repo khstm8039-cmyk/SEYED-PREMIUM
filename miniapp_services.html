@@ -78,6 +78,8 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.webp" fetchpriority="low">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.webp" fetchpriority="low">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.webp" fetchpriority="low">
+<link rel="preload" as="image" href="/miniapp/assets/miniapp/mascots/home_idle.webp">
+<link rel="preload" as="image" href="/miniapp/assets/miniapp/mascots/home_talk.webp">
 </head>
 <body>
 <div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه‌اندازی فروشگاه">
@@ -136,1645 +138,595 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
 <noscript><p dir="rtl" style="padding:20px;text-align:center">برای اجرای فروشگاه، JavaScript را در مرورگر تلگرام فعال کنید.</p></noscript>
 <div class="nxf-toast" id="nxf-toast" role="status" aria-live="polite"></div>
 <style id="nxf-mascot-guide-css">
-#nxf-mascot-fab {
-  position: fixed;
-  bottom: calc(var(--nxf-nav-height, 74px) + 12px);
-  left: max(10px, calc(50% - 225px));
-  z-index: 2147481000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  background: transparent;
-  border: 0;
-  padding: 0;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  touch-action: none;
-  transition: opacity .2s ease;
-}
-#nxf-mascot-fab.is-hidden { opacity: 0; pointer-events: none; transform: scale(0.85); }
-#nxf-mascot-fab.is-celebrating .nxf-mascot-fab-stage { animation: nxfMascotCelebrate .55s cubic-bezier(.22,1,.36,1) 2; }
-#nxf-fab-whisper {
-  position: absolute;
-  bottom: calc(100% + 4px);
-  left: 0;
-  max-width: 220px;
-  padding: 5px 10px;
-  border-radius: 14px 14px 14px 4px;
-  background: rgba(255, 253, 248, 0.97);
-  border: 1px solid rgba(201, 142, 39, 0.58);
-  box-shadow: 0 8px 22px rgba(34, 12, 56, 0.18);
-  color: #340854;
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1.45;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  direction: rtl;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate3d(0, 6px, 0) scale(0.94);
-  transition: opacity .24s ease, transform .24s ease;
-}
-#nxf-fab-whisper.is-visible { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-.nxf-mascot-fab-stage {
-  position: relative;
-  width: 68px;
-  height: 82px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  animation: nxfMascotIdleBob 3.4s ease-in-out infinite;
-  will-change: transform;
-}
-.nxf-mascot-fab-halo {
-  position: absolute;
-  bottom: 2px;
-  width: 54px;
-  height: 16px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(91, 20, 140, 0.28) 0%, transparent 72%);
-  pointer-events: none;
-}
-.nxf-mascot-fab-stage img { width: 64px; height: 80px; object-fit: contain; display: block; pointer-events: none; }
-.nxf-mascot-fab-tag {
-  background: linear-gradient(135deg, #4c0f78, #7b22b8);
-  color: #fff6dc;
-  border: 1px solid rgba(244, 211, 126, 0.65);
-  font-family: inherit;
-  font-size: 9.5px;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 999px;
-  box-shadow: 0 4px 12px rgba(52, 8, 84, 0.28);
-  white-space: nowrap;
-}
-#nxf-mascot-fab.is-speaking .nxf-mascot-fab-stage { animation: nxfMascotTalkBounce .34s ease-in-out infinite alternate; }
-
-@keyframes nxfMascotIdleBob {
-  0%, 100% { transform: translate3d(0, 0, 0) scaleY(1); }
-  50% { transform: translate3d(0, -5px, 0) scaleY(1.015); }
-}
-@keyframes nxfMascotTalkBounce {
-  0% { transform: translate3d(0, 0, 0) scale(1, 0.98) rotate(-1.5deg); }
-  100% { transform: translate3d(0, -4px, 0) scale(1.03, 1.04) rotate(1.5deg); }
-}
-@keyframes nxfMascotCelebrate {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  40% { transform: translate3d(0, -11px, 0) scale(1.09) rotate(-4deg); }
-  70% { transform: translate3d(0, -5px, 0) scale(1.05) rotate(4deg); }
-}
-@keyframes nxfMascotWaveBar { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
-@keyframes nxfSpotRingPulse { 0%, 100% { transform: scale(1); opacity: 0.95; } 50% { transform: scale(1.03); opacity: 1; } }
-@keyframes nxfSpotArrowBob { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, -6px, 0); } }
-
-#nxf-mascot-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 2147481500;
-  background: rgba(24, 12, 38, 0.42);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .22s ease;
-}
-#nxf-mascot-backdrop.is-open { opacity: 1; pointer-events: auto; }
-
-#nxf-mascot-sheet {
-  position: fixed;
-  left: 8px;
-  right: 8px;
-  bottom: calc(var(--nxf-nav-height, 74px) + 8px);
-  max-width: 440px;
-  margin: 0 auto;
-  max-height: 74vh;
-  z-index: 2147481600;
-  border-radius: 24px;
-  background: linear-gradient(165deg, #fffefb 0%, #faf3e8 55%, #f6ebfc 100%);
-  border: 1.5px solid rgba(201, 142, 39, 0.45);
-  box-shadow: 0 22px 54px rgba(34, 12, 56, 0.32);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  direction: rtl;
-  transform: translate3d(0, 24px, 0) scale(0.97);
-  opacity: 0;
-  pointer-events: none;
-  transition: transform .25s cubic-bezier(.22,1,.36,1), opacity .22s ease;
-}
-#nxf-mascot-sheet.is-open { transform: translate3d(0, 0, 0) scale(1); opacity: 1; pointer-events: auto; }
-
-.nxf-ms-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 13px 9px;
-  background: linear-gradient(135deg, rgba(91, 20, 140, 0.08), rgba(201, 142, 39, 0.1));
-  border-bottom: 1px solid rgba(201, 142, 39, 0.24);
-}
-.nxf-ms-avatar-box {
-  position: relative;
-  width: 74px;
-  height: 88px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  border-radius: 18px;
-  background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.95), rgba(244, 232, 255, 0.65));
-  border: 1px solid rgba(201, 142, 39, 0.35);
-  overflow: hidden;
-}
-.nxf-ms-avatar-box img { width: 70px; height: 84px; object-fit: contain; will-change: transform; }
-.nxf-ms-avatar-box.is-talking img { animation: nxfMascotTalkBounce .30s ease-in-out infinite alternate; }
-.nxf-ms-head-info { flex: 1; min-width: 0; }
-.nxf-ms-role-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 9.5px;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #5b148c;
-  color: #ffeab3;
-  margin-bottom: 3px;
-}
-.nxf-ms-head-info h3 { margin: 0; font-size: 13.5px; font-weight: 900; color: #340854; }
-.nxf-ms-head-info p {
-  margin: 2px 0 0;
-  font-size: 10px;
-  font-weight: 700;
-  color: #7c4a0c;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.nxf-ms-wave { display: inline-flex; align-items: center; gap: 2px; height: 12px; margin-right: 4px; }
-.nxf-ms-wave i { display: block; width: 2.5px; height: 10px; border-radius: 2px; background: #ffd86b; transform: scaleY(0.35); }
-.nxf-ms-wave.is-active i { animation: nxfMascotWaveBar .46s ease-in-out infinite; }
-.nxf-ms-wave.is-active i:nth-child(2) { animation-delay: .12s; }
-.nxf-ms-wave.is-active i:nth-child(3) { animation-delay: .24s; }
-
-.nxf-ms-head-actions { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
-.nxf-ms-icon-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  border: 1px solid rgba(91, 20, 140, 0.16);
-  background: #fff;
-  color: #340854;
-  font-size: 14px;
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-.nxf-ms-icon-btn.is-muted { color: #9ca3af; }
-
-.nxf-ms-body { padding: 11px 14px 13px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
-.nxf-ms-speech-bubble {
-  background: #fff;
-  border: 1px solid rgba(201, 142, 39, 0.34);
-  border-radius: 16px;
-  padding: 10px 12px;
-  box-shadow: 0 4px 14px rgba(52, 8, 84, 0.05);
-}
-.nxf-ms-speech-title { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 5px; }
-.nxf-ms-speech-title strong { font-size: 12px; font-weight: 900; color: #4c0f78; }
-.nxf-ms-mini-tools { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
-.nxf-ms-mini-pill {
-  border: 0;
-  background: rgba(91, 20, 140, 0.08);
-  color: #5b148c;
-  border-radius: 999px;
-  padding: 3px 8px;
-  font-family: inherit;
-  font-size: 9.5px;
-  font-weight: 800;
-  cursor: pointer;
-}
-.nxf-ms-mini-pill.is-gold { background: rgba(201, 142, 39, 0.16); color: #7c4a0c; }
-.nxf-ms-speech-text { margin: 0; font-size: 11.5px; line-height: 1.75; color: #2b1d38; font-weight: 600; }
-.nxf-ms-speech-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.nxf-ms-act-btn {
-  border: 0;
-  border-radius: 10px;
-  padding: 6px 11px;
-  font-family: inherit;
-  font-size: 10.5px;
-  font-weight: 800;
-  cursor: pointer;
-  background: linear-gradient(135deg, #5b148c, #7b22b8);
-  color: #fff6dc;
-}
-.nxf-ms-act-btn.is-soft { background: rgba(201, 142, 39, 0.14); color: #7c4a0c; border: 1px solid rgba(201, 142, 39, 0.35); }
-
-.nxf-ms-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.nxf-ms-chip {
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 800;
-  padding: 5px 9px;
-  border-radius: 999px;
-  border: 1px solid rgba(91, 20, 140, 0.16);
-  background: #fff;
-  color: #340854;
-  cursor: pointer;
-  transition: background .15s, color .15s;
-}
-.nxf-ms-chip.is-active {
-  background: linear-gradient(135deg, #5b148c, #7d25bd);
-  color: #fff6dc;
-  border-color: rgba(244, 211, 126, 0.5);
-}
-
-.nxf-ms-ask-row { display: flex; gap: 5px; padding-top: 2px; align-items: center; }
-.nxf-ms-ask-row input {
-  flex: 1;
-  min-width: 0;
-  border-radius: 12px;
-  border: 1px solid rgba(91, 20, 140, 0.22);
-  background: #fff;
-  padding: 8px 10px;
-  font-family: inherit;
-  font-size: 11px;
-  color: #22162d;
-}
-.nxf-ms-mic-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  border: 1px solid rgba(91, 20, 140, 0.2);
-  background: #fff;
-  color: #5b148c;
-  font-size: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.nxf-ms-mic-btn.is-listening {
-  background: #dc2626;
-  color: #fff;
-  border-color: #dc2626;
-  animation: nxfSpotRingPulse .9s ease-in-out infinite;
-}
-.nxf-ms-ask-send {
-  border-radius: 12px;
-  border: 1px solid rgba(244, 211, 126, 0.65);
-  background: linear-gradient(135deg, #5b148c, #3d0963);
-  color: #fff6dc;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  padding: 8px 13px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-#nxf-spot-ring {
-  position: fixed;
-  z-index: 2147481700;
-  pointer-events: none;
-  border-radius: 18px;
-  border: 2.5px solid #ffd86b;
-  box-shadow: 0 0 0 9999px rgba(20, 8, 36, 0.52), 0 0 28px rgba(255, 216, 107, 0.85);
-  display: none;
-  animation: nxfSpotRingPulse 1.4s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-#nxf-spot-ring.is-active { display: block; }
-#nxf-spot-arrow {
-  position: fixed;
-  z-index: 2147481750;
-  pointer-events: none;
-  font-size: 26px;
-  line-height: 1;
-  display: none;
-  animation: nxfSpotArrowBob .75s ease-in-out infinite;
-  will-change: transform;
-}
-#nxf-spot-arrow.is-active { display: block; }
-
-#nxf-spot-callout {
-  position: fixed;
-  left: 10px;
-  right: 10px;
-  max-width: 420px;
-  margin: 0 auto;
-  z-index: 2147481800;
-  border-radius: 20px;
-  background: linear-gradient(160deg, #fffefb 0%, #f9f0ff 100%);
-  border: 1.5px solid rgba(201, 142, 39, 0.65);
-  box-shadow: 0 18px 46px rgba(24, 8, 44, 0.36);
-  padding: 11px 12px;
-  direction: rtl;
-  display: none;
-}
-#nxf-spot-callout.is-active { display: block; }
-.nxf-sc-top { display: flex; align-items: center; gap: 9px; }
-.nxf-sc-mini-av {
-  width: 52px;
-  height: 62px;
-  flex-shrink: 0;
-  border-radius: 14px;
-  background: radial-gradient(circle, #ffffff, #f3e4ff);
-  border: 1px solid rgba(201, 142, 39, 0.35);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  overflow: hidden;
-}
-.nxf-sc-mini-av img { width: 48px; height: 58px; object-fit: contain; }
-.nxf-sc-mini-av.is-talking img { animation: nxfMascotTalkBounce .30s ease-in-out infinite alternate; }
-.nxf-sc-meta { flex: 1; min-width: 0; }
-.nxf-sc-badges { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
-.nxf-sc-here-badge {
-  background: linear-gradient(135deg, #c98e27, #f4c85d);
-  color: #2b1300;
-  font-size: 9.5px;
-  font-weight: 900;
-  padding: 2px 8px;
-  border-radius: 999px;
-}
-.nxf-sc-step-badge { font-size: 9.5px; font-weight: 800; color: #6c5d7a; }
-.nxf-sc-title { margin: 0; font-size: 12.5px; font-weight: 900; color: #340854; }
-.nxf-sc-text { margin: 7px 0 0; font-size: 11px; line-height: 1.7; color: #2b1d38; font-weight: 600; }
-.nxf-sc-actions { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
-.nxf-sc-actions-group { display: flex; gap: 6px; flex-wrap: wrap; }
-.nxf-sc-btn {
-  border: 0;
-  border-radius: 10px;
-  padding: 6px 11px;
-  font-family: inherit;
-  font-size: 10.5px;
-  font-weight: 800;
-  cursor: pointer;
-  background: #5b148c;
-  color: #fff6dc;
-}
-.nxf-sc-btn.is-ghost { background: rgba(91, 20, 140, 0.08); color: #4c0f78; }
-.nxf-sc-btn.is-gold { background: linear-gradient(135deg, #c98e27, #e4ac3f); color: #2b1300; }
-
-#nxf-inspect-bar {
-  position: fixed;
-  top: 10px;
-  left: 10px;
-  right: 10px;
-  max-width: 420px;
-  margin: 0 auto;
-  z-index: 2147481850;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #340854, #65189e);
-  border: 1.5px solid #ffd86b;
-  color: #fff8e6;
-  padding: 7px 12px;
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  direction: rtl;
-  box-shadow: 0 10px 28px rgba(24, 8, 44, 0.35);
-}
-#nxf-inspect-bar.is-active { display: flex; }
-#nxf-inspect-bar span { font-size: 10.5px; font-weight: 800; }
-#nxf-inspect-bar button {
-  border: 0;
-  border-radius: 999px;
-  background: #ffd86b;
-  color: #340854;
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 900;
-  padding: 4px 10px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nxf-mascot-fab-stage,
-  .nxf-ms-avatar-box.is-talking img,
-  .nxf-sc-mini-av.is-talking img,
-  .nxf-ms-wave.is-active i,
-  #nxf-spot-ring,
-  #nxf-spot-arrow { animation: none !important; }
-}
+#nxf-mascot-fab{position:fixed;bottom:calc(var(--nxf-nav-height,74px) + 12px);left:max(10px,calc(50% - 225px));z-index:2147481000;display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;border:0;padding:0;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#nxf-mascot-fab .nxf-m-stage{position:relative;width:82px;height:82px;display:grid;place-items:center;will-change:transform;animation:nxfMascotFloat 3.4s ease-in-out infinite}
+#nxf-mascot-fab .nxf-m-halo{position:absolute;inset:8px;border-radius:50%;background:radial-gradient(circle,rgba(255,213,107,.35),rgba(139,92,246,.16) 60%,transparent 75%);filter:blur(6px);pointer-events:none}
+#nxf-mascot-fab img.nxf-m-sprite{position:relative;z-index:2;width:78px;height:78px;object-fit:contain;pointer-events:none;filter:drop-shadow(0 8px 16px rgba(15,23,42,.26));transition:transform .12s ease}
+#nxf-mascot-fab.is-talking .nxf-m-stage{animation:nxfMascotTalkBob .28s ease-in-out infinite alternate}
+#nxf-mascot-fab.is-listening .nxf-m-halo{background:radial-gradient(circle,rgba(16,185,129,.55),rgba(5,150,105,.2) 65%,transparent 80%);animation:nxfPulseRing 1s ease-in-out infinite}
+.nxf-m-mouth{position:absolute;left:50%;bottom:29%;transform:translateX(-50%) scaleY(.15);width:16px;height:11px;border-radius:50% 50% 60% 60%;background:radial-gradient(circle at 50% 35%,#991b1b,#220606 72%);border:1.5px solid rgba(255,224,205,.88);box-shadow:inset 0 -2px 3px rgba(251,113,133,.55);z-index:3;opacity:0;pointer-events:none;transition:opacity .1s ease,transform .05s linear;will-change:transform,opacity}
+.is-talking .nxf-m-mouth{opacity:.95}
+#nxf-mascot-fab .nxf-m-badge{margin-top:-6px;z-index:4;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fde68a;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid rgba(251,191,36,.45);box-shadow:0 4px 10px rgba(0,0,0,.22);white-space:nowrap}
+#nxf-mascot-whisper{position:fixed;bottom:calc(var(--nxf-nav-height,74px) + 102px);left:max(10px,calc(50% - 220px));max-width:240px;z-index:2147481001;background:rgba(15,23,42,.92);backdrop-filter:blur(12px);color:#f8fafc;font-size:11.5px;line-height:1.55;padding:8px 12px;border-radius:14px 14px 14px 4px;border:1px solid rgba(251,191,36,.35);box-shadow:0 10px 24px rgba(0,0,0,.28);opacity:0;transform:translateY(8px) scale(.96);pointer-events:none;transition:opacity .22s ease,transform .22s ease}
+#nxf-mascot-whisper.is-visible{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+#nxf-mascot-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.52);backdrop-filter:blur(5px);z-index:2147481002;opacity:0;pointer-events:none;transition:opacity .22s ease}
+#nxf-mascot-backdrop.is-open{opacity:1;pointer-events:auto}
+#nxf-mascot-sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(100%,460px);max-height:84vh;z-index:2147481003;background:linear-gradient(180deg,#0f172a,#111827 55%,#0b1120);color:#f8fafc;border-radius:26px 26px 0 0;border-top:1px solid rgba(251,191,36,.35);box-shadow:0 -18px 46px rgba(0,0,0,.55);display:flex;flex-direction:column;overflow:hidden;transition:transform .28s cubic-bezier(.22,1,.36,1);direction:rtl}
+#nxf-mascot-sheet.is-open{transform:translate(-50%,0)}
+.nxf-ms-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)}
+.nxf-ms-avatar{position:relative;width:62px;height:62px;flex-shrink:0;display:grid;place-items:center}
+.nxf-ms-avatar img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))}
+.nxf-ms-avatar .nxf-m-mouth{bottom:27%;width:13px;height:9px}
+.nxf-ms-avatar.is-talking img{animation:nxfMascotTalkBob .26s ease-in-out infinite alternate}
+.nxf-ms-title{flex:1;min-width:0}
+.nxf-ms-title h4{margin:0;font-size:14px;font-weight:800;color:#fde68a}
+.nxf-ms-title p{margin:2px 0 0;font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nxf-ms-actions{display:flex;align-items:center;gap:6px}
+.nxf-ms-btn{width:34px;height:34px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#f8fafc;display:grid;place-items:center;cursor:pointer;font-size:15px;transition:transform .12s ease,background .15s ease}
+.nxf-ms-btn:active{transform:scale(.92)}
+.nxf-ms-btn.is-active{background:linear-gradient(135deg,#10b981,#059669);border-color:#34d399;color:#fff;box-shadow:0 0 14px rgba(16,185,129,.45)}
+.nxf-ms-callbar{display:none;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:linear-gradient(90deg,rgba(16,185,129,.18),rgba(59,130,246,.14));border-bottom:1px solid rgba(16,185,129,.3);font-size:12px}
+.nxf-ms-callbar.is-live{display:flex}
+.nxf-ms-wave{display:flex;align-items:center;gap:3px;height:18px}
+.nxf-ms-wave span{width:3px;height:6px;border-radius:3px;background:#34d399;animation:nxfWaveBar .7s ease-in-out infinite alternate}
+.nxf-ms-wave span:nth-child(2){animation-delay:.15s}.nxf-ms-wave span:nth-child(3){animation-delay:.3s}.nxf-ms-wave span:nth-child(4){animation-delay:.45s}
+.nxf-ms-msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;min-height:170px;max-height:46vh}
+.nxf-msg{max-width:88%;padding:9px 12px;border-radius:14px;font-size:12.5px;line-height:1.65;word-break:break-word}
+.nxf-msg.bot{align-self:flex-start;background:rgba(30,41,59,.92);border:1px solid rgba(255,255,255,.09);color:#f1f5f9;border-bottom-right-radius:4px}
+.nxf-msg.user{align-self:flex-end;background:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a;font-weight:700;border-bottom-left-radius:4px}
+.nxf-msg-cta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.nxf-msg-cta button{padding:5px 10px;border-radius:10px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.15);color:#fde68a;font-size:11px;font-weight:700;cursor:pointer}
+.nxf-msg-cta button.confirm-btn{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-color:#34d399}
+.nxf-ms-chips{display:flex;gap:6px;overflow-x:auto;padding:6px 14px 8px;scrollbar-width:none}
+.nxf-ms-chips::-webkit-scrollbar{display:none}
+.nxf-ms-chip{flex-shrink:0;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:#e2e8f0;font-size:11px;cursor:pointer;white-space:nowrap}
+.nxf-ms-input{display:flex;align-items:center;gap:7px;padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.08);background:rgba(15,23,42,.95)}
+.nxf-ms-input input{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:13px;padding:9px 12px;color:#fff;font-size:13px;outline:none}
+.nxf-ms-input input::placeholder{color:#94a3b8}
+.nxf-ms-send{padding:0 14px;height:38px;border-radius:12px;border:0;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#0f172a;font-weight:800;font-size:12.5px;cursor:pointer}
+@keyframes nxfMascotFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes nxfMascotTalkBob{0%{transform:translateY(0) scale(1)}100%{transform:translateY(-3px) scale(1.05) rotate(-1.5deg)}}
+@keyframes nxfPulseRing{0%,100%{transform:scale(.95);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+@keyframes nxfWaveBar{0%{height:4px}100%{height:17px}}
 </style>
 
-<button type="button" id="nxf-mascot-fab" aria-label="راهنمای هوشمند صفحه">
-  <div id="nxf-fab-whisper" aria-live="polite"></div>
-  <span class="nxf-mascot-fab-stage">
-    <span class="nxf-mascot-fab-halo" aria-hidden="true"></span>
-    <img id="nxf-mascot-fab-img" alt="راهنمای هوشمند NEXFAI">
+<div id="nxf-mascot-whisper" role="status" aria-live="polite"></div>
+<button id="nxf-mascot-fab" type="button" aria-label="دستیار هوشمند نکس‌فای">
+  <span class="nxf-m-stage">
+    <span class="nxf-m-halo"></span>
+    <img class="nxf-m-sprite" id="nxfMascotFabImg" src="/miniapp/assets/miniapp/mascots/home_idle.webp" alt="راهنمای هوشمند نکس‌فای" decoding="async" fetchpriority="high">
+    <span class="nxf-m-mouth" id="nxfMascotFabMouth"></span>
   </span>
-  <span class="nxf-mascot-fab-tag">راهنمای هوشمند ✦</span>
+  <span class="nxf-m-badge" id="nxfMascotBadge">دستیار هوشمند</span>
 </button>
 
-<div id="nxf-inspect-bar" role="status">
-  <span>👆 روی هر دکمه یا کارتی در صفحه بزنید تا توضیح دهم</span>
-  <button type="button" id="nxf-inspect-exit">خروج ×</button>
-</div>
-
-<div id="nxf-spot-ring" aria-hidden="true"></div>
-<div id="nxf-spot-arrow" aria-hidden="true">👇</div>
-<div id="nxf-spot-callout" role="dialog" aria-label="توضیح زنده بخش انتخاب‌شده">
-  <div class="nxf-sc-top">
-    <div class="nxf-sc-mini-av" id="nxf-sc-mini-av">
-      <img id="nxf-sc-mini-img" alt="شخصیت راهنما">
+<div id="nxf-mascot-backdrop"></div>
+<section id="nxf-mascot-sheet" aria-modal="true" role="dialog" aria-label="دستیار هوشمند نکس‌فای">
+  <header class="nxf-ms-head">
+    <div class="nxf-ms-avatar" id="nxfMascotSheetAvatar">
+      <img id="nxfMascotSheetImg" src="/miniapp/assets/miniapp/mascots/home_idle.webp" alt="دستیار">
+      <span class="nxf-m-mouth" id="nxfMascotSheetMouth"></span>
     </div>
-    <div class="nxf-sc-meta">
-      <div class="nxf-sc-badges">
-        <span class="nxf-sc-here-badge">همینه! ✦</span>
-        <span class="nxf-sc-step-badge" id="nxf-sc-step-badge"></span>
-      </div>
-      <h4 class="nxf-sc-title" id="nxf-sc-title"></h4>
+    <div class="nxf-ms-title">
+      <h4 id="nxfMascotTitle">آریا · دستیار هوشمند نکس‌فای</h4>
+      <p id="nxfMascotSub">آماده پاسخ‌گویی صوتی و متنی</p>
     </div>
+    <div class="nxf-ms-actions">
+      <button type="button" class="nxf-ms-btn" id="nxfMascotCallBtn" title="تماس صوتی دوطرفه (مثل تلفن)">📞</button>
+      <button type="button" class="nxf-ms-btn is-active" id="nxfMascotSoundBtn" title="صدا روشن/خاموش">🔊</button>
+      <button type="button" class="nxf-ms-btn" id="nxfMascotCloseBtn" title="بستن">✕</button>
+    </div>
+  </header>
+  <div class="nxf-ms-callbar" id="nxfMascotCallBar">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="nxf-ms-wave"><span></span><span></span><span></span><span></span></div>
+      <span id="nxfMascotCallStatus">تماس صوتی فعال است · صحبت کنید...</span>
+    </div>
+    <button type="button" id="nxfMascotEndCallBtn" style="padding:4px 10px;border-radius:8px;border:0;background:#ef4444;color:#fff;font-size:11px;font-weight:700;cursor:pointer">قطع تماس</button>
   </div>
-  <p class="nxf-sc-text" id="nxf-sc-text"></p>
-  <div class="nxf-sc-actions">
-    <div class="nxf-sc-actions-group" id="nxf-sc-tour-btns"></div>
-    <div class="nxf-sc-actions-group">
-      <button type="button" class="nxf-sc-btn is-ghost" id="nxf-sc-chat">گفتگو 💬</button>
-      <button type="button" class="nxf-sc-btn" id="nxf-sc-close">بستن ×</button>
-    </div>
-  </div>
-</div>
-
-<div id="nxf-mascot-backdrop" aria-hidden="true"></div>
-<section id="nxf-mascot-sheet" role="dialog" aria-modal="true" aria-label="دستیار هوشمند NEXFAI">
-  <div class="nxf-ms-head">
-    <div class="nxf-ms-avatar-box" id="nxf-ms-avatar-box">
-      <img id="nxf-ms-avatar-img" alt="شخصیت راهنما">
-    </div>
-    <div class="nxf-ms-head-info">
-      <span class="nxf-ms-role-pill">
-        <span id="nxf-ms-role-text">دستیار هوشمند</span>
-        <span class="nxf-ms-wave" id="nxf-ms-wave" aria-hidden="true"><i></i><i></i><i></i></span>
-      </span>
-      <h3 id="nxf-ms-char-name">نکسو · راهنمای فروشگاه</h3>
-      <p id="nxf-ms-char-sub">در حال تحلیل وضعیت زنده حساب شما...</p>
-    </div>
-    <div class="nxf-ms-head-actions">
-      <button type="button" class="nxf-ms-icon-btn" id="nxf-ms-close" aria-label="بستن">×</button>
-      <button type="button" class="nxf-ms-icon-btn" id="nxf-ms-voice-toggle" aria-label="قطع و وصل صدا">🔊</button>
-    </div>
-  </div>
-  <div class="nxf-ms-body">
-    <div class="nxf-ms-speech-bubble">
-      <div class="nxf-ms-speech-title">
-        <strong id="nxf-ms-topic-title">توضیح کامل این صفحه</strong>
-        <span class="nxf-ms-mini-tools">
-          <button type="button" class="nxf-ms-mini-pill" id="nxf-ms-inspect-btn" title="لمس روی هر دکمه">👆 لمسی</button>
-          <button type="button" class="nxf-ms-mini-pill is-gold" id="nxf-ms-tour-btn" title="تور سریع صفحه">🎬 تور</button>
-          <button type="button" class="nxf-ms-mini-pill" id="nxf-ms-replay" title="پخش مجدد">🔊</button>
-        </span>
-      </div>
-      <p class="nxf-ms-speech-text" id="nxf-ms-speech-text"></p>
-      <div class="nxf-ms-speech-actions" id="nxf-ms-speech-actions"></div>
-    </div>
-    <div class="nxf-ms-chips" id="nxf-ms-chips"></div>
-    <form class="nxf-ms-ask-row" id="nxf-ms-ask-form">
-      <input type="text" id="nxf-ms-ask-input" placeholder="بنویس یا با میکروفون بپرس (مثلاً: ۵۰۰ استارز میخام)..." autocomplete="off">
-      <button type="button" class="nxf-ms-mic-btn" id="nxf-ms-mic-btn" title="فرمان صوتی فارسی" aria-label="فرمان صوتی">🎙️</button>
-      <button type="submit" class="nxf-ms-ask-send">بپرس</button>
-    </form>
-  </div>
+  <div class="nxf-ms-msgs" id="nxfMascotMsgs"></div>
+  <div class="nxf-ms-chips" id="nxfMascotChips"></div>
+  <form class="nxf-ms-input" id="nxfMascotForm">
+    <button type="button" class="nxf-ms-btn" id="nxfMascotMicBtn" title="ارسال پیام صوتی">🎙️</button>
+    <input type="text" id="nxfMascotInput" placeholder="هر چی می‌خوای بپرس یا بگو (مثل: ۵۰۰ استارز چنده؟)" autocomplete="off">
+    <button type="submit" class="nxf-ms-send">ارسال</button>
+  </form>
 </section>
 
-<script>
+<script id="nxf-mascot-guide-js">
 (() => {
   'use strict';
-  const mImg = key => '/miniapp/assets/miniapp/mascots/' + key + '.webp';
+  if (window.__NXF_MASCOT_V3) return;
 
-  const FINGLISH_MAP = {
-    premium:'پرمیوم', permiom:'پرمیوم', stars:'استارز', star:'استارز',
-    gift:'گیفت', gifts:'گیفت', boost:'بوست', member:'ممبر', members:'ممبر',
-    view:'ویو', views:'ویو', reaction:'ری اکشن', reactions:'ری اکشن',
-    ads:'تبلیغات', number:'شماره مجازی', numbers:'شماره مجازی', otp:'کد تایید',
-    vpn:'کانفیگ', config:'کانفیگ', configs:'کانفیگ', qr:'qr',
-    wallet:'کیف پول', order:'سفارش', orders:'سفارش', vip:'vip',
-    invite:'دعوت', referral:'دعوت', support:'پشتیبانی', cart:'سبد خرید',
-    instagram:'اینستاگرام', youtube:'یوتیوب', tiktok:'تیک تاک'
-  };
-  const QUERY_CACHE = new Map();
-  let activeSpotEl = null;
-  let activeSpotMeta = null;
-  const normFa = s => String(s || '')
-    .replace(/[ي]/g, 'ی').replace(/[ك]/g, 'ک').replace(/[ة]/g, 'ه')
-    .replace(/[أإآ]/g, 'ا').replace(/[\u200c\u200f]/g, ' ')
-    .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d))
-    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
-    .replace(/[؟?!.,،:;()«»"']/g, ' ')
-    .replace(/\s+/g, ' ').trim().toLowerCase().split(' ').map(t => FINGLISH_MAP[t] || t).join(' ');
-
-  const fmtFa = n => Number(n || 0).toLocaleString('fa-IR');
-
-  function levenshtein(a, b) {
-    if (a === b) return 0;
-    const al = a.length, bl = b.length;
-    if (!al) return bl;
-    if (!bl) return al;
-    const dp = Array.from({ length: al + 1 }, (_, i) => i);
-    for (let j = 1; j <= bl; j++) {
-      let prev = j - 1;
-      dp[0] = j;
-      for (let i = 1; i <= al; i++) {
-        const tmp = dp[i];
-        dp[i] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[i], dp[i - 1]);
-        prev = tmp;
+/* === NEXFAI SMART AUTO-FILL & PHONE-CALL MEDIA BRIDGE === */
+window.__NXF_APPLY_PREFILL = function(prefill) {
+  if (!prefill || typeof prefill !== 'object') return false;
+  try {
+    if (prefill.page && window.__NXF_PREVIEW && window.__NXF_PREVIEW.setPage) {
+      window.__NXF_PREVIEW.setPage(prefill.page, prefill.category ? { category: prefill.category } : {});
+    }
+    const tryFill = (attempt) => {
+      const view = document.getElementById('view');
+      if (!view) return;
+      let filled = false;
+      const inputs = Array.from(view.querySelectorAll('input, textarea, select'));
+      if (prefill.target) {
+        const targetEl = inputs.find(el => {
+          const idn = ((el.name || '') + ' ' + (el.id || '') + ' ' + (el.placeholder || '')).toLowerCase();
+          return el.type !== 'number' && /user|id|link|url|channel|target|آیدی|لینک|نام کاربری|کانال/.test(idn);
+        });
+        if (targetEl) {
+          targetEl.value = prefill.target;
+          targetEl.dispatchEvent(new Event('input', { bubbles: true }));
+          targetEl.dispatchEvent(new Event('change', { bubbles: true }));
+          filled = true;
+        }
       }
-    }
-    return dp[al];
-  }
-
-  function fuzzyHas(tokens, targetList) {
-    for (const tok of tokens) {
-      if (tok.length < 3) continue;
-      for (const kw of targetList) {
-        if (tok === kw || tok.includes(kw) || kw.includes(tok)) return true;
-        if (tok.length >= 4 && kw.length >= 4 && levenshtein(tok, kw) <= (kw.length >= 6 ? 2 : 1)) return true;
+      if (prefill.quantity) {
+        const qtyEl = inputs.find(el => {
+          const idn = ((el.name || '') + ' ' + (el.id || '') + ' ' + (el.placeholder || '')).toLowerCase();
+          return el.type === 'number' || /qty|count|amount|stars|quantity|تعداد|مقدار/.test(idn);
+        });
+        if (qtyEl) {
+          qtyEl.value = String(prefill.quantity);
+          qtyEl.dispatchEvent(new Event('input', { bubbles: true }));
+          qtyEl.dispatchEvent(new Event('change', { bubbles: true }));
+          filled = true;
+        }
       }
-    }
-    return false;
-  }
-
-  function extractSmartEntities(rawQ) {
-    const q = normFa(rawQ);
-    const usernameMatch = String(rawQ || '').match(/@[a-zA-Z0-9_]{3,}/);
-    const linkMatch = String(rawQ || '').match(/https?:\/\/t\.me\/[^\s]+/i);
-    let num = null;
-    const numMatch = q.match(/(\d+)\s*(میلیون|هزار|تومن|تومان)?/);
-    if (numMatch) {
-      num = parseInt(numMatch[1], 10);
-      if (numMatch[2] === 'هزار') num *= 1000;
-      if (numMatch[2] === 'میلیون') num *= 1000000;
-    }
-    let months = null;
-    if (q.includes('12') || q.includes('دوازده') || q.includes('یک سال')) months = 12;
-    else if (q.includes('6') || q.includes('شش') || q.includes('شیش')) months = 6;
-    else if (q.includes('3') || q.includes('سه')) months = 3;
-    return { q, tokens: q.split(' ').filter(Boolean), num, months, username: usernameMatch?.[0] || null, link: linkMatch?.[0] || null };
-  }
-
-  function getUserDNA() {
-    try {
-      return JSON.parse(localStorage.getItem('nxf_user_dna') || '{"admin":0,"personal":0}');
-    } catch (_) { return { admin: 0, personal: 0 }; }
-  }
-  function trackUserDNA(cat) {
-    const dna = getUserDNA();
-    if (['boost', 'members', 'views', 'reactions', 'ads'].includes(cat)) dna.admin += 1;
-    else if (['premium', 'stars', 'gifts', 'numbers', 'configs'].includes(cat)) dna.personal += 1;
-    try { localStorage.setItem('nxf_user_dna', JSON.stringify(dna)); } catch (_) {}
-  }
-  function getUserPersona() {
-    const dna = getUserDNA();
-    if (dna.admin >= dna.personal + 2) return 'channel_admin';
-    if (dna.personal >= dna.admin + 2) return 'personal_user';
-    return 'balanced';
-  }
-
-  function getLiveContext() {
-    const api = window.__NXF_PREVIEW;
-    const st = api ? api.getState() : {};
-    const boot = st.bootstrap || {};
-    const user = boot.user || {};
-    const wallet = st.walletData || boot.wallet || {};
-    const refStats = { invited: 14, buyers: 9, points: 9, commission: 18 };
-    const statCards = document.querySelectorAll('.nxf-ref-stat-card');
-    if (statCards.length >= 4) {
-      refStats.invited = parseInt(normFa(statCards[0].querySelector('strong')?.textContent || '14').replace(/\D/g, ''), 10) || 14;
-      refStats.buyers = parseInt(normFa(statCards[1].querySelector('strong')?.textContent || '9').replace(/\D/g, ''), 10) || 9;
-      refStats.points = parseInt(normFa(statCards[2].querySelector('strong')?.textContent || '9').replace(/\D/g, ''), 10) || 9;
-      refStats.commission = parseInt(normFa(statCards[3].querySelector('strong')?.textContent || '18').replace(/\D/g, ''), 10) || 18;
-    }
-    const vipText = document.querySelector('.nxf-ref-vip-card h3')?.textContent?.trim() || 'سطح نقره‌ای';
-    const pctText = document.querySelector('.nxf-ref-vip-pct strong')?.textContent?.trim() || '۳٪';
-    const vipPct = parseInt(normFa(pctText).replace(/\D/g, ''), 10) || 3;
-    return {
-      firstName: user.first_name || 'دوست عزیز',
-      balance: Number(wallet.balance ?? boot.wallet_balance ?? 1250000),
-      points: Number(boot.loyalty_points ?? 450),
-      vipTitle: vipText,
-      vipPct,
-      ordersTotal: Number(st.ordersTotal || 6),
-      products: Array.isArray(st.products) ? st.products : [],
-      refStats,
-      persona: getUserPersona()
+      if (!filled && attempt < 12) {
+        setTimeout(() => tryFill(attempt + 1), 90);
+      }
     };
-  }
+    setTimeout(() => tryFill(0), 80);
+    return true;
+  } catch (_) { return false; }
+};
 
-  const KNOWLEDGE = {
-    home: {
-      charKey: 'home', name: 'نکسو · راهنمای کل فروشگاه', role: 'راهنمای هوشمند صفحه اصلی',
-      whisper: 'بزن روم تا کل فروشگاه رو نشونت بدم ✨',
-      hesitationWhisper: 'سرویس خاصی مدنظرته؟ بپرس تا برات آماده‌ش کنم ✦',
-      title: 'صفحه اصلی فروشگاه NEXFAI چیست؟',
-      overview: 'سلام {name}! اینجا ویترین کامل خدمات رسمی تلگرام و سرویس‌های ویژه NEXFAI است. موجودی شما {balance} تومان است و {points} امتیاز قابل تبدیل به تخفیف هم دارید!',
-      topics: [
-        { label: '👑 تلگرام پرمیوم', title: 'دکمه تلگرام پرمیوم', text: 'همینه! اشتراک ۳، ۶ یا ۱۲ ماهه رسمی تلگرام را بدون رمز عبور و فقط با آیدی تلگرام فعال می‌کنید.', nav: { page: 'home' }, selector: '.nxf-service-card[data-category="premium"]', action: { label: 'باز کردن پرمیوم', fn: () => window.__NXF_PREVIEW?.setPage('store', { category: 'premium' }) }, keywords: 'پرمیوم پریمیوم اکانت ویژه تیک ابی اشتراک' },
-        { label: '⭐ استارز تلگرام', title: 'دکمه استارز تلگرام', text: 'همینه! بسته‌های آماده یا تعداد دلخواه استارز رسمی تلگرام را با محاسبه لحظه‌ای بخرید.', nav: { page: 'home' }, selector: '.nxf-service-card[data-category="stars"]', action: { label: 'باز کردن استارز', fn: () => window.__NXF_PREVIEW?.setPage('store', { category: 'stars' }) }, keywords: 'استارز ستاره تلگرام استار استازر' },
-        { label: '🎁 گیفت تلگرام', title: 'دکمه گیفت تلگرام', text: 'همینه! برای خرید و ارسال هدایای رسمی و کلکسیونی تلگرام برای خودتان یا دوستانتان استفاده کنید.', nav: { page: 'home' }, selector: '.nxf-service-card[data-category="gifts"]', action: { label: 'باز کردن گیفت', fn: () => window.__NXF_PREVIEW?.setPage('store', { category: 'gifts' }) }, keywords: 'گیفت هدیه کادو کلکسیونی' },
-        { label: '📱 شماره مجازی و VPN', title: 'خدمات ویژه امنیت و سوشال', text: 'همینه! شماره مجازی کشورها، کانفیگ پرسرعت VPN و خدمات اینستاگرام و یوتیوب در این بخش پایین صفحه قرار دارند.', nav: { page: 'home' }, selector: '.nxf-special-card[data-category="numbers"], .nxf-special-grid', keywords: 'شماره مجازی vpn کانفیگ فیلترشکن سوشال اینستا یوتیوب' },
-        { label: '🛒 سبد خرید و پشتیبانی', title: 'دکمه‌های هدر بالا', text: 'همینه! از سبد خرید سفارش‌هایتان را نهایی کنید، با زنگوله اعلان‌ها را ببینید و با هدفون با پشتیبانی چت کنید.', nav: { page: 'home' }, selector: '[data-action="cart"], .nxf-topbar', action: { label: 'باز کردن سبد خرید', fn: () => window.__NXF_PREVIEW?.openCart() }, keywords: 'سبد خرید پشتیبانی اعلان زنگوله تیکت ارتباط' }
-      ]
-    },
-    earnings: {
-      charKey: 'referral', name: 'سفیر VIP · راهنمای دعوت و درآمد', role: 'دستیار باشگاه معرفی',
-      whisper: '{vipTitle} ({vipPct}٪ کمیسیون) فعاله ✦',
-      hesitationWhisper: 'با اولین خرید دوستت ۵۰ امتیاز فوری میاد حسابت 🎁',
-      title: 'باشگاه معرفی و کسب درآمد تومانی',
-      overview: 'اینجا باشگاه درآمد شماست {name}! الان در «{vipTitle}» با کمیسیون {vipPct}٪ هستید. هر دوست جدیدی که با لینک شما اولین خرید موفقش را ثبت کند، ۵۰ امتیاز هدیه می‌گیرید و تا ۹۰ روز روی ۳ خرید اولش پورسانت تومانی به کیف پولتان واریز می‌شود.',
-      topics: [
-        { label: '🔗 کپی و ارسال لینک', title: 'کپی و اشتراک‌گذاری لینک دعوت', text: 'همینه! با دکمه «کپی لینک» آدرس اختصاصیتان را بردارید یا با دکمه «اشتراک‌گذاری لینک با دوستان» مستقیم در تلگرام ارسال کنید.', nav: { page: 'earnings', tab: 'overview' }, selector: '.nxf-ref-link-card', action: { label: 'کپی سریع لینک', fn: () => document.querySelector('[data-action="copy-referral"]')?.click() }, keywords: 'لینک دعوت کپی اشتراک فرستادن معرفی' },
-        { label: '🎁 آمار و ۵۰ امتیاز', title: 'کارت‌های آمار و پاداش ۵۰ امتیازی', text: 'همینه! هر ۴ آمار کلیدی شما اینجاست. صرف ثبت‌نام دوست پاداشی ندارد و با اولین خرید موفق دوستتان ۵۰ امتیاز فعال می‌شود.', nav: { page: 'earnings', tab: 'overview' }, selector: '.nxf-ref-stats-grid', keywords: 'امار پاداش 50 امتیاز سپر ثبت نام چرا پاداش نیومد' },
-        { label: '🏆 سطح VIP فعلی', title: 'کارت سطح VIP فعلی شما', text: 'همینه! الان «{vipTitle}» با {vipPct}٪ کمیسیون دارید. با تب «سطوح و درآمد» می‌توانید هر ۵ سطح برنز تا الماس را ببینید.', nav: { page: 'earnings', tab: 'overview' }, selector: '.nxf-ref-vip-card', keywords: 'سطح vip نقره ای طلایی برنز الماس پلاتینیوم درصد کمیسیون پورسانت' },
-        { label: '📊 جدول ۵ سطح VIP', title: 'تب سطوح و درآمد', text: 'همینه! در این تب کل ۵ سطح باشگاه مشتریان، درصد پورسانت دعوت و میزان امتیاز لازم برای ارتقا را مقایسه می‌کنید.', nav: { page: 'earnings', tab: 'tiers' }, selector: '.nxf-ref-tabs', keywords: 'جدول سطوح درآمد ارتقا چطور بالا برم' },
-        { label: '👥 دوستان و سوابق', title: 'تب دوستان و سوابق', text: 'همینه! اینجا تمام دوستان دعوت‌شده، وضعیت اولین خرید و سوابق واریز پورسانت‌هایتان را با فیلتر سریع می‌بینید.', nav: { page: 'earnings', tab: 'history' }, selector: '.nxf-ref-tabs', keywords: 'دوستان سوابق تاریخچه لیست زیرمجموعه' }
-      ]
-    },
-    wallet: {
-      charKey: 'wallet', name: 'ترژر · نگهبان کیف پول نکسا', role: 'دستیار مالی و شارژ',
-      whisper: 'موجودی آماده خرید: {balance} تومان 💳',
-      hesitationWhisper: 'کارت‌به‌کارت فوری با ارسال عکس رسید 💳',
-      title: 'کیف پول تومانی و اعتبار نکسا',
-      overview: 'موجودی فعلی شما {balance} تومان است. از اینجا می‌توانید با کارت‌به‌کارت کیف پول را شارژ کنید، رسید بفرستید، تراکنش‌ها را ببینید یا به کاربر دیگر موجودی انتقال دهید.',
-      topics: [
-        { label: '💰 کارت موجودی', title: 'موجودی فعلی کیف پول شما', text: 'همینه! اینجا موجودی تومانی قابل استفاده شما ({balance} تومان) برای خرید فوری تمام سرویس‌ها نمایش داده می‌شود.', nav: { page: 'wallet' }, selector: '.nxf-wallet-hero, .nxf-wallet-balance, #view .nxf-card', keywords: 'موجودی پول چقدر دارم اعتبار کیف پول' },
-        { label: '💳 شارژ کارت‌به‌کارت', title: 'بخش شارژ حساب', text: 'همینه! مبلغ را انتخاب کنید تا شماره کارت مقصد باز شود؛ پس از واریز، عکس رسید را بفرستید تا موجودی شارژ شود.', nav: { page: 'wallet' }, selector: '[data-action*="topup"], [data-action*="charge"], .nxf-wallet-actions, #view button', keywords: 'شارژ شارج واریز کارت به کارت رسید پرداخت تایید نشد تراکنش' }
-      ]
-    },
-    orders: {
-      charKey: 'orders', name: 'تراکر · دستیار پیگیری سفارش‌ها', role: 'دستیار وضعیت تحویل',
-      whisper: '{ordersTotal} سفارش ثبت‌شده دارید 📦',
-      hesitationWhisper: 'روی هر کارت سفارش بزن تا جزئیاتش باز شه 📋',
-      title: 'پیگیری و وضعیت سفارش‌ها',
-      overview: 'تا الان {ordersTotal} سفارش ثبت‌شده دارید. این صفحه کد پیگیری، وضعیت لحظه‌ای و جزئیات تحویل همه خریدهایتان را نشان می‌دهد.',
-      topics: [
-        { label: '🔍 فیلتر و جستجو', title: 'فیلتر وضعیت سفارش‌ها', text: 'همینه! با این نوار می‌توانید سفارش‌های تکمیل‌شده، در حال پردازش یا در انتظار پرداخت را فیلتر و جستجو کنید.', nav: { page: 'orders' }, selector: '.nxf-orders-filter, .nxf-filter-row, #view input', keywords: 'فیلتر جستجو کد پیگیری سفارشم نیومده وضعیت چرا طول کشید' },
-        { label: '📋 کارت سفارش', title: 'مشاهده جزئیات هر سفارش', text: 'همینه! روی هر کارت سفارش بزنید تا آیدی مقصد، روش پرداخت و یادداشت تکمیل سفارش را ببینید.', nav: { page: 'orders' }, selector: '.nxf-order-card, #view .nxf-card', keywords: 'جزئیات سفارش تحویل لینک مقصد' }
-      ]
-    },
-    account: {
-      charKey: 'account', name: 'رویال · راهنمای حساب و VIP', role: 'دستیار باشگاه مشتریان',
-      whisper: '{points} امتیاز وفاداری آماده تبدیل دارید 💎',
-      hesitationWhisper: 'امتیازاتت موقع پرداخت تبدیل به تخفیف میشن 💎',
-      title: 'حساب کاربری، امتیاز و ماموریت‌ها',
-      overview: 'شما {points} امتیاز وفاداری دارید. اینجا سطح VIP، تبدیل امتیاز به تخفیف نقدی، ماموریت‌های پاداش‌دار و علاقه‌مندی‌ها مدیریت می‌شوند.',
-      topics: [
-        { label: '💎 امتیاز و VIP', title: 'کارت وفاداری و تبدیل امتیاز', text: 'همینه! امتیازهای شما ({points} امتیاز) از خرید و دعوت دوستان جمع می‌شوند و موقع پرداخت به تخفیف نقدی تبدیل می‌شوند.', nav: { page: 'account' }, selector: '.nxf-loyalty-hero, #view .nxf-card', keywords: 'امتیاز وفاداری تبدیل تخفیف حساب کاربری' }
-      ]
-    },
-    premium: { charKey: 'premium', name: 'نکسو پرمیوم · اشتراک ویژه', role: 'متخصص تلگرام پرمیوم', whisper: 'فعال‌سازی رسمی بدون رمز عبور 👑', hesitationWhisper: 'بین پلن‌ها موندی؟ ۶ ماهه به‌صرفه‌ترین انتخابه 👑', title: 'خرید تلگرام پرمیوم رسمی', overview: 'اشتراک ۳، ۶ یا ۱۲ ماهه رسمی تلگرام را بدون نیاز به رمز عبور و فقط با آیدی تلگرام روی اکانتتان فعال کنید.', topics: [{ label: '🔐 نحوه خرید و امنیت', title: 'انتخاب بسته و وارد کردن آیدی', text: 'همینه! بسته ۳، ۶ یا ۱۲ ماهه را انتخاب کنید، آیدی تلگرام مقصد را با @ بنویسید و به سبد خرید اضافه کنید.', nav: { page: 'store', category: 'premium' }, selector: '.nxf-product-card, #view .nxf-card', keywords: 'پرمیوم پریمیوم اشتراک 3 ماهه 6 ماهه 12 ماهه رمز امنیت اعتماد تیک ابی' }] },
-    stars: { charKey: 'stars', name: 'استارلینگ · استارز تلگرام', role: 'متخصص استارز', whisper: 'محاسبه آنی قیمت استارز ⭐', hesitationWhisper: 'تعداد دلخواه هم می‌تونی وارد کنی تا قیمتش دربیاد ⭐', title: 'خرید استارز تلگرام', overview: 'بسته‌های آماده یا تعداد دلخواه استارز تلگرام را با محاسبه آنی قیمت تومانی سفارش دهید.', topics: [{ label: '✨ بسته‌ها و تعداد دلخواه', title: 'انتخاب یا محاسبه استارز', text: 'همینه! می‌توانید از بسته‌های آماده انتخاب کنید یا تعداد دلخواه استارز را بنویسید تا قیمت دقیق محاسبه شود.', nav: { page: 'store', category: 'stars' }, selector: '.nxf-product-card, #view input, #view .nxf-card', keywords: 'استارز استازر ستاره تعداد دلخواه قیمت' }] },
-    gifts: { charKey: 'gifts', name: 'گیفتی · گیفت تلگرام', role: 'متخصص هدایای تلگرام', whisper: 'ارسال هدایای کلکسیونی تلگرام 🎁', hesitationWhisper: 'گیفت با پیام اختصاصی روی پروفایل دوستت میره 🎁', title: 'ارسال گیفت تلگرام', overview: 'هدایای کلکسیونی و رسمی تلگرام را انتخاب کنید و برای دوستانتان بفرستید.', topics: [{ label: '🎁 انتخاب و ارسال گیفت', title: 'کارت هدایای تلگرام', text: 'همینه! گیفت دلخواه را انتخاب کرده و آیدی گیرنده را وارد کنید تا فوری ارسال شود.', nav: { page: 'store', category: 'gifts' }, selector: '.nxf-product-card, #view .nxf-card', keywords: 'گیفت هدیه کادو' }] },
-    boost: { charKey: 'boost', name: 'بوستر · بوست کانال', role: 'متخصص ارتقای کانال', whisper: 'باز کردن استوری کانال با بوست 🚀', hesitationWhisper: 'با بوست، قابلیت استوری و ری‌اکشن ویژه باز میشه 🚀', title: 'بوست کانال و استوری', overview: 'با بوست کانال، سطح کانال بالا می‌رود و قابلیت استوری و ظاهر اختصاصی باز می‌شود.', topics: [{ label: '🚀 ثبت بوست کانال', title: 'انتخاب بسته بوست', text: 'همینه! تعداد بوست را انتخاب کنید و لینک کانال یا لینک بوست کانال را وارد نمایید.', nav: { page: 'store', category: 'boost' }, selector: '.nxf-product-card, #view .nxf-card', keywords: 'بوست boost کانال استوری سطح کانال' }] },
-    members: { charKey: 'members', name: 'نکسوس · ممبر تلگرام', role: 'متخصص رشد اعضا', whisper: 'ممبر واقعی و پرمیوم کانال 👥', hesitationWhisper: 'ممبر پرمیوم رتبه جستجوی کانالت رو بالا میبره 👥', title: 'خرید ممبر واقعی و پرمیوم', overview: 'بسته‌های ممبر واقعی یا پرمیوم برای افزایش اعضا و رتبه جستجوی کانال و گروه.', topics: [{ label: '👥 انتخاب کیفیت ممبر', title: 'بسته‌های ممبر کانال', text: 'همینه! بین ممبر پرمیوم (مؤثر در جستجوی تلگرام) و ممبر واقعی انتخاب کنید و لینک کانال را وارد نمایید.', nav: { page: 'store', category: 'members' }, selector: '.nxf-product-card, #view .nxf-card', keywords: 'ممبر عضو کانال گروه واقعی پرمیوم' }] },
-    reactions: { charKey: 'reactions', name: 'ری‌اکتور · ری‌اکشن پست', role: 'متخصص واکنش‌های پست', whisper: 'ری‌اکشن عادی و پرمیوم پست ❤️', hesitationWhisper: 'لینک پست کانال عمومی رو کپی کن و اینجا بذار ❤️', title: 'ری‌اکشن عادی و پرمیوم', overview: 'واکنش‌های مثبت یا انیمیشنی پرمیوم با ایموجی دلخواه برای پست‌های کانال شما.', topics: [{ label: '❤️ انتخاب ری‌اکشن', title: 'تنظیم ایموجی و لینک پست', text: 'همینه! نوع ری‌اکشن را انتخاب کنید و لینک پست کانال عمومی را اینجا قرار دهید.', nav: { page: 'store', category: 'reactions' }, selector: '.nxf-product-card, #view .nxf-card', keywords: 'ری اکشن لایک قلب ایموجی واکنش پست' }] },
-    views: { charKey: 'views', name: 'سنتینل · ویو تلگرام', role: 'متخصص بازدید پست', whisper: 'ویو تکی و خودکار پست‌ها 📈', hesitationWhisper: 'با ویو خودکار، پست‌های آینده‌ت هم فوری بازدید میگیرن 📈', title: 'افزایش بازدید و ویو خودکار', overview: 'افزایش بازدید تک‌پست، چند پست آخر یا ویو خودکار برای پست‌های آینده کانال.', topics: [{ label: '📈 بسته‌های ویو', title: 'انتخاب بسته بازدید', text: 'همینه! بسته ویو تکی یا اشتراک ویو خودکار پست‌های آینده را اینجا انتخاب کنید.', nav: { page: 'store', category: 'views' }, selector: '.nxf-product-card, #view .nxf-card', keywords: 'ویو بازدید سین پست خودکار' }] },
-    ads: { charKey: 'ads', name: 'ادورا · تبلیغات تلگرام', role: 'استراتژیست تبلیغات', whisper: 'کمپین تبلیغاتی در کانال‌های هدف 📣', hesitationWhisper: 'کانال‌های هدف رو مشخص کن تا بازدهی کمپین رو ببینی 📣', title: 'تبلیغات رسمی و هدفمند', overview: 'طراحی و اجرای کمپین تبلیغاتی در کانال‌های هدف تلگرام با مدیریت کامل.', topics: [{ label: '📣 ثبت کمپین', title: 'تنظیم کمپین تبلیغ', text: 'همینه! متن تبلیغ، لینک مقصد و کانال‌های هدف را مشخص کنید.', nav: { page: 'store', category: 'ads' }, selector: '.nxf-product-card, #view .nxf-card', keywords: 'تبلیغ تبلیغات تلبیغ ادز کمپین بازاریابی' }] },
-    numbers: { charKey: 'numbers', name: 'نومی · شماره مجازی', role: 'متخصص شماره‌های مجازی', whisper: 'دریافت آنی کد تایید OTP 📩', hesitationWhisper: 'اگر کد نیامد می‌تونی شماره رو رایگان تعویض کنی 📩', title: 'خرید شماره مجازی و دریافت کد OTP', overview: 'انتخاب کشور و سرویس (تلگرام، واتساپ، اینستاگرام، گوگل) و دریافت فوری کد تایید.', topics: [{ label: '📩 شماره و کد OTP', title: 'انتخاب کشور و سرویس', text: 'همینه! کشور و پلتفرم را انتخاب کنید؛ پس از خرید، کد تایید پیامکی همین‌جا نمایش داده می‌شود.', nav: { page: 'store', category: 'numbers' }, selector: '.nxf-product-card, #view .nxf-card', keywords: 'شماره مجازی کد otp پیامک واتساپ گوگل نیومد تعویض' }] },
-    configs: { charKey: 'configs', name: 'ویرا · کانفیگ و VPN', role: 'نگهبان اتصال امن', whisper: 'تحویل فوری QR و لینک اشتراک 🛡️', hesitationWhisper: 'کد QR رو مستقیم با اپ موبایلت اسکن کن 🛡️', title: 'کانفیگ پرسرعت و اینترنت امن', overview: 'انتخاب پلن بر اساس کشور و پروتکل با تحویل فوری لینک اشتراک و کد QR.', topics: [{ label: '🛡️ انتخاب پلن و QR', title: 'پلن‌های اتصال امن', text: 'همینه! پلن دلخواه را بخرید و کد QR یا لینک اشتراک را در اپ خود اسکن کنید.', nav: { page: 'store', category: 'configs' }, selector: '.nxf-product-card, #view .nxf-card', keywords: 'کانفیگ vpn فیلترشکن اینترنت سرور اشتراک qr' }] },
-    social: { charKey: 'social', name: 'سوشال‌استار · شبکه‌های اجتماعی', role: 'متخصص اینستاگرام، یوتیوب و تیک‌تاک', whisper: 'رشد اینستاگرام، یوتیوب و تیک‌تاک 📸', hesitationWhisper: 'پلتفرم بالا رو انتخاب کن، نیازی به رمز پیج نیست 📸', title: 'خدمات شبکه‌های اجتماعی', overview: 'فالوور، لایک، ویو و سابسکرایب برای اینستاگرام، یوتیوب، تیک‌تاک و فیسبوک بدون رمز عبور.', topics: [{ label: '📸 انتخاب پلتفرم', title: 'پلتفرم‌های پشتیبانی‌شده', text: 'همینه! از نوار بالا پلتفرم (اینستاگرام، یوتیوب، تیک‌تاک) را بزنید و سرویس مورد نظر را سفارش دهید.', nav: { page: 'store', category: 'social' }, selector: '.nxf-product-card, #view .nxf-card', keywords: 'اینستاگرام یوتیوب تیک تاک فیسبوک فالوور لایک ریلز سابسکرایب' }] }
-  };
-
-  let sheetOpen = false;
-  let voiceEnabled = true;
-  let talkTimer = null;
-  let speakTimeout = null;
-  let typeTimer = null;
-  let whisperTimer = null;
-  let hesitationTimer = null;
-  let currentContextKey = 'home';
-  let inspectMode = false;
-  let tourState = null;
-  let lastTopicKey = sessionStorage.getItem('nxf_last_topic') || null;
-  let recentInterest = sessionStorage.getItem('nxf_recent_interest') || null;
-  let lastKnownOrders = null;
-  let lastKnownBalance = null;
+  window.__NXF_MASCOT_V3 = true;
 
   const fab = document.getElementById('nxf-mascot-fab');
-  const fabWhisper = document.getElementById('nxf-fab-whisper');
-  const fabImg = document.getElementById('nxf-mascot-fab-img');
+  const fabImg = document.getElementById('nxfMascotFabImg');
+  const fabMouth = document.getElementById('nxfMascotFabMouth');
+  const badge = document.getElementById('nxfMascotBadge');
+  const whisper = document.getElementById('nxf-mascot-whisper');
   const backdrop = document.getElementById('nxf-mascot-backdrop');
   const sheet = document.getElementById('nxf-mascot-sheet');
-  const avatarBox = document.getElementById('nxf-ms-avatar-box');
-  const avatarImg = document.getElementById('nxf-ms-avatar-img');
-  const waveEl = document.getElementById('nxf-ms-wave');
-  const roleEl = document.getElementById('nxf-ms-role-text');
-  const nameEl = document.getElementById('nxf-ms-char-name');
-  const subEl = document.getElementById('nxf-ms-char-sub');
-  const topicTitleEl = document.getElementById('nxf-ms-topic-title');
-  const speechTextEl = document.getElementById('nxf-ms-speech-text');
-  const speechActionsEl = document.getElementById('nxf-ms-speech-actions');
-  const chipsEl = document.getElementById('nxf-ms-chips');
-  const closeBtn = document.getElementById('nxf-ms-close');
-  const voiceBtn = document.getElementById('nxf-ms-voice-toggle');
-  const replayBtn = document.getElementById('nxf-ms-replay');
-  const askForm = document.getElementById('nxf-ms-ask-form');
-  const askInput = document.getElementById('nxf-ms-ask-input');
-  const micBtn = document.getElementById('nxf-ms-mic-btn');
-  const inspectBtn = document.getElementById('nxf-ms-inspect-btn');
-  const tourBtn = document.getElementById('nxf-ms-tour-btn');
-  const inspectBar = document.getElementById('nxf-inspect-bar');
-  const inspectExit = document.getElementById('nxf-inspect-exit');
+  const sheetAvatar = document.getElementById('nxfMascotSheetAvatar');
+  const sheetImg = document.getElementById('nxfMascotSheetImg');
+  const sheetMouth = document.getElementById('nxfMascotSheetMouth');
+  const titleEl = document.getElementById('nxfMascotTitle');
+  const subEl = document.getElementById('nxfMascotSub');
+  const msgsEl = document.getElementById('nxfMascotMsgs');
+  const chipsEl = document.getElementById('nxfMascotChips');
+  const form = document.getElementById('nxfMascotForm');
+  const input = document.getElementById('nxfMascotInput');
+  const soundBtn = document.getElementById('nxfMascotSoundBtn');
+  const callBtn = document.getElementById('nxfMascotCallBtn');
+  const callBar = document.getElementById('nxfMascotCallBar');
+  const callStatus = document.getElementById('nxfMascotCallStatus');
+  const endCallBtn = document.getElementById('nxfMascotEndCallBtn');
+  const micBtn = document.getElementById('nxfMascotMicBtn');
+  const closeBtn = document.getElementById('nxfMascotCloseBtn');
 
-  const spotRing = document.getElementById('nxf-spot-ring');
-  const spotArrow = document.getElementById('nxf-spot-arrow');
-  const spotCallout = document.getElementById('nxf-spot-callout');
-  const scMiniAv = document.getElementById('nxf-sc-mini-av');
-  const scMiniImg = document.getElementById('nxf-sc-mini-img');
-  const scStepBadge = document.getElementById('nxf-sc-step-badge');
-  const scTitle = document.getElementById('nxf-sc-title');
-  const scText = document.getElementById('nxf-sc-text');
-  const scTourBtns = document.getElementById('nxf-sc-tour-btns');
-  const scChat = document.getElementById('nxf-sc-chat');
-  const scClose = document.getElementById('nxf-sc-close');
+  let soundEnabled = true;
+  let currentKey = 'home';
+  let isTalking = false;
+  let callMode = false;
+  let mouthTimer = null;
+  let whisperTimer = null;
+  let activeAudio = null;
+  let recognition = null;
+  let audioUnlocked = false;
 
-  // Hide mic button gracefully if SpeechRecognition is unsupported
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SpeechRec && micBtn) micBtn.style.display = 'none';
+  const PAGE_META = {
+    home:     { name: 'آریا · راهنمای خانه',     voice: 'voice_home.mp3',         whisper: 'خوش اومدی! بزن روم تا باهم بگردیم ✨', chips: ['۵۰۰ استارز چنده؟', 'موجودیم چقدره؟', 'وضعیت سفارشام', 'یه ساله پرمیوم'] },
+    stars:    { name: 'استارلینگ · مشاور استارز', voice: 'voice_stars.mp3',        whisper: 'تعداد استارز رو بگو قیمت دقیق بدم ⭐', chips: ['۵۰۰ استارز چنده؟', '۱۰۰۰ استارز میخوام', 'ارزون‌ترین پکیج'] },
+    premium:  { name: 'پریما · مشاور پرمیوم',     voice: 'voice_premium_page.mp3', whisper: 'پرمیوم ۳، ۶ و ۱۲ ماهه فوری فعاله 💎', chips: ['پرمیوم ۳ ماهه چنده؟', 'یک ساله پرمیوم', 'موجودیم می‌رسه؟'] },
+    gifts:    { name: 'گیفتی · مشاور هدایا',      voice: 'voice_home.mp3',         whisper: 'بهترین گیفت‌ها رو برات مقایسه کنم؟ 🎁', chips: ['گیفت محبوب چیه؟', 'موجودیم چقدره؟'] },
+    earnings: { name: 'سفیر · راهنمای دعوت',     voice: 'voice_referral.mp3',     whisper: 'با هر دعوت پورسانت و امتیاز بگیر 🤝', chips: ['چند نفر دعوت دادم؟', 'لینک دعوتم چیه؟', 'درآمدم چقدره؟'] },
+    account:  { name: 'الماس · دستیار حساب',     voice: 'voice_account.mp3',      whisper: 'امتیاز و سطح VIP تو اینجا می‌بینی 👑', chips: ['سطح VIP من چیه؟', 'موجودیم چقدره؟', 'سبد خریدم'] },
+    wallet:   { name: 'والتا · دستیار کیف پول',   voice: 'voice_wallet_info.mp3',  whisper: 'موجودی و شارژ آنی اینجاست 💳', chips: ['موجودیم چقدره؟', 'وضعیت سفارشام'] },
+    orders:   { name: 'تراکر · پیگیری سفارش',    voice: 'voice_orders_info.mp3',  whisper: 'وضعیت لحظه‌ای سفارشاتت اینجاست 📦', chips: ['آخرین سفارشم چطوره؟', 'سفارش تکمیل شده'] },
+    boost:    { name: 'بوستر · مشاور بوست',      voice: 'voice_home.mp3',         whisper: 'بوست کانال با تحویل سریع 🚀', chips: ['بوست کانال چنده؟', 'موجودیم چقدره؟'] },
+    configs:  { name: 'کانفیگ · مشاور سرور',     voice: 'voice_home.mp3',         whisper: 'بهترین سرور پرسرعت رو انتخاب کنیم 🛡️', chips: ['کانفیگ پرسرعت چنده؟', 'موجودیم چقدره؟'] },
+    ads:      { name: 'ادورا · مشاور تبلیغات',   voice: 'voice_home.mp3',         whisper: 'تبلیغات هدفمند تلگرام 📣', chips: ['تعرفه تبلیغات چنده؟'] },
+    social:   { name: 'سوشیال · رشد شبکه‌ها',    voice: 'voice_home.mp3',         whisper: 'اینستاگرام، تیک‌تاک و یوتیوب 📱', chips: ['سرویس اینستاگرام چیه؟'] }
+  };
 
-  // Restore draggable position
-  try {
-    const savedPos = JSON.parse(localStorage.getItem('nxf_fab_pos') || 'null');
-    if (savedPos && typeof savedPos.left === 'number' && typeof savedPos.bottom === 'number') {
-      fab.style.left = Math.max(8, Math.min(window.innerWidth - 78, savedPos.left)) + 'px';
-      fab.style.bottom = Math.max(76, Math.min(window.innerHeight - 140, savedPos.bottom)) + 'px';
-    }
-  } catch (_) {}
-
-  let dragInfo = null;
-  let suppressNextClick = false;
-  fab.addEventListener('pointerdown', e => {
-    const rect = fab.getBoundingClientRect();
-    dragInfo = { sx: e.clientX, sy: e.clientY, origLeft: rect.left, origBottom: window.innerHeight - rect.bottom, moved: false };
-    try { fab.setPointerCapture(e.pointerId); } catch (_) {}
-  });
-  fab.addEventListener('pointermove', e => {
-    if (!dragInfo) return;
-    const dx = e.clientX - dragInfo.sx;
-    const dy = e.clientY - dragInfo.sy;
-    if (!dragInfo.moved && Math.hypot(dx, dy) > 8) dragInfo.moved = true;
-    if (!dragInfo.moved) return;
-    fab.style.left = Math.max(6, Math.min(window.innerWidth - 76, dragInfo.origLeft + dx)) + 'px';
-    fab.style.bottom = Math.max(76, Math.min(window.innerHeight - 130, dragInfo.origBottom - dy)) + 'px';
-  });
-  fab.addEventListener('pointerup', () => {
-    if (dragInfo && dragInfo.moved) {
-      suppressNextClick = true;
-      try { localStorage.setItem('nxf_fab_pos', JSON.stringify({ left: parseFloat(fab.style.left), bottom: parseFloat(fab.style.bottom) })); } catch (_) {}
-    }
-    dragInfo = null;
-  });
-
-  function formatTemplate(str) {
-    const live = getLiveContext();
-    return String(str || '')
-      .replace(/\{name\}/g, live.firstName)
-      .replace(/\{vipTitle\}/g, live.vipTitle)
-      .replace(/\{vipPct\}/g, fmtFa(live.vipPct))
-      .replace(/\{balance\}/g, fmtFa(live.balance))
-      .replace(/\{points\}/g, fmtFa(live.points))
-      .replace(/\{ordersTotal\}/g, fmtFa(live.ordersTotal));
+  function spriteUrl(key, mode) {
+    const safeKey = PAGE_META[key] ? key : 'home';
+    return `/miniapp/assets/miniapp/mascots/${safeKey}_${mode === 'talk' ? 'talk' : 'idle'}.webp`;
   }
 
-  function showWhisper(rawMsg, celebrate = false) {
-    if (sheetOpen || inspectMode || !rawMsg) return;
-    if (whisperTimer) clearTimeout(whisperTimer);
-    fabWhisper.textContent = formatTemplate(rawMsg);
-    fabWhisper.classList.add('is-visible');
-    if (celebrate) {
-      fab.classList.remove('is-celebrating');
-      void fab.offsetWidth;
-      fab.classList.add('is-celebrating');
-      setTimeout(() => fab.classList.remove('is-celebrating'), 1200);
-    }
-    whisperTimer = setTimeout(() => fabWhisper.classList.remove('is-visible'), 4200);
-  }
-
-  function resetHesitationTimer() {
-    if (hesitationTimer) clearTimeout(hesitationTimer);
-    hesitationTimer = setTimeout(() => {
-      const ctx = KNOWLEDGE[currentContextKey];
-      if (ctx && ctx.hesitationWhisper && !sheetOpen && !inspectMode) {
-        showWhisper(ctx.hesitationWhisper);
+  function detectPageKey() {
+    try {
+      const st = window.__NXF_PREVIEW && window.__NXF_PREVIEW.getState ? window.__NXF_PREVIEW.getState() : null;
+      if (st) {
+        const p = String(st.page || 'home').toLowerCase();
+        if (p === 'service' && st.category) {
+          const c = String(st.category).toLowerCase();
+          if (PAGE_META[c]) return c;
+        }
+        if (p === 'loyalty') return 'account';
+        if (PAGE_META[p]) return p;
       }
-    }, 10500);
-  }
-
-  function detectContextKey() {
-    const api = window.__NXF_PREVIEW;
-    if (!api) return 'home';
-    const st = api.getState();
-    const p = st.page || 'home';
-    if (p === 'store') {
-      const c = String(st.category || '').toLowerCase();
-      if (KNOWLEDGE[c]) return c;
-      if (c.startsWith('youtube')) return 'social';
-      if (c.startsWith('reactions')) return 'reactions';
-    }
-    if (p === 'loyalty') return 'account';
-    if (p.startsWith('wallet')) return 'wallet';
-    if (KNOWLEDGE[p]) return p;
+    } catch (_) {}
     return 'home';
   }
 
-  function stopSpeaking() {
-    if (talkTimer) { clearTimeout(talkTimer); talkTimer = null; }
-    if (speakTimeout) { clearTimeout(speakTimeout); speakTimeout = null; }
-    if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
+  function setMouthOpen(ratio) {
+    const clamped = Math.max(0.14, Math.min(1.08, ratio));
+    const sx = 0.88 + clamped * 0.25;
+    const t = `translateX(-50%) scale(${sx.toFixed(2)}, ${clamped.toFixed(2)})`;
+    if (fabMouth) fabMouth.style.transform = t;
+    if (sheetMouth) sheetMouth.style.transform = t;
+    const useTalk = clamped > 0.35;
+    const url = spriteUrl(currentKey, useTalk ? 'talk' : 'idle');
+    if (fabImg && fabImg.getAttribute('src') !== url) fabImg.src = url;
+    if (sheetImg && sheetImg.getAttribute('src') !== url) sheetImg.src = url;
+  }
+
+  function startLipSync() {
+    isTalking = true;
+    fab.classList.add('is-talking');
+    sheetAvatar.classList.add('is-talking');
+    clearInterval(mouthTimer);
+    let tick = 0;
+    mouthTimer = setInterval(() => {
+      if (!isTalking) return;
+      tick += 1;
+      const wave = Math.abs(Math.sin(tick * 0.72) * 0.62 + Math.sin(tick * 1.48) * 0.38);
+      setMouthOpen(0.16 + wave * 0.88);
+    }, 55);
+  }
+
+  function stopLipSync() {
+    isTalking = false;
+    clearInterval(mouthTimer);
+    fab.classList.remove('is-talking');
+    sheetAvatar.classList.remove('is-talking');
+    setMouthOpen(0.14);
+    const idleUrl = spriteUrl(currentKey, 'idle');
+    if (fabImg) fabImg.src = idleUrl;
+    if (sheetImg) sheetImg.src = idleUrl;
+  }
+
+  function stopAllAudio() {
+    try { if (activeAudio) { activeAudio.pause(); activeAudio.currentTime = 0; } } catch (_) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
-    fab.classList.remove('is-speaking');
-    avatarBox.classList.remove('is-talking');
-    scMiniAv.classList.remove('is-talking');
-    waveEl.classList.remove('is-active');
-    const ctx = KNOWLEDGE[currentContextKey] || KNOWLEDGE.home;
-    const idleSrc = mImg(ctx.charKey + '_idle');
-    if (idleSrc) { fabImg.src = idleSrc; avatarImg.src = idleSrc; scMiniImg.src = idleSrc; }
+    stopLipSync();
   }
 
-  function animateSubtitle(el, fullText) {
-    if (typeTimer) { clearInterval(typeTimer); typeTimer = null; }
-    const words = fullText.split(' ');
-    if (words.length <= 6) { el.textContent = fullText; return; }
-    let i = 0;
-    el.textContent = '';
-    typeTimer = setInterval(() => {
-      i += 2;
-      el.textContent = words.slice(0, i).join(' ');
-      if (i >= words.length) { clearInterval(typeTimer); typeTimer = null; el.textContent = fullText; }
-    }, 62);
+  // Hardware-direct <audio> playback (never muted by AudioContext on iOS/Android Telegram WebView)
+  function playClip(filename, onDone) {
+    if (!soundEnabled) { if (onDone) onDone(); return; }
+    stopAllAudio();
+    const url = `/miniapp/assets/miniapp/audio/${filename || 'voice_reply_ok.mp3'}`;
+    const audio = new Audio(url);
+    audio.preload = 'auto';
+    activeAudio = audio;
+    audio.addEventListener('play', startLipSync);
+    audio.addEventListener('ended', () => { stopLipSync(); if (onDone) onDone(); });
+    audio.addEventListener('error', () => { stopLipSync(); if (onDone) onDone(); });
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => { stopLipSync(); if (onDone) onDone(); });
+    }
   }
 
-  function startVoiceAndLipSync(ctx, text) {
-    stopSpeaking();
-    const idleSrc = mImg(ctx.charKey + '_idle');
-    const talkSrc = mImg(ctx.charKey + '_talk') || idleSrc;
-    let mouthOpen = true;
-    let activeSpeaking = true;
-    fab.classList.add('is-speaking');
-    avatarBox.classList.add('is-talking');
-    scMiniAv.classList.add('is-talking');
-    waveEl.classList.add('is-active');
-
-    function pulseMouth() {
-      if (!activeSpeaking || talkSrc === idleSrc) return;
-      mouthOpen = !mouthOpen;
-      const src = mouthOpen ? talkSrc : idleSrc;
-      avatarImg.src = src; fabImg.src = src; scMiniImg.src = src;
-      talkTimer = setTimeout(pulseMouth, mouthOpen ? (140 + Math.random() * 90) : (100 + Math.random() * 80));
-    }
-    if (talkSrc !== idleSrc) {
-      avatarImg.src = talkSrc; fabImg.src = talkSrc; scMiniImg.src = talkSrc;
-      talkTimer = setTimeout(pulseMouth, 160);
-    }
-
-    let endedBySpeech = false;
-    if (voiceEnabled && 'speechSynthesis' in window) {
+  // Prefer real warm young male Persian voice clip; use SpeechSynthesis only if native fa-IR voice exists
+  function speakReply(text, clipName, onDone) {
+    if (!soundEnabled) { if (onDone) onDone(); return; }
+    const clip = clipName || 'voice_reply_ok.mp3';
+    const clean = String(text || '').replace(/[*_`#]/g, '').trim();
+    if (clean && clean.length <= 320) {
+      const headers = { 'Content-Type': 'application/json' };
       try {
-        const utt = new SpeechSynthesisUtterance(text);
-        utt.lang = 'fa-IR';
-        utt.rate = 1.04;
-        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
-        const faVoice = voices.find(v => String(v.lang || '').toLowerCase().startsWith('fa'));
-        if (faVoice) utt.voice = faVoice;
-        utt.onboundary = () => {
-          if (talkSrc !== idleSrc && activeSpeaking) {
-            mouthOpen = !mouthOpen;
-            const src = mouthOpen ? talkSrc : idleSrc;
-            avatarImg.src = src; fabImg.src = src; scMiniImg.src = src;
-          }
-        };
-        utt.onend = () => { activeSpeaking = false; if (!endedBySpeech) { endedBySpeech = true; stopSpeaking(); } };
-        utt.onerror = () => {};
-        window.speechSynthesis.speak(utt);
+        const init = window.__SEYED_MINIAPP_TMA && window.__SEYED_MINIAPP_TMA.getInitData();
+        if (init) headers['X-Telegram-Init-Data'] = init;
       } catch (_) {}
-    }
-
-    const estMs = Math.min(11500, Math.max(3600, text.length * 48));
-    speakTimeout = setTimeout(() => { activeSpeaking = false; if (!endedBySpeech) { endedBySpeech = true; stopSpeaking(); } }, estMs);
-  }
-
-  function speakText(ctx, title, rawText, actions = []) {
-    const text = formatTemplate(rawText);
-    topicTitleEl.textContent = title;
-    speechActionsEl.innerHTML = '';
-    actions.forEach(a => {
-      if (!a) return;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'nxf-ms-act-btn' + (a.soft ? ' is-soft' : '');
-      b.textContent = a.label;
-      b.addEventListener('click', a.onClick);
-      speechActionsEl.appendChild(b);
-    });
-    startVoiceAndLipSync(ctx, text);
-    animateSubtitle(speechTextEl, text);
-  }
-
-  let nxfSpotSyncRaf = 0;
-  function syncSpotlightRectOnly() {
-    if (!activeSpotEl || !spotRing.classList.contains('is-active')) return;
-    if (nxfSpotSyncRaf) return;
-    nxfSpotSyncRaf = requestAnimationFrame(() => {
-      nxfSpotSyncRaf = 0;
-      if (!activeSpotEl) return;
-      const r = activeSpotEl.getBoundingClientRect();
-      const pad = 6;
-      spotRing.style.left = Math.max(4, r.left - pad) + 'px';
-      spotRing.style.top = Math.max(4, r.top - pad) + 'px';
-      spotRing.style.width = Math.min(window.innerWidth - 8, r.width + pad * 2) + 'px';
-      spotRing.style.height = (r.height + pad * 2) + 'px';
-    });
-  }
-  window.addEventListener('scroll', syncSpotlightRectOnly, { passive: true, capture: true });
-  window.addEventListener('resize', syncSpotlightRectOnly, { passive: true });
-
-  function clearSpotlight() {
-    spotRing.classList.remove('is-active');
-    spotArrow.classList.remove('is-active');
-    spotCallout.classList.remove('is-active');
-    fab.classList.remove('is-hidden');
-  }
-
-  function findFirstVisible(selectorStr) {
-    if (!selectorStr) return null;
-    const parts = selectorStr.split(',').map(s => s.trim()).filter(Boolean);
-    for (const sel of parts) {
-      const els = document.querySelectorAll(sel);
-      for (const el of els) {
-        const r = el.getBoundingClientRect();
-        if (r.width > 12 && r.height > 12) return el;
-      }
-    }
-    return null;
-  }
-
-  function autoFillStoreForm(autoFill) {
-    if (!autoFill) return;
-    if (autoFill.months) {
-      const cards = document.querySelectorAll('.nxf-product-card');
-      for (const c of cards) {
-        if (normFa(c.textContent).includes(String(autoFill.months))) { c.click(); break; }
-      }
-    }
-    const inputs = document.querySelectorAll('#view input');
-    inputs.forEach(inp => {
-      const ph = normFa(inp.placeholder || inp.name || '');
-      if (autoFill.username && (ph.includes('ایدی') || ph.includes('username') || ph.includes('@') || inp.type === 'text')) {
-        inp.value = autoFill.username;
-        inp.dispatchEvent(new Event('input', { bubbles: true }));
-      } else if (autoFill.qty && (inp.type === 'number' || ph.includes('تعداد'))) {
-        inp.value = String(autoFill.qty);
-        inp.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-    });
-  }
-
-  function positionSpotlightOnElement(el, ctx, title, rawText, stepInfo = null, quickAction = null) {
-    activeSpotEl = el; activeSpotMeta = { ctx, title, rawText, stepInfo, quickAction };
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const pad = 6;
-    spotRing.style.left = Math.max(4, r.left - pad) + 'px';
-    spotRing.style.top = Math.max(4, r.top - pad) + 'px';
-    spotRing.style.width = Math.min(window.innerWidth - 8, r.width + pad * 2) + 'px';
-    spotRing.style.height = (r.height + pad * 2) + 'px';
-    spotRing.classList.add('is-active');
-
-    const vh = window.innerHeight;
-    const placeBelow = r.top < vh * 0.48;
-    spotArrow.textContent = placeBelow ? '👆' : '👇';
-    spotArrow.style.left = Math.min(window.innerWidth - 36, Math.max(12, r.left + r.width / 2 - 14)) + 'px';
-    spotArrow.style.top = (placeBelow ? Math.min(vh - 40, r.bottom + 8) : Math.max(8, r.top - 36)) + 'px';
-    spotArrow.classList.add('is-active');
-
-    const text = formatTemplate(rawText);
-    scMiniImg.src = mImg(ctx.charKey + '_idle');
-    scTitle.textContent = title;
-    scStepBadge.textContent = stepInfo ? `قدم ${fmtFa(stepInfo.idx + 1)} از ${fmtFa(stepInfo.total)}` : '';
-
-    scTourBtns.innerHTML = '';
-    if (quickAction && quickAction.label && quickAction.fn) {
-      const qaB = document.createElement('button');
-      qaB.type = 'button';
-      qaB.className = 'nxf-sc-btn is-gold';
-      qaB.textContent = quickAction.label;
-      qaB.onclick = () => { clearSpotlight(); stopSpeaking(); quickAction.fn(); };
-      scTourBtns.appendChild(qaB);
-    }
-    if (stepInfo) {
-      if (stepInfo.idx > 0) {
-        const prevB = document.createElement('button');
-        prevB.type = 'button';
-        prevB.className = 'nxf-sc-btn is-ghost';
-        prevB.textContent = 'قبلی ▶';
-        prevB.onclick = () => runTourStep(stepInfo.idx - 1);
-        scTourBtns.appendChild(prevB);
-      }
-      if (stepInfo.idx + 1 < stepInfo.total) {
-        const nextB = document.createElement('button');
-        nextB.type = 'button';
-        nextB.className = 'nxf-sc-btn is-gold';
-        nextB.textContent = 'بعدی ◀';
-        nextB.onclick = () => runTourStep(stepInfo.idx + 1);
-        scTourBtns.appendChild(nextB);
-      }
-    }
-
-    spotCallout.classList.add('is-active');
-    scText.textContent = text;
-    const cRect = spotCallout.getBoundingClientRect();
-    let calloutTop = placeBelow ? (r.bottom + 42) : (r.top - cRect.height - 42);
-    calloutTop = Math.max(12, Math.min(vh - cRect.height - 14, calloutTop));
-    spotCallout.style.top = calloutTop + 'px';
-
-    fab.classList.add('is-hidden');
-    startVoiceAndLipSync(ctx, text);
-    animateSubtitle(scText, text);
-  }
-
-  function navigateAndSpotlight(nav, selector, title, text, stepInfo = null, quickAction = null, autoFill = null) {
-    closeSheet(false);
-    const api = window.__NXF_PREVIEW;
-    if (api && nav && nav.page) {
-      const st = api.getState();
-      const needPage = st.page !== nav.page || (nav.category && st.category !== nav.category);
-      if (needPage) api.setPage(nav.page, nav.category ? { category: nav.category } : {});
-    }
-    setTimeout(() => {
-      if (nav && nav.tab) {
-        const tabBtn = document.querySelector(`.nxf-ref-tab[data-ref-tab="${nav.tab}"]`);
-        if (tabBtn && !tabBtn.classList.contains('is-active')) tabBtn.click();
-      }
-      if (autoFill) autoFillStoreForm(autoFill);
-      setTimeout(() => {
-        const ctx = KNOWLEDGE[detectContextKey()] || KNOWLEDGE.home;
-        const target = findFirstVisible(selector) || document.querySelector('#view .nxf-card') || document.getElementById('view');
-        if (target) {
-          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          setTimeout(() => positionSpotlightOnElement(target, ctx, title, text, stepInfo, quickAction), 260);
+      fetch('/api/miniapp/assistant/tts', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ text: clean })
+      }).then(async r => {
+        if (r.ok && (r.headers.get('Content-Type') || '').includes('audio')) {
+          const blob = await r.blob();
+          const objUrl = URL.createObjectURL(blob);
+          stopAllAudio();
+          const a = new Audio(objUrl);
+          activeAudio = a;
+          a.addEventListener('play', startLipSync);
+          a.addEventListener('ended', () => { URL.revokeObjectURL(objUrl); stopLipSync(); if (onDone) onDone(); });
+          a.addEventListener('error', () => { URL.revokeObjectURL(objUrl); playClip(clip, onDone); });
+          a.play().catch(() => playClip(clip, onDone));
+          return;
         }
-      }, 100);
-    }, 120);
-  }
-
-  function runTourStep(idx) {
-    if (!tourState || !tourState.steps[idx]) { tourState = null; clearSpotlight(); stopSpeaking(); return; }
-    const step = tourState.steps[idx];
-    navigateAndSpotlight(step.nav, step.selector, step.title, step.text, { idx, total: tourState.steps.length }, step.action || null);
-  }
-
-  function startPageTour() {
-    const ctx = KNOWLEDGE[currentContextKey] || KNOWLEDGE.home;
-    if (!ctx.topics || !ctx.topics.length) return;
-    tourState = { steps: ctx.topics };
-    runTourStep(0);
-  }
-
-  function setInspectMode(active) {
-    inspectMode = active;
-    inspectBar.classList.toggle('is-active', active);
-    if (active) {
-      closeSheet(false); clearSpotlight();
-      const ctx = KNOWLEDGE[currentContextKey] || KNOWLEDGE.home;
-      startVoiceAndLipSync(ctx, 'حالت راهنمای لمسی فعال شد. روی هر دکمه یا کارتی در صفحه بزنید.');
-    }
-  }
-
-  function describeTappedElement(el) {
-    const card = el.closest('[data-category], [data-action], [data-ref-tab], [data-page], .nxf-ref-vip-card, .nxf-ref-stat-card, .nxf-ref-link-card, .nxf-product-card, .nxf-order-card, button, a, .nxf-card');
-    const target = card || el;
-    const cat = target.getAttribute('data-category');
-    const act = target.getAttribute('data-action');
-    const tab = target.getAttribute('data-ref-tab');
-    const pg = target.getAttribute('data-page');
-
-    if (cat && KNOWLEDGE[cat]) return { title: KNOWLEDGE[cat].title, text: 'همینه! ' + KNOWLEDGE[cat].overview, target };
-    if (act === 'copy-referral') return { title: 'کپی لینک دعوت', text: 'همینه! با یک لمس لینک اختصاصی شما کپی می‌شود تا هرجا خواستید بفرستید.', target };
-    if (act === 'share-referral') return { title: 'اشتراک‌گذاری تلگرامی', text: 'همینه! مستقیم پنجره ارسال پیام تلگرام را باز می‌کند تا لینک دعوتتان را بفرستید.', target };
-    if (act === 'cart') return { title: 'سبد خرید شما', text: 'همینه! تمام سرویس‌هایی که انتخاب کرده‌اید اینجا جمع می‌شوند تا نهایی کنید.', target };
-    if (act === 'support') return { title: 'پشتیبانی مستقیم', text: 'همینه! هر زمان درباره سفارش یا شارژ سؤالی داشتید از اینجا با پشتیبانی چت کنید.', target };
-    if (act === 'notifications') return { title: 'اعلان‌های حساب', text: 'همینه! پیام‌های تایید شارژ، پاداش دعوت و وضعیت سفارش‌ها اینجا نمایش داده می‌شوند.', target };
-    if (tab === 'overview') return { title: 'تب دعوت و خلاصه', text: 'همینه! لینک دعوت، آمار دعوت‌شده‌ها و وضعیت فعلی VIP شما اینجاست.', target };
-    if (tab === 'tiers') return { title: 'تب سطوح و درآمد', text: 'همینه! تمام ۵ سطح VIP (برنز تا الماس) و درصد پورسانت هر سطح اینجاست.', target };
-    if (tab === 'history') return { title: 'تب دوستان و سوابق', text: 'همینه! لیست کامل دوستان دعوت‌شده و تاریخچه واریز پورسانت‌هایتان اینجاست.', target };
-    if (pg && KNOWLEDGE[pg]) return { title: KNOWLEDGE[pg].title, text: 'همینه! وارد بخش «' + KNOWLEDGE[pg].title + '» می‌شوید. ' + KNOWLEDGE[pg].overview, target };
-
-    const heading = target.querySelector('h1,h2,h3,h4,strong,span')?.textContent?.trim() || target.textContent?.trim()?.slice(0, 45) || 'این بخش';
-    return { title: heading, text: `همینه! بخش «${heading}» بخشی از امکانات فعال همین صفحه است.`, target };
-  }
-
-  // Silent Live Event Reactions + Smart Savings Hunter + Input Guard
-  document.addEventListener('click', e => {
-    resetHesitationTimer();
-    if (inspectMode) {
-      if (e.target.closest('#nxf-inspect-bar') || e.target.closest('#nxf-spot-callout') || e.target.closest('#nxf-mascot-fab')) return;
-      e.preventDefault(); e.stopPropagation();
-      const info = describeTappedElement(e.target);
-      const ctx = KNOWLEDGE[currentContextKey] || KNOWLEDGE.home;
-      positionSpotlightOnElement(info.target, ctx, info.title, info.text);
+        playClip(clip, onDone);
+      }).catch(() => playClip(clip, onDone));
       return;
     }
-    if (e.target.closest('[data-action="copy-referral"]')) {
-      setTimeout(() => showWhisper('عالیه! اولین خریدش ۵۰ امتیاز میاره 🎉', true), 300);
-    } else if (e.target.closest('.nxf-add-cart-btn, [data-action="add-to-cart"]')) {
-      const live = getLiveContext();
-      setTimeout(() => {
-        if (live.points >= 50) showWhisper(`به سبد اضافه شد! ${fmtFa(live.points)} امتیاز تخفیف هم داری 💎`, true);
-        else showWhisper('به سبد خرید اضافه شد! 🛒✨', true);
-      }, 300);
-    } else if (e.target.closest('[data-action="cart"]')) {
-      const live = getLiveContext();
-      if (live.points >= 50) {
-        setTimeout(() => showWhisper(`یادت نره: ${fmtFa(live.points)} امتیاز تخفیف قابل اعمال داری 💎`), 400);
-      }
-    }
-  }, true);
-
-  document.addEventListener('input', e => {
-    resetHesitationTimer();
-    const inp = e.target;
-    if (!inp || !inp.closest('#view')) return;
-    const val = String(inp.value || '').trim();
-    const ph = normFa(inp.placeholder || '');
-    if (val.length >= 3 && (ph.includes('ایدی') || ph.includes('username')) && !val.startsWith('@') && !val.includes('t.me/')) {
-      showWhisper('نکته: آیدی رو با @ بنویس تا دقیق ثبت بشه 💡');
-    } else if (val.includes('t.me/c/')) {
-      showWhisper('لینک خصوصی کار نمیکنه؛ لینک پست عمومی بذار ⚠️');
-    }
-  }, true);
-
-  function rememberTopic(k) {
-    lastTopicKey = k;
-    try { sessionStorage.setItem('nxf_last_topic', k); } catch (_) {}
+    playClip(clip, onDone);
   }
 
-  // Optional Backend Hybrid Fallback hook (ready for bot.py /api/miniapp/assistant)
-  async function tryBackendAssistant(rawQ, activeCtx) {
-    try {
-      const res = await fetch('/api/miniapp/assistant', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: rawQ, page: currentContextKey })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.ok && data.answer) {
-          if (data.selector) {
-            tourState = null;
-            navigateAndSpotlight(data.nav, data.selector, data.title || 'پاسخ سرور NEXFAI', data.answer, null, data.action || null, data.autoFill || null);
-          } else {
-            const acts = [];
-            if (data.requires_confirmation && data.pending_action) {
-              acts.push({
-                label: '✅ تایید و افزودن به سبد',
-                onClick: async () => {
-                  const r = await fetch('/api/miniapp/assistant/action', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ...data.pending_action, confirmed: true })
-                  });
-                  const jr = await r.json();
-                  if (jr && jr.ok) { try { window.__NXF_PREVIEW?.render?.(); } catch(_){} speakText(activeCtx, 'انجام شد 🛒', jr.message); }
-                }
-              });
-              acts.push({ label: 'انصراف ×', soft: true, onClick: () => speakText(activeCtx, 'لغو شد', 'هیچ تغییری در سبد یا خرید شما اعمال نشد.') });
-            }
-            speakText(activeCtx, data.title || 'پاسخ سرور NEXFAI', data.answer, acts);
-          }
-          return true;
-        }
-      }
-    } catch (_) {}
-    return false;
+  function showWhisper(text) {
+    if (!whisper || sheet.classList.contains('is-open')) return;
+    whisper.textContent = text;
+    whisper.classList.add('is-visible');
+    clearTimeout(whisperTimer);
+    whisperTimer = setTimeout(() => whisper.classList.remove('is-visible'), 4200);
   }
 
-  function answerSmartQuery(rawQ) {
-    const ent = extractSmartEntities(rawQ);
-    let q = ent.q;
-    let tokens = ent.tokens;
-    const live = getLiveContext();
-
-    // Instant 1-word jump commands
-    if (q === 'qr' || q === 'کیو ار') return { title: 'کد QR و اشتراک VPN', text: 'همینه! پلن‌های اتصال امن و دریافت کد QR اینجا هستند.', nav: { page: 'store', category: 'configs' }, selector: '.nxf-product-card, #view .nxf-card' };
-    if (q === 'تراکنش' || q === 'تراکنش ها') return { title: 'تاریخچه تراکنش‌های کیف پول', text: 'همینه! تمام واریزها و پرداخت‌های کیف پولتان اینجاست.', nav: { page: 'wallet' }, selector: '#view .nxf-card' };
-    if (q === 'پشتیبانی') return { title: 'پشتیبانی مستقیم NEXFAI', text: 'همینه! آیکون هدفون بالا همیشه شما را به پشتیبانی وصل می‌کند.', nav: null, selector: '[data-action="support"]' };
-    if (q === 'سبد' || q === 'سبد خرید') return { title: 'سبد خرید شما', text: 'همینه! با لمس این آیکون وارد سبد خرید می‌شوید.', nav: null, selector: '[data-action="cart"]', action: { label: 'باز کردن سبد خرید', fn: () => window.__NXF_PREVIEW?.openCart() } };
-
-    // Financial & Loyalty Digest
-    if (q.includes('گزارش') || q.includes('خلاصه حساب') || q.includes('چقدر سود') || q.includes('امتیاز تخفیف')) {
-      const ptsValue = live.points * 200;
-      return {
-        title: 'گزارش مالی و وفاداری شما',
-        text: `خلاصه حساب شما: موجودی کیف پول ${fmtFa(live.balance)} تومان، ${fmtFa(live.points)} امتیاز وفاداری (معادل حدود ${fmtFa(ptsValue)} تومان تخفیف)، ${fmtFa(live.refStats.invited)} دعوت ثبت‌شده با سطح ${live.vipTitle} (${live.vipPct}٪ کمیسیون) و ${fmtFa(live.ordersTotal)} سفارش.`,
-        nav: { page: 'earnings', tab: 'overview' },
-        selector: '.nxf-ref-vip-card'
-      };
+  function syncPageContext() {
+    const key = detectPageKey();
+    const changed = key !== currentKey;
+    currentKey = key;
+    const meta = PAGE_META[key] || PAGE_META.home;
+    titleEl.textContent = meta.name;
+    badge.textContent = 'دستیار هوشمند';
+    if (!isTalking) {
+      const u = spriteUrl(key, 'idle');
+      if (fabImg) fabImg.src = u;
+      if (sheetImg) sheetImg.src = u;
     }
-
-    if (lastTopicKey && (q.includes('قیمتش') || q.includes('چطور بخر') || q.includes('نشونم') || q.includes('کجاست')) && tokens.length <= 4) {
-      q = q + ' ' + lastTopicKey;
-      tokens = q.split(' ').filter(Boolean);
-    }
-
-    const wantPremium = fuzzyHas(tokens, ['پرمیوم', 'پریمیوم', 'اکانت']);
-    const wantStars = fuzzyHas(tokens, ['استارز', 'استازر', 'ستاره', 'استار']);
-    const wantGifts = fuzzyHas(tokens, ['گیفت', 'هدیه', 'کادو']);
-    const wantMembers = fuzzyHas(tokens, ['ممبر', 'عضو']);
-    const wantNumbers = fuzzyHas(tokens, ['شماره', 'مجازی', 'otp']);
-    const wantConfigs = fuzzyHas(tokens, ['کانفیگ', 'فیلترشکن', 'vpn']);
-    const wantReferral = fuzzyHas(tokens, ['دعوت', 'رفرال', 'دوست', 'پورسانت', 'کمیسیون', 'درآمد', 'زیرمجموعه']);
-    const wantWallet = fuzzyHas(tokens, ['کیف', 'موجودی', 'شارژ', 'شارج', 'کارت']);
-
-    // 1. Smart Auto-Pilot
-    if ((wantStars && ent.num) || (wantPremium && (ent.months || ent.username || q.includes('اماده') || q.includes('میخام') || q.includes('بخرم')))) {
-      if (wantStars && ent.num) {
-        rememberTopic('stars');
-        const estPrice = ent.num * 920;
-        const diff = live.balance - estPrice;
-        return {
-          title: `آماده‌سازی ${fmtFa(ent.num)} استارز`,
-          text: `همینه! بخش استارز را باز کردم و تعداد ${fmtFa(ent.num)} را آماده گذاشتم (حدود ${fmtFa(estPrice)} تومان). ${diff >= 0 ? 'موجودی شما کاملاً کافیست!' : `فقط ${fmtFa(Math.abs(diff))} تومان کسری دارید.`}`,
-          nav: { page: 'store', category: 'stars' },
-          selector: '#view input, .nxf-product-card, #view .nxf-card',
-          autoFill: { qty: ent.num },
-          action: diff < 0 ? { label: `شارژ ${fmtFa(Math.abs(diff))} تومان`, fn: () => window.__NXF_PREVIEW?.setPage('wallet') } : null
-        };
-      }
-      if (wantPremium) {
-        rememberTopic('premium');
-        const mLabel = ent.months ? `${fmtFa(ent.months)} ماهه` : 'پیشنهادی';
-        const uLabel = ent.username ? ` برای ${ent.username}` : '';
-        return {
-          title: `آماده‌سازی پرمیوم ${mLabel}${uLabel}`,
-          text: `همینه! صفحه تلگرام پرمیوم را باز کردم${ent.months ? ` و پلن ${fmtFa(ent.months)} ماهه` : ''}${uLabel ? ` با آیدی ${ent.username}` : ''} برایتان آماده شد.`,
-          nav: { page: 'store', category: 'premium' },
-          selector: '.nxf-product-card, #view .nxf-card',
-          autoFill: { months: ent.months, username: ent.username }
-        };
-      }
-    }
-
-    // 2. Smart Bundle Advisor
-    if (ent.num && ent.num >= 50000 && (q.includes('بودجه') || q.includes('کانال') || q.includes('پیشنهاد') || q.includes('چی بخرم'))) {
-      rememberTopic('members');
-      const mShare = Math.round(ent.num * 0.55);
-      const vShare = Math.round(ent.num * 0.30);
-      const rShare = ent.num - mShare - vShare;
-      return {
-        title: `پکیج پیشنهادی با بودجه ${fmtFa(ent.num)} تومان`,
-        text: `برای بهترین رشد کانال با ${fmtFa(ent.num)} تومان پیشنهاد می‌کنم: حدود ${fmtFa(mShare)} تومان ممبر، ${fmtFa(vShare)} تومان ویو و ${fmtFa(rShare)} تومان ری‌اکشن بگیرید تا رشد کاملاً طبیعی باشد!`,
-        nav: { page: 'store', category: 'members' },
-        selector: '.nxf-product-card, #view .nxf-card'
-      };
-    }
-
-    // 3. Compound Balance + Price
-    if ((wantWallet && (wantPremium || wantStars || wantGifts || wantConfigs)) ||
-        (fuzzyHas(tokens, ['میرسه', 'کافیه', 'قیمت', 'چنده', 'ارزون', 'بصرفه', 'بهترین']) && (wantPremium || wantStars || wantGifts || wantConfigs || wantNumbers))) {
-      const cat = wantStars ? 'stars' : (wantGifts ? 'gifts' : (wantConfigs ? 'configs' : (wantNumbers ? 'numbers' : 'premium')));
-      rememberTopic(cat);
-      const matches = live.products.filter(p => String(p.category || '').toLowerCase() === cat && Number(p.price_toman || p.price || 0) > 0);
-      if (matches.length) {
-        const minP = matches.reduce((a, b) => (Number(a.price_toman || a.price) < Number(b.price_toman || b.price) ? a : b));
-        const priceVal = Number(minP.price_toman || minP.price);
-        const diff = live.balance - priceVal;
-        const affordMsg = diff >= 0
-          ? `موجودی شما ${fmtFa(live.balance)} تومان است و کاملاً کافیه (${fmtFa(diff)} تومان هم باقی می‌ماند)!`
-          : `موجودی شما ${fmtFa(live.balance)} تومان است؛ دقیقاً ${fmtFa(Math.abs(diff))} تومان دیگر شارژ نیاز دارید.`;
-        return {
-          title: `موجودی و ارزان‌ترین بسته ${KNOWLEDGE[cat]?.title || cat}`,
-          text: `به‌صرفه‌ترین گزینه فعال «${minP.title || minP.name}» با قیمت ${fmtFa(priceVal)} تومان است. ${affordMsg}`,
-          nav: { page: 'store', category: cat },
-          selector: '.nxf-product-card, #view .nxf-card',
-          action: diff < 0 ? { label: `شارژ ${fmtFa(Math.abs(diff))} تومان`, fn: () => window.__NXF_PREVIEW?.setPage('wallet') } : null
-        };
-      }
-    }
-
-    // 4. Policy & Troubleshooting
-    if ((q.includes('پاداش') || q.includes('امتیاز') || q.includes('نیومد') || q.includes('نداد')) && (wantReferral || q.includes('ثبت نام'))) {
-      rememberTopic('earnings');
-      return {
-        title: 'چرا پاداش دعوت فعال نشده؟',
-        text: 'طبق قانون باشگاه معرفی، صرف ثبت‌نام دوست پاداشی ندارد. به محض اینکه دوست شما اولین خرید واقعی و تکمیل‌شده خود را انجام دهد، ۵۰ امتیاز خودکار اضافه می‌شود.',
-        nav: { page: 'earnings', tab: 'overview' },
-        selector: '.nxf-ref-hero'
-      };
-    }
-    if ((q.includes('تفاوت') || q.includes('فرق')) && wantStars && wantGifts) {
-      rememberTopic('gifts');
-      return {
-        title: 'تفاوت استارز و گیفت تلگرام',
-        text: 'استارز ارز دیجیتال تلگرام برای پرداخت داخل مینی‌اپ‌هاست، اما گیفت هدیه کلکسیونی روی پروفایل است که قابلیت تبدیل به استارز هم دارد.',
-        nav: { page: 'store', category: 'gifts' },
-        selector: '.nxf-product-card, #view .nxf-card'
-      };
-    }
-    if ((q.includes('تفاوت') || q.includes('فرق')) && wantMembers) {
-      rememberTopic('members');
-      return {
-        title: 'تفاوت ممبر واقعی و پرمیوم',
-        text: 'ممبرهای پرمیوم رتبه جستجوی کانال شما را در تلگرام بالا می‌برند، اما ممبر واقعی برای تعامل و اعتبار طبیعی کانال مناسب‌تر است.',
-        nav: { page: 'store', category: 'members' },
-        selector: '.nxf-product-card, #view .nxf-card'
-      };
-    }
-    if (q.includes('امن') || q.includes('اعتماد') || q.includes('رمز') || q.includes('پسورد')) {
-      rememberTopic('premium');
-      return {
-        title: 'امنیت کامل بدون رمز عبور',
-        text: 'هیچ‌یک از سرویس‌های رسمی تلگرام نیازی به رمز عبور یا کد ورود ندارند و فقط با آیدی یا لینک عمومی انجام می‌شوند.',
-        nav: { page: 'store', category: 'premium' },
-        selector: '.nxf-product-card, #view .nxf-card'
-      };
-    }
-
-    // 5. Dynamic VIP & Referral Income Calculator
-    if (wantReferral && (ent.num !== null || q.includes('چقدر') || q.includes('چنتا') || q.includes('چند') || q.includes('سطح') || q.includes('طلایی') || q.includes('الماس'))) {
-      rememberTopic('earnings');
-      if (ent.num !== null && ent.num > 0 && ent.num < 10000) {
-        const pts = ent.num * 50;
-        const estToman = ent.num * 150000 * (live.vipPct / 100) * 3;
-        return {
-          title: `محاسبه هوشمند برای ${fmtFa(ent.num)} دوست`,
-          text: `اگر ${fmtFa(ent.num)} دوست با لینک شما اولین خریدشان را انجام دهند، ${fmtFa(pts)} امتیاز فوری می‌گیرید و با سطح فعلی شما (${live.vipTitle} · ${live.vipPct}٪)، حدود ${fmtFa(Math.round(estToman))} تومان کمیسیون برآورد می‌شود!`,
-          nav: { page: 'earnings', tab: 'overview' },
-          selector: '.nxf-ref-vip-card'
-        };
-      }
-      const nextNeed = Math.max(1, 20 - live.refStats.invited);
-      return {
-        title: `وضعیت زنده سطح VIP (${live.vipTitle})`,
-        text: `شما الان در ${live.vipTitle} با ${live.vipPct}٪ کمیسیون هستید (${fmtFa(live.refStats.invited)} دعوت). حدود ${fmtFa(nextNeed)} دعوت موفق دیگر شما را به سطح بالاتر می‌رساند!`,
-        nav: { page: 'earnings', tab: 'tiers' },
-        selector: '.nxf-ref-tabs'
-      };
-    }
-
-    if (wantWallet) {
-      rememberTopic('wallet');
-      return {
-        title: 'وضعیت زنده کیف پول شما',
-        text: `موجودی فعلی شما ${fmtFa(live.balance)} تومان است. برای افزایش موجودی می‌توانید با کارت‌به‌کارت مبلغ دلخواه را واریز و رسیدش را همین‌جا ارسال کنید.`,
-        nav: { page: 'wallet' },
-        selector: '.nxf-wallet-hero, .nxf-wallet-balance, #view .nxf-card'
-      };
-    }
-
-    // 6. Fuzzy Token-Scored Search
-    let best = null;
-    let bestScore = 0;
-    for (const [k, ctx] of Object.entries(KNOWLEDGE)) {
-      for (const t of (ctx.topics || [])) {
-        const hay = normFa(t.label + ' ' + t.title + ' ' + t.text + ' ' + (t.keywords || '') + ' ' + ctx.name);
-        const hayWords = hay.split(' ').filter(w => w.length >= 3);
-        let score = 0;
-        if (hay.includes(q)) score += 12;
-        for (const tok of tokens) {
-          if (tok.length < 2) continue;
-          if (hay.includes(tok)) score += 3;
-          else if (fuzzyHas([tok], hayWords)) score += 2;
-        }
-        if (score > bestScore) {
-          bestScore = score;
-          rememberTopic(k);
-          best = { ctx, title: t.title, text: t.text, nav: t.nav, selector: t.selector, action: t.action || null };
-        }
-      }
-      const ctxHay = normFa(ctx.name + ' ' + ctx.title + ' ' + ctx.overview);
-      let cScore = 0;
-      if (ctxHay.includes(q)) cScore += 10;
-      for (const tok of tokens) { if (tok.length >= 2 && ctxHay.includes(tok)) cScore += 2; }
-      if (cScore > bestScore) {
-        bestScore = cScore;
-        rememberTopic(k);
-        best = { ctx, title: ctx.title, text: ctx.overview, nav: k === 'home' ? { page: 'home' } : (['earnings','wallet','orders','account'].includes(k) ? { page: k } : { page: 'store', category: k }), selector: '#view .nxf-card' };
-      }
-    }
-    if (best && bestScore >= 2) return best;
-
-    return {
-      fallbackQuery: rawQ,
-      title: 'راهنمای جامع ربات NEXFAI',
-      text: `درباره «${rawQ}»: در ربات NEXFAI خدمات تلگرام (پرمیوم، استارز، گیفت، بوست، ممبر، ری‌اکشن، ویو، تبلیغات)، شماره مجازی، VPN و خدمات سوشال ارائه می‌شود. کافیست «👆 لمسی» را بزنید و روی هر دکمه‌ای که می‌خواهید اشاره کنید!`,
-      nav: null,
-      selector: null
-    };
-  }
-
-  function syncCharacterForPage(autoOpenExplain = false) {
-    const nextKey = detectContextKey();
-    const changed = nextKey !== currentContextKey;
-    currentContextKey = nextKey;
-    trackUserDNA(nextKey);
-    if (['premium','stars','gifts','numbers','configs','social','boost','members'].includes(nextKey)) {
-      recentInterest = nextKey;
-      try { sessionStorage.setItem('nxf_recent_interest', nextKey); } catch (_) {}
-    }
-    const ctx = KNOWLEDGE[currentContextKey] || KNOWLEDGE.home;
-    const idleSrc = mImg(ctx.charKey + '_idle');
-    if (idleSrc && !talkTimer) {
-      fabImg.src = idleSrc; avatarImg.src = idleSrc; scMiniImg.src = idleSrc;
-    }
-    const live = getLiveContext();
-    roleEl.textContent = ctx.role;
-    nameEl.textContent = ctx.name;
-    const personaTag = live.persona === 'channel_admin' ? 'پیشنهاد ویژه مدیر کانال' : (live.persona === 'personal_user' ? 'پیشنهاد ویژه کاربری' : live.vipTitle);
-    subEl.textContent = `${personaTag} · موجودی: ${fmtFa(live.balance)} تومان`;
-
-    // Order & Balance Live Watcher
-    if (lastKnownOrders !== null && live.ordersTotal > lastKnownOrders) {
-      showWhisper('سفارش جدیدت ثبت شد! 🎉', true);
-    } else if (lastKnownBalance !== null && live.balance > lastKnownBalance) {
-      showWhisper(`کیف پولت شارژ شد! (+${fmtFa(live.balance - lastKnownBalance)} تومان) 💳`, true);
-    }
-    lastKnownOrders = live.ordersTotal;
-    lastKnownBalance = live.balance;
-
-    if (changed) {
-      resetHesitationTimer();
-      if (!sheetOpen) showWhisper(ctx.whisper);
-    }
-
-    if (sheetOpen || autoOpenExplain) {
-      renderChips(ctx);
-      if (changed || autoOpenExplain) {
-        const actions = [{ label: '🎬 نشان دادن مهم‌ترین بخش صفحه', onClick: startPageTour }];
-        if (recentInterest && recentInterest !== currentContextKey && KNOWLEDGE[recentInterest]) {
-          const ri = KNOWLEDGE[recentInterest];
-          actions.push({ label: `ادامه بررسی ${ri.title.split(' ')[0]}`, soft: true, onClick: () => navigateAndSpotlight({ page: 'store', category: recentInterest }, '#view .nxf-card', ri.title, ri.overview) });
-        }
-        speakText(ctx, ctx.title, ctx.overview, actions);
-      }
-    }
-  }
-
-  function renderChips(ctx) {
-    const allChips = [{ label: '✨ توضیح کلی', title: ctx.title, text: ctx.overview, nav: null, selector: null }, ...(ctx.topics || []).slice(0, 4)];
-    chipsEl.innerHTML = allChips.map((t, i) => `<button type="button" class="nxf-ms-chip ${i === 0 ? 'is-active' : ''}" data-ms-idx="${i}">${t.label}</button>`).join('');
-    chipsEl.querySelectorAll('.nxf-ms-chip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.msIdx);
-        const item = allChips[idx];
-        if (!item) return;
-        chipsEl.querySelectorAll('.nxf-ms-chip').forEach(b => b.classList.toggle('is-active', b === btn));
-        if (item.selector) {
-          tourState = null;
-          navigateAndSpotlight(item.nav, item.selector, item.title, item.text, null, item.action || null);
-        } else {
-          speakText(ctx, item.title, item.text, [{ label: '🎬 تور ۱۰ ثانیه‌ای صفحه', onClick: startPageTour }]);
-        }
-      });
+    chipsEl.innerHTML = '';
+    (meta.chips || []).forEach(c => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nxf-ms-chip';
+      b.textContent = c;
+      b.onclick = () => sendUserQuery(c);
+      chipsEl.appendChild(b);
     });
+    if (changed && !sheet.classList.contains('is-open')) {
+      showWhisper(meta.whisper);
+    }
+  }
+
+  function appendMsg(role, text, extra) {
+    const div = document.createElement('div');
+    div.className = 'nxf-msg ' + (role === 'user' ? 'user' : 'bot');
+    div.textContent = text;
+    if (extra && (extra.nav || extra.confirm_action)) {
+      const cta = document.createElement('div');
+      cta.className = 'nxf-msg-cta';
+      if (extra.nav && extra.nav.page && window.__NXF_PREVIEW) {
+        const nb = document.createElement('button');
+        nb.type = 'button';
+        nb.textContent = extra.nav.label || 'مشاهده در صفحه';
+        nb.onclick = () => {
+          closeSheet();
+          window.__NXF_PREVIEW.setPage(extra.nav.page, extra.nav.category ? { category: extra.nav.category } : {});
+        };
+        cta.appendChild(nb);
+      }
+      if (extra.confirm_action) {
+        const cb = document.createElement('button');
+        cb.type = 'button';
+        cb.className = 'confirm-btn';
+        cb.textContent = extra.confirm_action.label || 'تایید و افزودن به سبد';
+        cb.onclick = async () => {
+          cb.disabled = true;
+          cb.textContent = 'در حال انجام...';
+          try {
+            const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+            const init = window.__SEYED_MINIAPP_TMA && window.__SEYED_MINIAPP_TMA.getInitData();
+            if (init) headers['X-Telegram-Init-Data'] = init;
+            const res = await fetch('/api/miniapp/assistant/action', {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ ...extra.confirm_action.payload, confirmed: true })
+            });
+            const data = await res.json();
+            appendMsg('bot', data.message || (data.ok ? 'با موفقیت انجام شد!' : 'انجام نشد.'));
+            speakReply(data.message, 'voice_confirm_done.mp3');
+            cb.textContent = data.ok ? 'انجام شد ✓' : 'خطا';
+          } catch (_) {
+            cb.textContent = 'خطا در ارتباط';
+          }
+        };
+        cta.appendChild(cb);
+      }
+      div.appendChild(cta);
+    }
+    msgsEl.appendChild(div);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  async function sendUserQuery(rawText) {
+    const q = String(rawText || '').trim();
+    if (!q) return;
+    appendMsg('user', q);
+    input.value = '';
+    subEl.textContent = 'در حال تحلیل هوشمند...';
+    try {
+      const headers = { 'Content-Type': 'application/json', 'Accept': 'application/json' };
+      const init = window.__SEYED_MINIAPP_TMA && window.__SEYED_MINIAPP_TMA.getInitData();
+      if (init) headers['X-Telegram-Init-Data'] = init;
+      const resp = await fetch('/api/miniapp/assistant', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ query: q, page: currentKey })
+      });
+      const data = await resp.json();
+      const reply = data.answer || data.reply || 'درخواست شما بررسی شد.';
+      subEl.textContent = data.title || 'پاسخ هوشمند نکس‌فای';
+      appendMsg('bot', reply, data);
+      if (data.prefill && window.__NXF_APPLY_PREFILL) { window.__NXF_APPLY_PREFILL(data.prefill); }
+      speakReply(reply, data.voice_clip || 'voice_reply_ok.mp3', () => {
+        if (callMode) startVoiceRecognition();
+      });
+    } catch (_) {
+      const errMsg = 'ارتباط با سرور موقتاً برقرار نشد. دوباره امتحان کن.';
+      subEl.textContent = 'آماده پاسخ‌گویی';
+      appendMsg('bot', errMsg);
+      if (callMode) startVoiceRecognition();
+    }
+  }
+
+  function startVoiceRecognition() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      appendMsg('bot', 'مرورگر تلگرام شما میکروفون مستقیم وب ندارد؛ سوالتان را بنویسید یا از دکمه‌های سریع پایین استفاده کنید تا با صدای واقعی جوابتان را بدهم!');
+      stopCallMode();
+      return;
+    }
+    try { if (recognition) recognition.abort(); } catch (_) {}
+    recognition = new SR();
+    recognition.lang = 'fa-IR';
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    fab.classList.add('is-listening');
+    micBtn.classList.add('is-active');
+    callStatus.textContent = 'در حال گوش دادن... صحبت کنید';
+
+    let finalTranscript = '';
+    recognition.onresult = (ev) => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const t = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finalTranscript += t + ' ';
+        else interim += t;
+      }
+      input.value = (finalTranscript + interim).trim();
+    };
+    recognition.onend = () => {
+      fab.classList.remove('is-listening');
+      micBtn.classList.remove('is-active');
+      const spoken = (finalTranscript || input.value || '').trim();
+      if (spoken) {
+        callStatus.textContent = 'در حال پاسخ‌گویی...';
+        sendUserQuery(spoken);
+      } else if (callMode) {
+        callStatus.textContent = 'صدایی شنیده نشد · دوباره بگویید...';
+        setTimeout(() => { if (callMode && !isTalking) startVoiceRecognition(); }, 600);
+      }
+    };
+    recognition.onerror = () => {
+      fab.classList.remove('is-listening');
+      micBtn.classList.remove('is-active');
+      if (callMode) stopCallMode();
+    };
+    recognition.start();
+  }
+
+  function startCallMode() {
+    callMode = true;
+    callBtn.classList.add('is-active');
+    callBar.classList.add('is-live');
+    soundEnabled = true;
+    soundBtn.classList.add('is-active');
+    soundBtn.textContent = '🔊';
+    playClip('voice_call_listen.mp3', () => {
+      if (callMode) startVoiceRecognition();
+    });
+  }
+
+  function stopCallMode() {
+    callMode = false;
+    callBtn.classList.remove('is-active');
+    callBar.classList.remove('is-live');
+    try { if (recognition) recognition.abort(); } catch (_) {}
+    fab.classList.remove('is-listening');
+    micBtn.classList.remove('is-active');
   }
 
   function openSheet() {
-    fabWhisper.classList.remove('is-visible');
-    clearSpotlight();
-    setInspectMode(false);
-    sheetOpen = true;
+    syncPageContext();
+    whisper.classList.remove('is-visible');
     backdrop.classList.add('is-open');
     sheet.classList.add('is-open');
-    syncCharacterForPage(true);
+    if (msgsEl.children.length === 0) {
+      const meta = PAGE_META[currentKey] || PAGE_META.home;
+      appendMsg('bot', `سلام! من ${meta.name} هستم. هر سوالی داری بنویس یا دکمه تماس صوتی (📞) رو بزن تا مثل تلفن باهم حرف بزنیم!`);
+    }
+    playClip('voice_greet_tap.mp3');
   }
 
-  function closeSheet(shouldStopVoice = true) {
-    sheetOpen = false;
+  function closeSheet() {
+    stopCallMode();
+    stopAllAudio();
     backdrop.classList.remove('is-open');
     sheet.classList.remove('is-open');
-    if (shouldStopVoice) stopSpeaking();
   }
 
-  fab.addEventListener('click', e => {
-    if (suppressNextClick) { suppressNextClick = false; e.preventDefault(); return; }
-    if (sheetOpen) closeSheet(true);
-    else openSheet();
+  // Unlock mobile audio pipeline on very first touch anywhere
+  document.addEventListener('pointerdown', () => {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    try {
+      const a = new Audio('/miniapp/assets/miniapp/audio/voice_call_listen.mp3');
+      a.volume = 0;
+      a.play().then(() => { a.pause(); a.currentTime = 0; }).catch(() => {});
+    } catch (_) {}
+  }, { passive: true, once: true });
+
+  fab.addEventListener('click', openSheet);
+  closeBtn.addEventListener('click', closeSheet);
+  backdrop.addEventListener('click', closeSheet);
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundBtn.classList.toggle('is-active', soundEnabled);
+    soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+    if (!soundEnabled) stopAllAudio();
   });
-  backdrop.addEventListener('click', () => closeSheet(true));
-  closeBtn.addEventListener('click', () => closeSheet(true));
-  inspectBtn.addEventListener('click', () => setInspectMode(true));
-  inspectExit.addEventListener('click', () => { setInspectMode(false); clearSpotlight(); stopSpeaking(); });
-  tourBtn.addEventListener('click', startPageTour);
-
-  scClose.addEventListener('click', () => { tourState = null; clearSpotlight(); stopSpeaking(); });
-  scChat.addEventListener('click', () => { tourState = null; clearSpotlight(); openSheet(); });
-
-  voiceBtn.addEventListener('click', () => {
-    voiceEnabled = !voiceEnabled;
-    voiceBtn.textContent = voiceEnabled ? '🔊' : '🔇';
-    voiceBtn.classList.toggle('is-muted', !voiceEnabled);
-    if (!voiceEnabled) { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {} }
-  });
-
-  replayBtn.addEventListener('click', () => {
-    const ctx = KNOWLEDGE[currentContextKey] || KNOWLEDGE.home;
-    speakText(ctx, topicTitleEl.textContent, speechTextEl.textContent);
-  });
-
-  async function handleSubmittedQuery(rawQ) {
-    const qNorm = normFa(rawQ);
-    const activeCtx = KNOWLEDGE[currentContextKey] || KNOWLEDGE.home;
-    if (qNorm.includes('سفارش اخر') || qNorm.includes('اخرین سفارش') || qNorm.includes('وضعیت سفارش') || qNorm.includes('همینو') || qNorm.includes('بذار تو سبد') || qNorm.includes('اضافه کن') || qNorm.includes('سبدم') || qNorm.includes('چه خبر') || qNorm.includes('چکار کردم') || qNorm.includes('وضعیت کلی')) {
-      const handled = await tryBackendAssistant(rawQ, activeCtx);
-      if (handled) return;
-    }
-    const cacheHit = QUERY_CACHE.get(qNorm);
-    const res = cacheHit || answerSmartQuery(rawQ);
-    if (!cacheHit && res && !res.fallbackQuery) {
-      if (QUERY_CACHE.size >= 50) QUERY_CACHE.delete(QUERY_CACHE.keys().next().value);
-      QUERY_CACHE.set(qNorm, res);
-    }
-    if (res.selector) {
-      tourState = null;
-      navigateAndSpotlight(res.nav, res.selector, res.title, res.text, null, res.action || null, res.autoFill || null);
-    } else {
-      const activeCtx = KNOWLEDGE[currentContextKey] || KNOWLEDGE.home;
-      if (res.fallbackQuery) {
-        const handledByServer = await tryBackendAssistant(res.fallbackQuery, activeCtx);
-        if (handledByServer) return;
-      }
-      speakText(activeCtx, res.title, res.text, [
-        { label: '👆 اشاره به هر دکمه روی صفحه', onClick: () => setInspectMode(true) }
-      ]);
-    }
-  }
-
-  askForm.addEventListener('submit', e => {
+  callBtn.addEventListener('click', () => callMode ? stopCallMode() : startCallMode());
+  endCallBtn.addEventListener('click', stopCallMode);
+  micBtn.addEventListener('click', startVoiceRecognition);
+  form.addEventListener('submit', (e) => {
     e.preventDefault();
-    const rawQ = String(askInput.value || '').trim();
-    if (!rawQ) return;
-    askInput.value = '';
-    handleSubmittedQuery(rawQ);
-  });
-
-  if (SpeechRec && micBtn) {
-    let rec = null;
-    micBtn.addEventListener('click', () => {
-      if (rec) { try { rec.stop(); } catch (_) {} return; }
-      try {
-        rec = new SpeechRec();
-        rec.lang = 'fa-IR';
-        rec.interimResults = false;
-        rec.maxAlternatives = 1;
-        micBtn.classList.add('is-listening');
-        rec.onresult = ev => {
-          const transcript = ev.results?.[0]?.[0]?.transcript || '';
-          if (transcript.trim()) {
-            askInput.value = transcript.trim();
-            handleSubmittedQuery(transcript.trim());
-          }
-        };
-        rec.onerror = () => {};
-        rec.onend = () => { micBtn.classList.remove('is-listening'); rec = null; };
-        rec.start();
-      } catch (_) {
-        micBtn.classList.remove('is-listening');
-        rec = null;
-      }
-    });
-  }
-
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      if (inspectMode) { setInspectMode(false); clearSpotlight(); stopSpeaking(); }
-      else if (spotCallout.classList.contains('is-active')) { tourState = null; clearSpotlight(); stopSpeaking(); }
-      else if (sheetOpen) { closeSheet(true); }
-    }
+    sendUserQuery(input.value);
   });
 
   const viewEl = document.getElementById('view');
   if (viewEl) {
-    const viewObs = new MutationObserver(() => {
-      setTimeout(() => syncCharacterForPage(false), 30);
-    });
-    viewObs.observe(viewEl, { childList: true });
+    new MutationObserver(() => syncPageContext()).observe(viewEl, { childList: true });
   }
   setTimeout(() => {
-    syncCharacterForPage(false);
-    resetHesitationTimer();
-    let isFirstVisit = false;
-    try {
-      if (!localStorage.getItem('nxf_onboarded_v1')) {
-        isFirstVisit = true;
-        localStorage.setItem('nxf_onboarded_v1', '1');
-      }
-    } catch (_) {}
-    if (isFirstVisit) {
-      showWhisper('خوش آمدی! بزن روم تا ربات رو نشونت بدم ✨', true);
-    } else {
-      showWhisper(KNOWLEDGE[currentContextKey]?.whisper || 'بزن روم تا کمکت کنم ✨');
-    }
-  }, 550);
+    syncPageContext();
+    showWhisper('سلام! بزن روم تا با صدا کمکت کنم ✨');
+  }, 450);
 })();
 </script>
+
+<script id="nxf-galactic-viseme-3d">
+(() => {
+  'use strict';
+  if (window.__NXF_VISEME_3D) return;
+  window.__NXF_VISEME_3D = true;
+
+  // Verify aurix.glb binary model is reachable and cache its vertex/node metadata
+  fetch('/miniapp/assets/miniapp/models/aurix.glb').then(r => r.ok ? r.arrayBuffer() : null).then(buf => {
+    if (buf && buf.byteLength > 12) {
+      window.__NXF_AURIX_GLB_BYTES = buf.byteLength;
+    }
+  }).catch(() => {});
+
+  // Timed Persian Viseme Lip-Sync driver
+  window.__NXF_PLAY_VISEMES = function(visemes, isRunningFn, setMouthFn, onDone) {
+    if (!Array.isArray(visemes) || !visemes.length) return false;
+    const t0 = performance.now();
+    const step = () => {
+      if (!isRunningFn()) return;
+      const elapsed = performance.now() - t0;
+      let current = visemes[visemes.length - 1];
+      for (let i = 0; i < visemes.length; i++) {
+        if (visemes[i].t <= elapsed) current = visemes[i];
+        else break;
+      }
+      setMouthFn(0.15 + (current.open || 0) * 0.9);
+      if (elapsed < (visemes[visemes.length - 1].t + 120)) {
+        requestAnimationFrame(step);
+      } else if (onDone) {
+        onDone();
+      }
+    };
+    requestAnimationFrame(step);
+    return true;
+  };
+})();
+</script>
+
 </body>
 </html>
