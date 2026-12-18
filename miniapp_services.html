@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="NEXFAI">
 <meta property="og:description" content="خدمات پریمیوم تلگرام در یک تجربه امن و لوکس">
 <title>NEXFAI PREMIUM</title>
-<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r74-entry">
+<link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-entry-background.webp?v=r101-cream">
 <link rel="preload" as="image" href="/miniapp/assets/icons/nexfai-crystal-mark-transparent.webp">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-package-art.webp">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-premium.webp">
@@ -41,6 +41,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 const loadSdk=()=>{if(sdk()){configure();dispatch('seyed:tma-sdk-ready');return}if(document.querySelector('script[data-nxf-telegram-sdk]'))return;const s=document.createElement('script');s.dataset.nxfTelegramSdk='1';s.src='https://telegram.org/js/telegram-web-app.js?65';s.async=true;s.onload=()=>{configure();dispatch('seyed:tma-sdk-ready')};s.onerror=()=>{window.__SEYED_TMA_SDK_STATUS='unavailable';dispatch('seyed:tma-sdk-ready')};document.head.appendChild(s)};
 loadSdk();
 window.addEventListener('resize',scheduleViewportSync,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleViewportSync()},{passive:true});window.addEventListener('pageshow',scheduleViewportSync,{passive:true});window.addEventListener('focus',scheduleViewportSync,{passive:true});if(window.visualViewport)window.visualViewport.addEventListener('resize',scheduleViewportSync,{passive:true});
+})();
+</script>
+<script id="nxf-force-home-entry-js">
+(() => {
+  'use strict';
+  try {
+    const parts = (location.pathname || '').split('/').filter(Boolean);
+    const last = (parts[parts.length - 1] || '').toLowerCase();
+    const params = new URLSearchParams(location.search || '');
+    const explicitKeep = params.get('keep_route') === '1';
+    if (!explicitKeep && (last === 'referrals' || last === 'referral' || last === 'earnings' || last === 'invite')) {
+      parts[parts.length - 1] = 'home';
+      const nextUrl = '/' + parts.join('/') + (location.search || '') + (location.hash || '');
+      history.replaceState(null, '', nextUrl);
+    }
+  } catch (_) {}
 })();
 </script>
 <script src="/miniapp/assets/miniapp/miniapp-services.nexfai-r100.js?v=20261216-v8" defer onerror="window.dispatchEvent(new CustomEvent('nxf:app-failed',{detail:{reason:'miniapp-js-load'}}))"></script>
@@ -78,6 +94,270 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-reactions.webp" fetchpriority="low">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-views.webp" fetchpriority="low">
 <link rel="preload" as="image" href="/miniapp/assets/icons/reference/home-ads.webp" fetchpriority="low">
+
+<style id="nxf-responsive-perf-css">
+/* === NEXFAI Responsive, Safe-Area & Compact Loading Architecture === */
+html,body{max-width:100%;overflow-x:clip;-webkit-tap-highlight-color:transparent;scroll-behavior:smooth}
+*,*::before,*::after{box-sizing:border-box}
+button,a,[role="button"]{touch-action:manipulation}
+img{max-width:100%;height:auto}
+
+/* Sleek top background sync bar (replaces intrusive full-screen loading) */
+#nxf-bg-progress{
+  position:fixed;top:0;left:0;right:0;height:2.5px;z-index:2147482500;
+  pointer-events:none;opacity:0;transition:opacity .22s ease;overflow:hidden;
+  background:rgba(124,58,237,.12)
+}
+#nxf-bg-progress.is-active{opacity:1}
+#nxf-bg-progress>i{
+  display:block;height:100%;width:42%;border-radius:999px;
+  background:linear-gradient(90deg,transparent,#7C3AED,#F59E0B,#7C3AED,transparent);
+  animation:nxfBgGlide 1.15s cubic-bezier(.4,0,.2,1) infinite
+}
+@keyframes nxfBgGlide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+
+/* Eliminate oversized empty white loading boxes (fixes Invite Friends & Account blank cards) */
+.nxf-loading{
+  min-height:92px!important;height:auto!important;
+  padding:22px 16px!important;margin:8px 0!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:10px!important;
+  border-radius:18px!important;
+  background:linear-gradient(110deg,#ffffff 25%,#f5effc 45%,#ffffff 65%)!important;
+  background-size:220% 100%!important;
+  animation:nxfShimmer 1.45s ease-in-out infinite!important;
+  color:#5B3D84!important;font-size:12.5px!important;font-weight:700!important;
+  border:1px solid rgba(124,58,237,.12)!important
+}
+.nxfw-empty-mini{
+  min-height:48px!important;padding:12px 14px!important;
+  border-radius:12px!important;
+  background:linear-gradient(110deg,#faf7ff 25%,#f1e9fc 45%,#faf7ff 65%)!important;
+  background-size:220% 100%!important;
+  animation:nxfShimmer 1.45s ease-in-out infinite!important
+}
+@keyframes nxfShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* Safe-area & adaptive viewport polish */
+#app{
+  width:100%;max-width:520px;margin-inline:auto;
+  min-height:100dvh;min-height:100vh;
+  padding-top:var(--tg-content-safe-area-inset-top,env(safe-area-inset-top,0px));
+  padding-bottom:calc(82px + var(--tg-safe-area-inset-bottom,env(safe-area-inset-bottom,0px)));
+  overflow-x:clip
+}
+@media (min-width:768px){
+  #app{max-width:560px}
+  #nxf-mascot-sheet{max-width:440px!important;left:50%!important;right:auto!important;transform:translateX(-50%) translateY(18px)!important}
+  #nxf-mascot-sheet.is-open{transform:translateX(-50%) translateY(0)!important}
+}
+@media (max-width:420px){
+  .nxf-exec-tabs{gap:2px!important}
+  .nxf-exec-tab{font-size:8.8px!important;padding:6px 1px!important}
+  .nxf-v10-bento,.nxf-sp-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+  .nxf-v10-cap-bar{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+  .nxf-v10-cap b{font-size:9.6px!important}
+  .nxf-v10-cap small{font-size:8px!important}
+  .nxf-v8-row,.nxf-v9-add-row{flex-wrap:wrap}
+  .nxf-v8-input,.nxf-v9-add-in{min-width:0}
+}
+@media (max-width:340px){
+  .nxf-v10-bento,.nxf-sp-grid{grid-template-columns:1fr!important}
+  .nxf-v10-cap-bar{grid-template-columns:1fr!important}
+}
+/* Ensure mascot sheet never clips behind bottom safe-area or keyboard */
+#nxf-mascot-sheet{
+  max-height:min(88dvh,88vh)!important;
+  max-width:100vw!important;
+  overflow-x:hidden!important;
+  padding-bottom:max(10px,env(safe-area-inset-bottom,0px))!important
+}
+.nxf-exec-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media (prefers-reduced-motion:reduce){
+  #nxf-bg-progress>i,.nxf-loading,.nxfw-empty-mini{animation:none!important}
+}
+</style>
+<script id="nxf-bg-loader-js">
+(() => {
+  'use strict';
+  if (window.__nxfBgLoaderInstalled) return;
+  window.__nxfBgLoaderInstalled = true;
+
+  const origFetch = window.fetch ? window.fetch.bind(window) : null;
+  if (!origFetch) return;
+
+  const CACHE_PREFIX = 'nxf_swr_v1:';
+  const inflight = new Map();
+  let activeCount = 0;
+
+  // Slim top background sync indicator
+  let bar = null;
+  const ensureBar = () => {
+    if (bar && bar.isConnected) return bar;
+    bar = document.getElementById('nxf-bg-progress');
+    if (!bar && document.body) {
+      bar = document.createElement('div');
+      bar.id = 'nxf-bg-progress';
+      bar.setAttribute('aria-hidden', 'true');
+      bar.innerHTML = '<i></i>';
+      document.body.prepend(bar);
+    }
+    return bar;
+  };
+  const setLoading = (delta) => {
+    activeCount = Math.max(0, activeCount + delta);
+    const el = ensureBar();
+    if (el) el.classList.toggle('is-active', activeCount > 0);
+  };
+
+  // Determine if URL is a safe, cacheable read-only Mini App GET endpoint
+  function getTtlMs(urlStr) {
+    if (!urlStr || !urlStr.includes('/api/miniapp/')) return 0;
+    if (/(?:payment|pay|checkout|callback|webhook|logout|auth|verify|captcha)/i.test(urlStr)) return 0;
+    if (/(?:catalog|services|products|config|public|rates)/i.test(urlStr)) return 45000;
+    if (/(?:profile|account|wallet|balance|orders|earnings|referral|notifications|missions|bootstrap)/i.test(urlStr)) return 20000;
+    return 15000;
+  }
+
+  function invalidateApiCache() {
+    try {
+      const toRemove = [];
+      for (let i = 0; i < sessionStorage.length; i++) {
+        const k = sessionStorage.key(i);
+        if (k && k.startsWith(CACHE_PREFIX)) toRemove.push(k);
+      }
+      toRemove.forEach(k => sessionStorage.removeItem(k));
+    } catch (_) {}
+  }
+
+  function readCache(key, ttlMs) {
+    try {
+      const raw = sessionStorage.getItem(CACHE_PREFIX + key);
+      if (!raw) return null;
+      const obj = JSON.parse(raw);
+      if (!obj || typeof obj.t !== 'number' || typeof obj.body !== 'string') return null;
+      const age = Date.now() - obj.t;
+      if (age > Math.max(ttlMs * 3, 120000)) return null; // too stale to serve
+      return { fresh: age <= ttlMs, obj };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeCache(key, status, contentType, body) {
+    if (status < 200 || status >= 300) return;
+    if (!body || body.length > 260000) return; // keep sessionStorage nimble
+    try {
+      sessionStorage.setItem(CACHE_PREFIX + key, JSON.stringify({
+        t: Date.now(), status, ct: contentType || 'application/json', body
+      }));
+    } catch (_) {}
+  }
+
+  async function fetchWithTimeoutAndRetry(input, init, retries = 1, timeoutMs = 12000) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+      let timer = null;
+      const opts = init ? Object.assign({}, init) : {};
+      if (ctrl && !opts.signal) {
+        opts.signal = ctrl.signal;
+        timer = setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, timeoutMs);
+      }
+      try {
+        const res = await origFetch(input, opts);
+        if (timer) clearTimeout(timer);
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < retries) {
+          await new Promise(r => setTimeout(r, 420 * (attempt + 1)));
+          continue;
+        }
+        return res;
+      } catch (err) {
+        if (timer) clearTimeout(timer);
+        lastErr = err;
+        if (attempt < retries && (!init || !init.signal || !init.signal.aborted)) {
+          await new Promise(r => setTimeout(r, 420 * (attempt + 1)));
+          continue;
+        }
+      }
+    }
+    throw lastErr;
+  }
+
+  function makeResponse(obj) {
+    try {
+      return new Response(obj.body, {
+        status: obj.status || 200,
+        headers: { 'Content-Type': obj.ct || 'application/json' }
+      });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  window.fetch = function (input, init) {
+    const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+    const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+
+    // Non-GET mutation to /api/miniapp/*: pass directly and invalidate read cache on completion
+    if (method !== 'GET') {
+      if (urlStr.includes('/api/miniapp/')) {
+        setLoading(1);
+        return origFetch(input, init).then(
+          res => { setLoading(-1); if (res.ok) invalidateApiCache(); return res; },
+          err => { setLoading(-1); throw err; }
+        );
+      }
+      return origFetch(input, init);
+    }
+
+    const ttlMs = getTtlMs(urlStr);
+    if (!ttlMs) return origFetch(input, init);
+
+    const cacheKey = urlStr;
+    const cached = readCache(cacheKey, ttlMs);
+
+    const doNetworkFetch = () => {
+      if (inflight.has(cacheKey)) return inflight.get(cacheKey).then(r => r.clone());
+      setLoading(1);
+      const p = fetchWithTimeoutAndRetry(input, init, 1, 12000)
+        .then(async res => {
+          setLoading(-1);
+          inflight.delete(cacheKey);
+          try {
+            if (res.ok) {
+              const ct = res.headers.get('content-type') || 'application/json';
+              if (ct.includes('json')) {
+                const text = await res.clone().text();
+                writeCache(cacheKey, res.status, ct, text);
+              }
+            }
+          } catch (_) {}
+          return res;
+        })
+        .catch(err => {
+          setLoading(-1);
+          inflight.delete(cacheKey);
+          throw err;
+        });
+      inflight.set(cacheKey, p);
+      return p.then(r => r.clone());
+    };
+
+    // Instant SWR cache hit: serve immediately, silently refresh in background if aging
+    if (cached) {
+      if (!cached.fresh) {
+        doNetworkFetch().catch(() => {});
+      }
+      const fast = makeResponse(cached.obj);
+      if (fast) return Promise.resolve(fast);
+    }
+
+    return doNetworkFetch();
+  };
+
+  window.__nxfInvalidateApiCache = invalidateApiCache;
+})();
+</script>
 </head>
 <body>
 <div id="nxf-entry-splash" role="status" aria-label="NEXFAI PREMIUM — در حال راه‌اندازی فروشگاه">
@@ -108,7 +388,7 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
  const failure=splash.querySelector('.nxf-entry-failure');
  let seen=false;
  try{seen=!!sessionStorage.getItem('nxf_entry_seen');sessionStorage.setItem('nxf_entry_seen','1')}catch(_){}
- const dur=seen?420:1200;
+ const dur=seen?180:650;
  splash.style.setProperty('--nxf-entry-dur',dur+'ms');
  let appReady=false,minTimeReady=false,failed=false,leaving=false;
  const finish=(instant)=>{
@@ -129,7 +409,7 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
  const reduced=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
  if(reduced){minTimeReady=true;finish(true)}
  else window.setTimeout(()=>{minTimeReady=true;finish(false)},dur);
- window.setTimeout(()=>{if(!appReady)fail()},8000);
+ window.setTimeout(()=>{if(!appReady)fail()},6500);
 })();
 </script>
 <div id="app"><main id="view" tabindex="-1" aria-live="polite"></main></div>
@@ -763,7 +1043,7 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
       return true;
     }
 
-    const userMatch = norm.match(/@[a-zA-Z0-9_](3,)/);
+    const userMatch = norm.match(/@[a-zA-Z0-9_]{3,}/);
     const numMatch = norm.match(/\d+/);
     const target = userMatch ? userMatch[0] : '@amir_nexfai';
     const qty = numMatch ? Math.max(1, Number(numMatch[0])) : null;
@@ -1247,6 +1527,31 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
     const t = document.createElement('div'); t.className = 'nxf-v8-toast'; t.textContent = msg;
     document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
   }
+  window.__nxfCopyReliable = async function (txt) {
+    const s = String(txt == null ? '' : txt);
+    if (!s) return false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(s);
+        return true;
+      }
+    } catch (_) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = s;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, s.length);
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (_) {
+      return false;
+    }
+  };
   function loadHist() {
     try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]').slice(0, 5); } catch (_) { return []; }
   }
@@ -1264,8 +1569,8 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
     const homePanel = sheet?.querySelector('[data-exec-panel="home"]');
     const guidePanel = sheet?.querySelector('[data-exec-panel="guide"]');
     const actPanel = sheet?.querySelector('[data-exec-panel="activity"]');
-    const input = document.getElementById('nxf-ms-input');
-    const form = document.getElementById('nxf-ms-form');
+    const input = document.getElementById('nxf-ms-ask-input');
+    const form = document.getElementById('nxf-ms-ask-form');
     const speech = document.getElementById('nxf-ms-speech-text');
     if (!sheet || !tabsBar || !body || !homePanel || sheet.dataset.nxfV8 === '1') return;
     sheet.dataset.nxfV8 = '1';
@@ -1547,15 +1852,24 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
       document.addEventListener('click', () => setTimeout(refreshTip, 180));
     }
 
-    // Tab switching handler covering all 4 tabs cleanly
+    // Unified delegated tab switching handler covering all tabs cleanly (home, tools, special, guide, activity)
     function activateTab(key) {
       tabsBar.querySelectorAll('[data-exec-tab]').forEach(b => b.classList.toggle('is-active', b.getAttribute('data-exec-tab') === key));
       body.querySelectorAll('[data-exec-panel]').forEach(p => { p.hidden = p.getAttribute('data-exec-panel') !== key; });
+      if (key === 'tools') {
+        try { renderBundles(); renderROI(); renderVipPath(); renderCopy(activeStyle || 'friendly'); } catch (_) {}
+      }
+      if (key === 'activity') {
+        try { window.__nxfRefreshSheetUI?.(); } catch (_) {}
+      }
     }
-    toolsTab.addEventListener('click', () => {
-      zap(toolsTab, 440, 8);
-      activateTab('tools');
-      renderBundles(); renderROI(); renderVipPath(); renderCopy('friendly');
+    window.__nxfActivateExecTab = activateTab;
+    tabsBar.addEventListener('click', e => {
+      const btn = e.target.closest('[data-exec-tab]');
+      if (!btn || !tabsBar.contains(btn)) return;
+      const key = btn.getAttribute('data-exec-tab');
+      zap(btn, 400, 8);
+      activateTab(key);
     });
 
     // Calculator 1: Budget Optimizer
@@ -1639,8 +1953,9 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
     });
     toolsPanel.querySelector('#nxf-v8-copy-btn')?.addEventListener('click', async e => {
       zap(e.currentTarget, 460, 10);
-      try { await navigator.clipboard.writeText(copyTa.value); toast('✅ متن تبلیغ و لینک کپی شد!'); }
-      catch (_) { copyTa.select(); try { document.execCommand('copy'); toast('✅ متن تبلیغ کپی شد!'); } catch (__) { toast('متن آماده انتخاب و کپی است'); } }
+      const ok = await window.__nxfCopyReliable(copyTa?.value || '');
+      if (ok) toast('✅ متن تبلیغ و لینک کپی شد!');
+      else { try { copyTa?.focus(); copyTa?.select(); } catch (_) {} toast('متن انتخاب شد؛ دستی کپی کنید'); }
     });
 
     // Keyboard shortcut: press "/" or Ctrl+K to open Assistant & focus command box
@@ -1661,7 +1976,14 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
 })();
 </script><style id="nxf-ai-v9-css">
 .nxf-v9-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
-.nxf-v9-chip{font-size:10px;font-weight:800;color:#4C1D95;background:#F3E8FF;border:1px solid rgba(124,58,237,.28);border-radius:999px;padding:3px 8px;cursor:pointer;direction:ltr}
+.nxf-v9-chip{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:800;color:#4C1D95;background:#F3E8FF;border:1px solid rgba(124,58,237,.28);border-radius:999px;padding:2px 6px 2px 8px;direction:ltr}
+.nxf-v9-chip-use{background:none;border:0;padding:1px 0;color:inherit;font:inherit;cursor:pointer}
+.nxf-v9-chip-del{background:rgba(124,58,237,.14);border:0;color:#6D28D9;width:15px;height:15px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;line-height:1;cursor:pointer;padding:0}
+.nxf-v9-chip-del:hover{background:#EF4444;color:#FFF}
+.nxf-v9-add-row{display:flex;gap:5px;width:100%;margin-top:6px;align-items:center}
+.nxf-v9-add-row[hidden]{display:none!important}
+.nxf-v9-add-in{flex:1;min-width:0;padding:6px 9px;border-radius:9px;border:1.5px solid rgba(124,58,237,.35);background:#FFF;color:#2B0D5C;font-size:11px;font-weight:700;direction:ltr;outline:none}
+.nxf-v9-add-in:focus{border-color:#7C3AED;box-shadow:0 0 0 2px rgba(124,58,237,.15)}
 .nxf-v9-multi{background:linear-gradient(145deg,#FAF5FF,#FFFDF8);border:1.5px solid rgba(124,58,237,.38);border-radius:14px;padding:10px;margin-top:8px}
 .nxf-v9-multi-item{display:flex;justify-content:space-between;align-items:center;font-size:11px;padding:4px 0;border-bottom:1px dashed rgba(124,58,237,.18);color:#2B0D5C}
 .nxf-v9-multi-total{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;color:#4C1D95;margin-top:6px}
@@ -1692,40 +2014,102 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
     const homePanel = sheet?.querySelector('[data-exec-panel="home"]');
     const toolsPanel = sheet?.querySelector('[data-exec-panel="tools"]');
     const actPanel = sheet?.querySelector('[data-exec-panel="activity"]');
-    const input = document.getElementById('nxf-ms-input');
-    const form = document.getElementById('nxf-ms-form');
+    const input = document.getElementById('nxf-ms-ask-input');
+    const form = document.getElementById('nxf-ms-ask-form');
     if (!sheet || !toolsPanel || !homePanel || sheet.dataset.nxfV9 === '1') return;
     sheet.dataset.nxfV9 = '1';
 
-    // 1. Saved Favorite @Handles quick-inserter inside Home Tab
-    const loadHandles = () => { try { return JSON.parse(localStorage.getItem(HANDLES_KEY) || '["@amir_nexfai","@nexfai_channel"]'); } catch (_) { return ['@amir_nexfai','@nexfai_channel']; } };
+    // 1. Saved Favorite @Handles quick-inserter inside Home Tab (Telegram WebView-safe inline form, zero window.prompt)
+    const escAttr = s => String(s || '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const loadHandles = () => {
+      try {
+        const raw = localStorage.getItem(HANDLES_KEY);
+        const arr = raw ? JSON.parse(raw) : ['@amir_nexfai', '@nexfai_channel'];
+        return Array.isArray(arr) ? arr.filter(Boolean).slice(0, 8) : ['@amir_nexfai', '@nexfai_channel'];
+      } catch (_) { return ['@amir_nexfai', '@nexfai_channel']; }
+    };
+    const saveHandles = arr => {
+      try { localStorage.setItem(HANDLES_KEY, JSON.stringify(arr.slice(0, 8))); } catch (_) {}
+    };
     const handleBox = document.createElement('div');
     handleBox.className = 'nxf-v9-chips';
+    const addRow = document.createElement('div');
+    addRow.className = 'nxf-v9-add-row';
+    addRow.hidden = true;
+    addRow.innerHTML = `
+      <input type="text" id="nxf-v9-add-in" class="nxf-v9-add-in" placeholder="@mychannel یا شناسه عددی" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button type="button" id="nxf-v9-add-save" class="nxf-v8-btn is-gold" style="padding:6px 10px;font-size:10.5px;white-space:nowrap">ذخیره</button>
+      <button type="button" id="nxf-v9-add-cancel" class="nxf-v8-btn is-soft" style="padding:6px 8px;font-size:10.5px" title="انصراف">×</button>
+    `;
+    const addIn = addRow.querySelector('#nxf-v9-add-in');
+    const addSaveBtn = addRow.querySelector('#nxf-v9-add-save');
+    const addCancelBtn = addRow.querySelector('#nxf-v9-add-cancel');
+
+    function submitNewHandle() {
+      const raw = en(addIn?.value || '').trim();
+      if (!raw) { toast('⚠️ لطفاً آیدی یا شناسه عددی را وارد کنید'); addIn?.focus(); return; }
+      let clean = raw;
+      const tme = raw.match(/^(?:https?:\/\/)?(?:www\.)?(?:t\.me|telegram\.me)\/([a-zA-Z][a-zA-Z0-9_]{3,})\/?$/i);
+      if (tme) clean = '@' + tme[1];
+      else if (/^\d{5,15}$/.test(raw)) clean = raw;
+      else {
+        const bare = raw.startsWith('@') ? raw.slice(1) : raw;
+        if (!/^[a-zA-Z][a-zA-Z0-9_]{3,}$/.test(bare) || bare.includes('__') || bare.endsWith('_')) {
+          toast('⚠️ آیدی معتبر نیست (حداقل ۴ حرف انگلیسی، بدون فاصله)');
+          addIn?.focus();
+          return;
+        }
+        clean = '@' + bare;
+      }
+      const hs2 = loadHandles().filter(x => x.toLowerCase() !== clean.toLowerCase());
+      hs2.unshift(clean);
+      saveHandles(hs2);
+      if (addIn) addIn.value = '';
+      addRow.hidden = true;
+      renderHandles();
+      zap(handleBox, 420, 8);
+      toast(`✅ آیدی ${clean} ذخیره شد`);
+    }
+
+    addSaveBtn?.addEventListener('click', submitNewHandle);
+    addCancelBtn?.addEventListener('click', () => {
+      if (addIn) addIn.value = '';
+      addRow.hidden = true;
+    });
+    addIn?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submitNewHandle(); }
+      else if (e.key === 'Escape') { addRow.hidden = true; }
+    });
+
     function renderHandles() {
       const hs = loadHandles();
       handleBox.innerHTML = `<span class="nxf-v8-hist-label">آیدی سریع:</span>` +
-        hs.map(h => `<button type="button" class="nxf-v9-chip" data-vh="${h}">${h}</button>`).join('') +
+        hs.map(h => `<span class="nxf-v9-chip"><button type="button" class="nxf-v9-chip-use" data-vh="${escAttr(h)}">${escAttr(h)}</button><button type="button" class="nxf-v9-chip-del" data-del-h="${escAttr(h)}" title="حذف آیدی">×</button></span>`).join('') +
         `<button type="button" class="nxf-v8-hist-chip" id="nxf-v9-add-h">+ افزودن</button>`;
       handleBox.querySelectorAll('[data-vh]').forEach(b => b.addEventListener('click', () => {
         zap(b, 380, 6);
         const h = b.getAttribute('data-vh');
         if (input) {
-          input.value = (input.value.trim() ? input.value.trim() + ' ' : '100 استارز برای ') + h;
+          const cur = input.value.trim();
+          input.value = cur ? (cur.includes(h) ? cur : cur + ' ' + h) : ('100 استارز برای ' + h);
           input.focus();
         }
       }));
-      handleBox.querySelector('#nxf-v9-add-h')?.addEventListener('click', () => {
-        const val = (window.prompt('آیدی تلگرام را وارد کنید (مثلاً @mychannel):') || '').trim();
-        if (!val) return;
-        const clean = val.startsWith('@') ? val : '@' + val;
-        const hs2 = loadHandles().filter(x => x !== clean);
-        hs2.unshift(clean);
-        try { localStorage.setItem(HANDLES_KEY, JSON.stringify(hs2.slice(0, 6))); } catch (_) {}
+      handleBox.querySelectorAll('[data-del-h]').forEach(b => b.addEventListener('click', e => {
+        e.stopPropagation();
+        const target = b.getAttribute('data-del-h');
+        const next = loadHandles().filter(x => x !== target);
+        saveHandles(next);
         renderHandles();
-        toast(`✅ آیدی ${clean} ذخیره شد`);
+        toast(`🗑 آیدی ${target} حذف شد`);
+      }));
+      handleBox.querySelector('#nxf-v9-add-h')?.addEventListener('click', () => {
+        addRow.hidden = !addRow.hidden;
+        if (!addRow.hidden) setTimeout(() => addIn?.focus(), 40);
       });
     }
     homePanel.appendChild(handleBox);
+    homePanel.appendChild(addRow);
     renderHandles();
 
     // 2. Real Multi-Order Parser ("100 استارز و 500 ممبر برای @amir")
@@ -1832,12 +2216,17 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
         const a = loadTodos(); a.splice(Number(el.getAttribute('data-del')), 1); saveTodos(a); renderTodos();
       }));
     }
-    todoBox.querySelector('#nxf-v9-todo-add')?.addEventListener('click', e => {
+    const addTodoFn = (btn) => {
       const inp = todoBox.querySelector('#nxf-v9-todo-in');
       const val = (inp?.value || '').trim(); if (!val) return;
-      zap(e.currentTarget, 380, 6);
+      if (btn) zap(btn, 380, 6);
       const a = loadTodos(); a.unshift({ t: val, d: false }); saveTodos(a.slice(0, 8));
       inp.value = ''; renderTodos();
+      toast('✅ یادداشت اضافه شد');
+    };
+    todoBox.querySelector('#nxf-v9-todo-add')?.addEventListener('click', e => addTodoFn(e.currentTarget));
+    todoBox.querySelector('#nxf-v9-todo-in')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); addTodoFn(todoBox.querySelector('#nxf-v9-todo-add')); }
     });
     renderTodos();
 
@@ -1860,8 +2249,8 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
           'آخرین سفارش‌ها:',
           ...(db?.orders || []).slice(0, 5).map(o => `- ${o.order_code} | ${o.title} | ${fa(o.amount_toman)} تومان`)
         ].join('\n');
-        try { await navigator.clipboard.writeText(txt); toast('✅ گزارش کامل حساب کپی شد!'); }
-        catch (_) { toast('گزارش آماده شد'); }
+        const ok = await (window.__nxfCopyReliable ? window.__nxfCopyReliable(txt) : navigator.clipboard?.writeText(txt).then(() => true).catch(() => false));
+        toast(ok ? '✅ گزارش کامل حساب کپی شد!' : '⚠️ کپی خودکار انجام نشد؛ دوباره تلاش کنید');
       });
       actPanel.appendChild(repBtn);
     }
@@ -1919,9 +2308,9 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
     const capBar = document.createElement('div');
     capBar.className = 'nxf-v10-cap-bar';
     capBar.innerHTML = `
-      <button type="button" class="nxf-v10-cap" data-v10-go="tools" data-v10-tool="0"><b>🧮 ماشین بودجه</b><small>پیشنهاد پکیج</small></button>
-      <button type="button" class="nxf-v10-cap" data-v10-go="tools" data-v10-tool="1"><b>💎 سود دعوت</b><small>شبیه‌ساز زنده</small></button>
-      <button type="button" class="nxf-v10-cap" data-v10-go="tools" data-v10-tool="4"><b>💱 تبدیل‌گر نرخ</b><small>تومان · TON · استارز</small></button>
+      <button type="button" class="nxf-v10-cap" data-v10-go="tools" data-v10-tool-key="budget"><b>🧮 ماشین بودجه</b><small>پیشنهاد پکیج</small></button>
+      <button type="button" class="nxf-v10-cap" data-v10-go="tools" data-v10-tool-key="roi"><b>💎 سود دعوت</b><small>شبیه‌ساز زنده</small></button>
+      <button type="button" class="nxf-v10-cap" data-v10-go="tools" data-v10-tool-key="conv"><b>💱 تبدیل‌گر نرخ</b><small>تومان · TON · استارز</small></button>
     `;
     const pulseEl = homePanel.querySelector('.nxf-v8-pulse');
     if (pulseEl) pulseEl.after(capBar); else homePanel.prepend(capBar);
@@ -1939,13 +2328,13 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
     const boxes = Array.from(toolsPanel.querySelectorAll('.nxf-v8-box'));
     if (boxes.length >= 4) {
       const meta = [
-        { ico: '🧮', title: 'ماشین‌حساب بودجه', sub: 'پکیج با تخفیف VIP' },
-        { ico: '💎', title: 'شبیه‌ساز سود دعوت', sub: 'محاسبه پورسانت' },
-        { ico: '🚀', title: 'مسیر ارتقای VIP', sub: 'پیشرفت تا پلاتینیوم' },
-        { ico: '✍️', title: 'تولید متن تبلیغ', sub: '۳ لحن آماده کپی' },
-        { ico: '💱', title: 'تبدیل‌گر لحظه‌ای', sub: 'استارز · TON · تتر' },
-        { ico: '📊', title: 'صرفه‌جویی عمده', sub: 'مقایسه تکی و سالانه' },
-        { ico: '📝', title: 'یادداشت‌های خرید', sub: 'چک‌لیست خودکار', wide: true }
+        { key: 'budget', ico: '🧮', title: 'ماشین‌حساب بودجه', sub: 'پکیج با تخفیف VIP' },
+        { key: 'roi', ico: '💎', title: 'شبیه‌ساز سود دعوت', sub: 'محاسبه پورسانت' },
+        { key: 'vip', ico: '🚀', title: 'مسیر ارتقای VIP', sub: 'پیشرفت تا پلاتینیوم' },
+        { key: 'copy', ico: '✍️', title: 'تولید متن تبلیغ', sub: '۳ لحن آماده کپی' },
+        { key: 'conv', ico: '💱', title: 'تبدیل‌گر لحظه‌ای', sub: 'استارز · TON · تتر' },
+        { key: 'bulk', ico: '📊', title: 'صرفه‌جویی عمده', sub: 'مقایسه تکی و سالانه' },
+        { key: 'todo', ico: '📝', title: 'یادداشت‌های خرید', sub: 'چک‌لیست خودکار', wide: true }
       ];
 
       const hubHeader = document.createElement('div');
@@ -1955,36 +2344,49 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
       const bento = document.createElement('div');
       bento.className = 'nxf-v10-bento';
 
-      function selectTool(idx, btnEl) {
-        bento.querySelectorAll('.nxf-v10-tile').forEach((t, i) => t.classList.toggle('is-open', i === idx));
-        boxes.forEach((b, i) => {
-          const on = i === idx;
+      function selectToolByKey(key, fireZap) {
+        const tilesNow = Array.from(toolsPanel.querySelectorAll('.nxf-v10-tile'));
+        const boxesNow = Array.from(toolsPanel.querySelectorAll('.nxf-v8-box'));
+        let activeTile = tilesNow.find(t => t.getAttribute('data-tool-key') === key) || tilesNow[0];
+        const activeKey = activeTile ? activeTile.getAttribute('data-tool-key') : key;
+        tilesNow.forEach(t => t.classList.toggle('is-open', t === activeTile));
+        boxesNow.forEach(b => {
+          const on = b.getAttribute('data-tool-key') === activeKey;
           b.classList.toggle('nxf-v10-hidden', !on);
           b.classList.toggle('nxf-v10-active', on);
         });
-        if (btnEl) zap(btnEl, 400, 8);
+        if (fireZap && activeTile) zap(activeTile, 400, 8);
       }
+      window.__nxfSelectBentoTool = selectToolByKey;
+
+      bento.addEventListener('click', e => {
+        const tile = e.target.closest('.nxf-v10-tile');
+        if (!tile || !bento.contains(tile)) return;
+        selectToolByKey(tile.getAttribute('data-tool-key'), true);
+      });
 
       boxes.forEach((box, idx) => {
-        const m = meta[idx] || { ico: '✦', title: 'ابزار هوشمند', sub: 'آماده استفاده' };
+        const m = meta[idx] || { key: 'tool_' + idx, ico: '✦', title: 'ابزار هوشمند', sub: 'آماده استفاده' };
+        box.setAttribute('data-tool-key', m.key);
         const tile = document.createElement('button');
         tile.type = 'button';
         tile.className = 'nxf-v10-tile' + (m.wide ? ' is-wide' : '');
+        tile.setAttribute('data-tool-key', m.key);
         tile.innerHTML = `<span class="nxf-v10-tile-ico">${m.ico}</span><span><b>${m.title}</b><small>${m.sub}</small></span>`;
-        tile.addEventListener('click', () => selectTool(idx, tile));
         bento.appendChild(tile);
       });
 
       toolsPanel.insertBefore(bento, toolsPanel.firstChild);
       toolsPanel.insertBefore(hubHeader, bento);
-      selectTool(0, null); // Show tool #1 cleanly on open
+      selectToolByKey('budget', false); // Show tool #1 cleanly on open
 
-      // Wire the 3 quick capability pills inside Home Tab straight to the exact tool!
+      // Wire the 3 quick capability pills inside Home Tab straight to the exact tool by key!
       capBar.querySelectorAll('[data-v10-go="tools"]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const idx = Number(btn.getAttribute('data-v10-tool') || 0);
-          tabsBar.querySelector('[data-exec-tab="tools"]')?.click();
-          setTimeout(() => selectTool(idx, bento.children[idx]), 90);
+          const key = btn.getAttribute('data-v10-tool-key') || 'budget';
+          if (window.__nxfActivateExecTab) window.__nxfActivateExecTab('tools');
+          else tabsBar.querySelector('[data-exec-tab="tools"]')?.click();
+          setTimeout(() => selectToolByKey(key, true), 60);
         });
       });
     }
@@ -2101,36 +2503,20 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
       }
     ];
 
-    // Append new Bento tiles & boxes seamlessly wired into v10 switcher
-    const allBoxes = Array.from(toolsPanel.querySelectorAll('.nxf-v8-box'));
-    const allTiles = Array.from(bento.querySelectorAll('.nxf-v10-tile'));
-
-    function activateBox(targetBox, targetTile) {
-      toolsPanel.querySelectorAll('.nxf-v10-tile').forEach(t => t.classList.toggle('is-open', t === targetTile));
-      toolsPanel.querySelectorAll('.nxf-v8-box').forEach(b => {
-        const on = b === targetBox;
-        b.classList.toggle('nxf-v10-hidden', !on);
-        b.classList.toggle('nxf-v10-active', on);
-      });
-      if (targetTile) zap(targetTile, 400, 8);
-    }
-
-    // Re-ensure existing v10 tiles also hide newly added boxes when clicked
-    allTiles.forEach((tile, i) => {
-      tile.addEventListener('click', () => activateBox(allBoxes[i], tile));
-    });
-
-    newTools.forEach(nt => {
+    // Append new Bento tiles & boxes wired via stable data-tool-key (delegated in v10)
+    newTools.forEach((nt, idx) => {
+      const key = 'v11_' + idx;
       const box = document.createElement('div');
       box.className = 'nxf-v8-box nxf-v10-hidden';
+      box.setAttribute('data-tool-key', key);
       box.innerHTML = nt.html;
       toolsPanel.appendChild(box);
 
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = 'nxf-v10-tile';
+      tile.setAttribute('data-tool-key', key);
       tile.innerHTML = `<span class="nxf-v10-tile-ico">${nt.ico}</span><span><b>${nt.title}</b><small>${nt.sub}</small></span>`;
-      tile.addEventListener('click', () => activateBox(box, tile));
       bento.appendChild(tile);
     });
 
@@ -2324,7 +2710,7 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
 
   function detectFieldMode(el) {
     if (!el || !['INPUT', 'TEXTAREA'].includes(el.tagName)) return null;
-    if (el.id === 'sp-in' || el.id === 'sp-in2' || el.closest('#nxf-sp-work') || el.id === 'nxf-v11-ck-in' || el.id === 'nxf-v11-bulk-ta' || el.id === 'nxf-ms-input' || el.id === 'nxf-v9-conv-in' || el.id === 'nxf-v8-budget' || el.id === 'nxf-v8-jump-q' || el.id === 'nxf-cart-coupon-input') return null;
+    if (el.id === 'sp-in' || el.id === 'sp-in2' || el.closest('#nxf-sp-work') || el.id === 'nxf-v11-ck-in' || el.id === 'nxf-v11-bulk-ta' || el.id === 'nxf-ms-ask-input' || el.id === 'nxf-ms-input' || el.id === 'nxf-v9-add-in' || el.id === 'nxf-v9-conv-in' || el.id === 'nxf-v8-budget' || el.id === 'nxf-v8-jump-q' || el.id === 'nxf-cart-coupon-input') return null;
     const fk = (el.getAttribute('data-field-key') || el.name || el.id || '').toLowerCase();
     const ph = (el.getAttribute('placeholder') || '').toLowerCase();
     const type = (el.getAttribute('type') || '').toLowerCase();
@@ -2407,7 +2793,7 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
   document.addEventListener('click', e => {
     const btn = e.target.closest('[data-action="cart-checkout"], [data-action="order-submit"], [data-action="service-submit"], [data-action="submit-order"], button[type="submit"]');
     if (!btn) return;
-    if (btn.closest('#nxf-ms-form')) return; // assistant parses natural language commands
+    if (btn.closest('#nxf-ms-ask-form, #nxf-ms-form, .nxf-v9-add-row')) return; // assistant parses natural language commands
     const scope = btn.closest('form, .nxf-cart-page, #view') || document;
     if (!guardContainer(scope)) {
       e.preventDefault();
@@ -2416,7 +2802,7 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
   }, true);
 
   document.addEventListener('submit', e => {
-    if (e.target && e.target.id === 'nxf-ms-form') return;
+    if (e.target && (e.target.id === 'nxf-ms-ask-form' || e.target.id === 'nxf-ms-form')) return;
     if (!guardContainer(e.target)) {
       e.preventDefault();
       e.stopPropagation();
@@ -2473,8 +2859,26 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
     document.body.appendChild(t); setTimeout(() => t.remove(), 2000);
   };
   async function copyTxt(txt) {
-    try { await navigator.clipboard.writeText(txt); toast('✅ کپی شد: ' + (txt.length > 22 ? txt.slice(0,22)+'…' : txt)); }
-    catch (_) { toast('آماده کپی است'); }
+    const s = String(txt == null ? '' : txt);
+    let ok = false;
+    if (window.__nxfCopyReliable) {
+      ok = await window.__nxfCopyReliable(s);
+    } else {
+      try { await navigator.clipboard.writeText(s); ok = true; } catch (_) {}
+      if (!ok) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = s;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+          document.body.appendChild(ta);
+          ta.select();
+          ok = document.execCommand('copy');
+          ta.remove();
+        } catch (_) {}
+      }
+    }
+    toast(ok ? ('✅ کپی شد: ' + (s.length > 22 ? s.slice(0,22)+'…' : s)) : '⚠️ کپی خودکار انجام نشد؛ دوباره تلاش کنید');
   }
 
   function estTgAge(idStr) {
@@ -2921,9 +3325,13 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
     if (toolsPanel) {
       toolsPanel.querySelectorAll('.nxf-v10-tile').forEach(t => { if (banned.some(w => t.textContent.includes(w))) t.remove(); });
       toolsPanel.querySelectorAll('.nxf-v8-box').forEach(b => { if (banned.some(w => b.textContent.includes(w))) b.remove(); });
-      const rem = toolsPanel.querySelectorAll('.nxf-v10-tile').length;
+      const remTiles = Array.from(toolsPanel.querySelectorAll('.nxf-v10-tile'));
       const sm = toolsPanel.querySelector('.nxf-v10-hub-title small');
-      if (sm) sm.textContent = `${rem} ابزار فعال`;
+      if (sm) sm.textContent = `${remTiles.length} ابزار فعال`;
+      const hasOpen = remTiles.some(t => t.classList.contains('is-open'));
+      if (!hasOpen && remTiles.length && window.__nxfSelectBentoTool) {
+        window.__nxfSelectBentoTool(remTiles[0].getAttribute('data-tool-key'), false);
+      }
     }
 
     if (strip) strip.innerHTML = `<span>⚡ ابزارهای ویژه</span><span>فونت · آیکون · استعلام</span>`;
@@ -2962,8 +3370,11 @@ window.addEventListener('resize',scheduleViewportSync,{passive:true});document.a
 
     spTab.addEventListener('click', () => {
       zap(spTab, 400, 10);
-      tabsBar.querySelectorAll('[data-exec-tab]').forEach(b => b.classList.toggle('is-active', b === spTab));
-      body.querySelectorAll('[data-exec-panel]').forEach(p => { p.hidden = p !== spPanel; });
+      if (window.__nxfActivateExecTab) window.__nxfActivateExecTab('special');
+      else {
+        tabsBar.querySelectorAll('[data-exec-tab]').forEach(b => b.classList.toggle('is-active', b === spTab));
+        body.querySelectorAll('[data-exec-panel]').forEach(p => { p.hidden = p !== spPanel; });
+      }
       renderSpecial();
     });
   }
