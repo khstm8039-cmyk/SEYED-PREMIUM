@@ -148,7 +148,7 @@ const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 const normalize=value=>String(value??'').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s_\-]+/g,'').trim();
 const formatNumber=value=>{const n=Number(value||0);return Number.isFinite(n)?new Intl.NumberFormat('en-US').format(n):'—'};
 const formatMoney=(value,currency='تومان')=>`${formatNumber(value)} ${escapeHtml(currency||'تومان')}`;
-const imagePath=name=>{const clean=String(name||'').replace(/^\/+/, '').replace(/^icons\//, '');return `/miniapp/assets/icons/${clean}?v=20261224-v32`;};
+const imagePath=name=>{const clean=String(name||'').replace(/^\/+/, '').replace(/^icons\//, '');return `/miniapp/assets/icons/${clean}?v=20261224-v34`;};
 function initData(){try{return window.__SEYED_MINIAPP_TMA?.getInitData?.()||window.Telegram?.WebApp?.initData||''}catch(_){return ''}}
 async function api(path,options={}){
  const method=String(options.method||'GET').toUpperCase();
@@ -8178,12 +8178,7 @@ window.__NXF_PREVIEW={setPage,getState:()=>state,render,renderAdminHub,openCart,
     const obs = new MutationObserver(enhanceReferralDom);
     obs.observe(view, { childList: true, subtree: true });
 
-    // Open directly on the Referral ("دعوت") page so the user sees it immediately in Canvas
-    setTimeout(() => {
-      if (window.__NXF_PREVIEW) {
-        window.__NXF_PREVIEW.setPage('earnings', { push: false });
-      }
-    }, 120);
+    // Keep initial entry strictly on Home page (never auto-redirect to earnings).
   }, 40);
 })();
 
