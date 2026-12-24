@@ -148,7 +148,7 @@ const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 const normalize=value=>String(value??'').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\s_\-]+/g,'').trim();
 const formatNumber=value=>{const n=Number(value||0);return Number.isFinite(n)?new Intl.NumberFormat('en-US').format(n):'—'};
 const formatMoney=(value,currency='تومان')=>`${formatNumber(value)} ${escapeHtml(currency||'تومان')}`;
-const imagePath=name=>{const clean=String(name||'').replace(/^\/+/, '').replace(/^icons\//, '');return `/miniapp/assets/icons/${clean}?v=20261224-v34`;};
+const imagePath=name=>{const clean=String(name||'').replace(/^\/+/, '').replace(/^icons\//, '');return `/miniapp/assets/icons/${clean}?v=20261224-v35`;};
 function initData(){try{return window.__SEYED_MINIAPP_TMA?.getInitData?.()||window.Telegram?.WebApp?.initData||''}catch(_){return ''}}
 async function api(path,options={}){
  const method=String(options.method||'GET').toUpperCase();
@@ -396,7 +396,7 @@ async function getProducts(){
 }
 function renderTonInfo(){const view=$('#view');if(!view)return;view.innerHTML=`<section class="nxf-page">${headerTitle('خرید رمز ارز','درخواست خرید TON')}<div class="nxf-ton-panel"><div class="nxf-ton-panel-title">درخواست خرید TON</div><p>در نسخه فعلی، درخواست خرید TON از طریق منوی اصلی ربات انجام می‌شود. قیمت زنده، پرداخت و انتقال خودکار فعال نیست و درخواست‌ها پس از ثبت، به‌صورت دستی توسط مدیر بررسی می‌شوند.</p><div class="nxf-ton-status-grid"><div><small>قیمت زنده</small><strong>فعال نیست</strong></div><div><small>پرداخت و انتقال</small><strong>دستی</strong></div><div><small>بررسی درخواست</small><strong>توسط مدیر</strong></div></div><button class="nxf-primary" data-action="return-to-bot">بازگشت به ربات برای ثبت درخواست</button><small class="nxf-ton-footnote">پس از بستن مینی‌اپ، از منوی ربات گزینه «خرید رمز ارز» را انتخاب کنید.</small></div></section>`}
 function premiumMonths(product){
- const value=String(product?.name||product?.button_text||'').replace(/[0-9]/g,d=>'0123456789'.indexOf(d));
+ const value=String(product?.name||product?.button_text||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
  const match=value.match(/(?:^|\D)(1|3|6|12)\s*(?:ماه(?:ه)?|months?|mo\b)/i);
  return match?Number(match[1]):0;
 }
@@ -1181,7 +1181,7 @@ function clickAction(target){const action=target.dataset.action;if(!action)retur
  }
  if(action==='yt-svc-filter'){state.ytServiceKey=target.dataset.ytkey||'all';state.tubexMood='select';renderStore();setTimeout(()=>{if(state.tubexMood==='select')state.tubexMood='idle';},800);return}
  if(action==='admin-yt-toggle'){const pid=Number(target.dataset.id)||0,nextAct=target.dataset.active!=='1';api('/api/miniapp/admin/products/'+pid,{method:'PATCH',body:{active:nextAct}}).then(()=>{state.products=null;showToast('وضعیت سرویس یوتیوب ذخیره شد.');renderAdminHub('youtube');}).catch(e=>showToast(e.message||'خطا در تغییر وضعیت'));return}
- if(action==='admin-yt-price'){const pid=Number(target.dataset.id)||0,raw=String($('#nxf-adm-yt-price-'+pid)?.value||'').replace(/[0-9]/g,d=>'0123456789'.indexOf(d)).trim();if(!/^[0-9]{1,10}$/.test(raw)){showToast('مبلغ معتبر وارد کنید.');return}api('/api/miniapp/admin/products/'+pid,{method:'PATCH',body:{price:Number(raw)}}).then(()=>{state.products=null;showToast('قیمت سرویس یوتیوب ذخیره شد.');renderAdminHub('youtube');}).catch(e=>showToast(e.message||'خطا در ذخیره قیمت'));return}
+ if(action==='admin-yt-price'){const pid=Number(target.dataset.id)||0,raw=String($('#nxf-adm-yt-price-'+pid)?.value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();if(!/^[0-9]{1,10}$/.test(raw)){showToast('مبلغ معتبر وارد کنید.');return}api('/api/miniapp/admin/products/'+pid,{method:'PATCH',body:{price:Number(raw)}}).then(()=>{state.products=null;showToast('قیمت سرویس یوتیوب ذخیره شد.');renderAdminHub('youtube');}).catch(e=>showToast(e.message||'خطا در ذخیره قیمت'));return}
  if(action==='vpn-motion-toggle'){state.vpnCalmMotion=!state.vpnCalmMotion;renderStore();return}
  if(action==='vyra-tap'){state.vyraState='idle';state.vyraBubble='VYRA: اتصال پایدار بر اساس سرورهای فعال و سالم کنترل می‌شود.';renderStore();return}
  if(action==='vpn-tab'){state.vpnTab=target.dataset.tab||'store';if(state.vpnTab==='my_configs')r100VpnLoadSubs(true);if(state.vpnTab==='admin')r100VpnLoadAdmin(true);renderStore();return}
@@ -1606,11 +1606,11 @@ function clickAction(target){const action=target.dataset.action;if(!action)retur
  }
  if(action==='admin-tk-save-svc'){
   const skey=target.dataset.key||'';
-  const base=Number(String($('#nxf-adm-tk-base-'+skey)?.value||'0').replace(/[0-9]/g,d=>'0123456789'.indexOf(d))||0);
-  const fee=Number(String($('#nxf-adm-tk-fee-'+skey)?.value||'0').replace(/[0-9]/g,d=>'0123456789'.indexOf(d))||0);
-  const disc=Number(String($('#nxf-adm-tk-disc-'+skey)?.value||'0').replace(/[0-9]/g,d=>'0123456789'.indexOf(d))||0);
-  const mn=Number(String($('#nxf-adm-tk-min-'+skey)?.value||'1').replace(/[0-9]/g,d=>'0123456789'.indexOf(d))||1);
-  const mx=Number(String($('#nxf-adm-tk-max-'+skey)?.value||'1000000').replace(/[0-9]/g,d=>'0123456789'.indexOf(d))||1000000);
+  const base=Number(String($('#nxf-adm-tk-base-'+skey)?.value||'0').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))||0);
+  const fee=Number(String($('#nxf-adm-tk-fee-'+skey)?.value||'0').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))||0);
+  const disc=Number(String($('#nxf-adm-tk-disc-'+skey)?.value||'0').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))||0);
+  const mn=Number(String($('#nxf-adm-tk-min-'+skey)?.value||'1').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))||1);
+  const mx=Number(String($('#nxf-adm-tk-max-'+skey)?.value||'1000000').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))||1000000);
   const act=target.dataset.toggle==='1'?(target.dataset.active!=='1'):(target.dataset.active==='1');
   api('/api/miniapp/admin/tiktok/services',{method:'POST',body:{service_key:skey,base_price_toman:base,ad_budget_fee_percent:fee,discount_percent:disc,min_amount:mn,max_amount:mx,is_active:act}}).then(()=>{state.tkCatalog=null;showToast('سرویس تیک‌تاک ذخیره شد.');renderAdminHub('tiktok');}).catch(e=>showToast(e.message||'خطا در ذخیره سرویس'));
   return;
@@ -1698,6 +1698,20 @@ const v=r100ValidateProductForm(prod);if(isYt&&v.ok){const dv=state.serviceFormD
  if(action==='admin-support-reply'){const tid=Number(target.dataset.id)||0,msg=String($('#nxf-adm-sup-rep-'+tid)?.value||'').trim();api('/api/miniapp/admin/support/'+tid+'/reply',{method:'POST',body:{message:msg}}).then(()=>{showToast('پاسخ مدیر ارسال شد.');renderAdminHub('support');}).catch(e=>showToast(e.message||'خطا در ارسال پاسخ'));return}
  if(action==='special-service'){setPage('store',{category:target.dataset.category});return}
  if(action==='return-to-bot'){showToast('برای ثبت درخواست TON، از منوی چت ربات استفاده کنید؛ برای خروج از این پنجره دکمه × تلگرام را بزنید.');return}
+ if(action==='cx-pick-coin'){const cx=nxfCxEnsureState();const c=nxfCxCoin(target.dataset.coin);cx.coin=c.key;cx.network=c.networks[0].id;cx.amount=String(c.presets[1]||c.presets[0]);cx.err='';cx.confirmed=false;nxfCxRerender();return}
+ if(action==='cx-pick-net'){const cx=nxfCxEnsureState();cx.network=target.dataset.net||'TON';cx.err='';cx.confirmed=false;nxfCxRerender();return}
+ if(action==='cx-mode'){const cx=nxfCxEnsureState();const next=target.dataset.mode||'coin';if(cx.mode!==next){cx.mode=next;const c=nxfCxCoin(cx.coin);cx.amount=String(next==='toman'?c.tomanPresets[0]:c.presets[1]||c.presets[0]);}cx.err='';nxfCxRerender();return}
+ if(action==='cx-preset'){const cx=nxfCxEnsureState();cx.amount=String(target.dataset.val||'');cx.err='';nxfCxRerender();return}
+ if(action==='cx-paste-addr'){const cx=nxfCxEnsureState();if(navigator.clipboard&&navigator.clipboard.readText){navigator.clipboard.readText().then(t=>{const cleaned=nxfCxSanitizeAddr(t);if(!cleaned){showToast('کلیپ‌بورد خالی است');return;}cx.address=cleaned;cx.err='';cx.confirmed=false;nxfCxRerender();const calc=nxfCxCalc(cx);showToast(calc.validAddr?'آدرس معتبر چسبانده شد ✓':'آدرس چسبانده شد — لطفاً بررسی کنید');}).catch(()=>showToast('دسترسی به کلیپ‌بورد مجاز نیست؛ آدرس را دستی وارد کنید'));}else{showToast('آدرس را در کادر وارد کنید');}return}
+ if(action==='cx-clear-addr'){const cx=nxfCxEnsureState();cx.address='';cx.err='';cx.confirmed=false;nxfCxRerender();setTimeout(()=>document.getElementById('nxf-cx-address')?.focus(),20);return}
+ if(action==='cx-switch-net'){const cx=nxfCxEnsureState();const toNet=target.dataset.net||'';const c=nxfCxCoin(cx.coin);if(c.networks.some(n=>n.id===toNet)){cx.network=toNet;cx.err='';cx.confirmed=false;nxfCxRerender();showToast(`شبکه به ${toNet} تغییر کرد`);}return}
+ if(action==='cx-toggle-confirm'){const cx=nxfCxEnsureState();cx.confirmed=!cx.confirmed;nxfCxRerender();return}
+ if(action==='cx-pay'){const cx=nxfCxEnsureState();cx.payMethod=target.dataset.pay||'card_to_card';nxfCxRerender();return}
+ if(action==='cx-goto-step'){const cx=nxfCxEnsureState();const to=Number(target.dataset.step)||1;if(to>=3){const calc=nxfCxCalc(cx);if(!calc.validAmt||!calc.validAddr){cx.step=2;cx.err=!calc.validAmt?`مقدار مجاز بین ${nxfCxFmtCoin(calc.coin.minCoin)} تا ${formatNumber(calc.coin.maxCoin)} ${calc.coin.symbol} است.`:(calc.addrCheck.msg||`آدرس کیف پول ${calc.net.label} معتبر نیست.`);nxfCxRerender();return}}cx.step=to;cx.err='';nxfCxRerender();return}
+ if(action==='cx-next'){const cx=nxfCxEnsureState();if(cx.step===1){cx.step=2;cx.err='';nxfCxRerender();return}if(cx.step===2){const calc=nxfCxCalc(cx);if(!calc.validAmt){cx.err=`مقدار مجاز بین ${nxfCxFmtCoin(calc.coin.minCoin)} تا ${formatNumber(calc.coin.maxCoin)} ${calc.coin.symbol} است.`;nxfCxRerender();return}if(!calc.validAddr){cx.err='لطفاً آدرس کیف پول را وارد کنید.';nxfCxRerender();return}cx.step=3;cx.err='';nxfCxRerender();return}}
+ if(action==='cx-prev'){const cx=nxfCxEnsureState();if(cx.step>1){cx.step-=1;cx.err='';nxfCxRerender();}return}
+ if(action==='cx-submit'){nxfCxSubmitOrder();return}
+ if(action==='cx-reset'){state.cx=null;nxfCxEnsureState();nxfCxRerender();return}
  
  if(action==='cart'){openCart();return}
  if(action==='cart-close'){closeCart();return}
@@ -1932,7 +1946,7 @@ document.addEventListener('input',event=>{
  }
  if(event.target&&event.target.id==='nxf-bs-qty-inp'){
   const raw=String(event.target.value||'');
-  const clean=raw.replace(/[^\d0-90-9]/g,'').replace(/[0-9]/g,d=>'0123456789'.indexOf(d)).replace(/[0-9]/g,d=>'0123456789'.indexOf(d)).slice(0,5);
+  const clean=raw.replace(/[^\d۰-۹٠-٩]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).slice(0,5);
   if(raw!==clean) event.target.value=clean;
   state.boostQtyDraft=clean;
   if(window.__nxfBsRaf) cancelAnimationFrame(window.__nxfBsRaf);
@@ -2152,7 +2166,7 @@ function r100ValidateField(field,rawVal){
   if(!/^https?:\/\/.+/i.test(val)&&!/^t\.me\/.+/i.test(val))return 'لینک معتبر وارد کنید (مثلاً https://t.me/...).';
  }
  if(field.type==='number'){
-  const n=Number(val.replace(/[0-9]/g,d=>'0123456789'.indexOf(d)));
+  const n=Number(val.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
   const min=field.min!==undefined?Number(field.min):1;
   const max=field.max!==undefined?Number(field.max):9999;
   if(!Number.isFinite(n)||n<min||n>max)return `مقدار باید عددی بین ${formatNumber(min)} تا ${formatNumber(max)} باشد.`;
@@ -2773,7 +2787,7 @@ function r100RenderPremium(svc,products){
  </section>`;
 }
 function r100NormalizeDigits(val){
- return String(val||'').replace(/[0-9]/g,d=>String('0123456789'.indexOf(d))).replace(/[0-9]/g,d=>String('0123456789'.indexOf(d)));
+ return String(val||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
 }
 function r100CrystalStarSvg(cls='nxf-str-star-svg'){
  return `<svg class="${cls}" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -2881,7 +2895,7 @@ function r100StarsUnitPrice(products){
  }
  const p100=list.find(p=>Number(p.price||0)>0);
  if(p100&&Number(p100.price)>0){
-  const m=String(p100.name||'').replace(/[0-9]/g,d=>'0123456789'.indexOf(d)).match(/(\d[\d,]*)/);
+  const m=String(p100.name||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/(\d[\d,]*)/);
   const n=m?Number(m[1].replace(/,/g,'')):0;
   if(n>0)return Number(p100.price)/n;
  }
@@ -4054,8 +4068,8 @@ function r100MatchMemberService(prod,svcKey){
 }
 function nxfCleanDigits(val){
  return String(val||'')
-  .replace(/[0-9]/g,d=>String('0123456789'.indexOf(d)))
-  .replace(/[0-9]/g,d=>String('0123456789'.indexOf(d)))
+  .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
   .replace(/[^\d]/g,'');
 }
 const NXF_MEMBERS_TERMS_NOTE='این سرویس‌ها تا زمانی که توسط تلگرام شناسایی نشوند، بدون ریزش باقی می‌مانند. از آنجا که تلگرام همواره در حال به‌روزرسانی الگوریتم‌های خود است، مدت زمان دقیق شناسایی قابل پیش‌بینی نیست؛ بنابراین ممکن است یک سرویس 1 ماه، 6 ماه یا حتی بیشتر بدون ریزش باقی بماند.';
@@ -7010,23 +7024,496 @@ function r100RenderSocial(svc,products){
  </section>`;
 }
 
+/* NEXFAI v41 Clean & Simple Crypto Purchase Wizard — No Clutter, No Address Length Limits */
+const NXF_CRYPTO_COINS = [
+ {
+  key:'ton', symbol:'TON', name:'تون‌کوین', tag:'محبوب تلگرام', theme:'is-sapphire',
+  icon:'icons/mini/mini-coin-ton.webp',
+  networks:[
+   {
+    id:'TON', label:'شبکه TON', shortLabel:'TON', fee:'',
+    placeholder:'آدرس کیف پول TON',
+    needsMemo:true
+   }
+  ],
+  presets:[0.1, 1, 5, 10],
+  tomanPresets:[1000000, 2500000, 5000000, 10000000],
+  refRateToman:480000,
+  minCoin:0.1, maxCoin:5000,
+  needsMemo:true
+ },
+ {
+  key:'usdt', symbol:'USDT', name:'تتر', tag:'ارز پایدار', theme:'is-emerald',
+  icon:'icons/mini/mini-coin-usdt.webp',
+  networks:[
+   {
+    id:'TRC20', label:'TRC20', shortLabel:'TRC20', fee:'1 USDT',
+    placeholder:'آدرس کیف پول TRC20',
+    needsMemo:false
+   },
+   {
+    id:'TON', label:'TON', shortLabel:'TON', fee:'1 USDT',
+    placeholder:'آدرس کیف پول TON',
+    needsMemo:true
+   },
+   {
+    id:'BEP20', label:'BEP20', shortLabel:'BEP20', fee:'1 USDT',
+    placeholder:'آدرس کیف پول BEP20',
+    needsMemo:false
+   }
+  ],
+  presets:[1, 10, 25, 50],
+  tomanPresets:[1000000, 2500000, 5000000, 10000000],
+  refRateToman:86000,
+  minCoin:1, maxCoin:20000,
+  needsMemo:false
+ },
+ {
+  key:'trx', symbol:'TRX', name:'ترون', tag:'سریع و به‌صرفه', theme:'is-ruby',
+  icon:'icons/mini/mini-coin-trx.webp',
+  networks:[
+   {
+    id:'TRC20', label:'TRC20', shortLabel:'TRC20', fee:'1 TRX',
+    placeholder:'آدرس کیف پول TRC20',
+    needsMemo:false
+   }
+  ],
+  presets:[1.5, 50, 100, 250],
+  tomanPresets:[1000000, 2500000, 5000000, 10000000],
+  refRateToman:21000,
+  minCoin:1.5, maxCoin:100000,
+  needsMemo:false
+ },
+ {
+  key:'dogs', symbol:'DOGS', name:'داگز', tag:'ترند تلگرام', theme:'is-royal',
+  icon:'icons/mini/mini-coin-dogs.webp',
+  networks:[
+   {
+    id:'TON', label:'TON', shortLabel:'TON', fee:'150 DOGS',
+    placeholder:'آدرس کیف پول TON',
+    needsMemo:true
+   }
+  ],
+  presets:[5000, 10000, 25000, 50000],
+  tomanPresets:[500000, 1000000, 2500000, 5000000],
+  refRateToman:55,
+  minCoin:5000, maxCoin:5000000,
+  needsMemo:true
+ }
+];
+
+function nxfCxSanitizeAddr(raw){
+ let s=String(raw||'')
+  .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g,'')
+  .replace(/\s+/g,'')
+  .trim();
+ s=s.replace(/^(tron:|ethereum:|ton:\/\/transfer\/|ton:)/i,'').split('?')[0];
+ return s;
+}
+
+function nxfCxValidateAddr(coinObj, netObj, rawAddr){
+ const addr=nxfCxSanitizeAddr(rawAddr);
+ if(!addr) return {ok:false, state:'empty', badge:netObj.label, msg:'', switchTo:''};
+
+ const isTronLook=/^T[1-9A-HJ-NP-Za-km-z]{25,40}$/.test(addr);
+ const isEvmLook=/^0x[a-fA-F0-9]{40}$/.test(addr);
+ const isTonLook=/^(UQ|EQ|kQ|0Q)[A-Za-z0-9_-]{46}$/.test(addr) || /^(-?1|0):[a-fA-F0-9]{64}$/.test(addr);
+
+ if(netObj.id==='TRC20' && isEvmLook && coinObj.networks.some(n=>n.id==='BEP20')){
+  return {ok:true,state:'warn',badge:'BEP20؟',msg:'این آدرس شبیه شبکه BEP20 است.',switchTo:'BEP20'};
+ }
+ if(netObj.id==='TRC20' && isTonLook && coinObj.networks.some(n=>n.id==='TON')){
+  return {ok:true,state:'warn',badge:'TON؟',msg:'این آدرس شبیه شبکه TON است.',switchTo:'TON'};
+ }
+ if(netObj.id==='TON' && isTronLook && coinObj.networks.some(n=>n.id==='TRC20')){
+  return {ok:true,state:'warn',badge:'TRC20؟',msg:'این آدرس شبیه شبکه TRC20 است.',switchTo:'TRC20'};
+ }
+ if(netObj.id==='TON' && isEvmLook && coinObj.networks.some(n=>n.id==='BEP20')){
+  return {ok:true,state:'warn',badge:'BEP20؟',msg:'این آدرس شبیه شبکه BEP20 است.',switchTo:'BEP20'};
+ }
+ if(netObj.id==='BEP20' && isTronLook && coinObj.networks.some(n=>n.id==='TRC20')){
+  return {ok:true,state:'warn',badge:'TRC20؟',msg:'این آدرس شبیه شبکه TRC20 است.',switchTo:'TRC20'};
+ }
+ if(netObj.id==='BEP20' && isTonLook && coinObj.networks.some(n=>n.id==='TON')){
+  return {ok:true,state:'warn',badge:'TON؟',msg:'این آدرس شبیه شبکه TON است.',switchTo:'TON'};
+ }
+
+ return {ok:true,state:'ok',badge:netObj.id,msg:'',switchTo:''};
+}
+
+function nxfCxEnsureState(){
+ if(!state.cx){
+  state.cx = {
+   step: 1,
+   coin: 'ton',
+   network: 'TON',
+   mode: 'coin',
+   amount: '10',
+   address: '',
+   memo: '',
+   payMethod: 'card_to_card',
+   confirmed: true,
+   busy: false,
+   err: '',
+   submitted: null
+  };
+ }
+ return state.cx;
+}
+function nxfCxCoin(key){
+ return NXF_CRYPTO_COINS.find(c=>c.key===key) || NXF_CRYPTO_COINS[0];
+}
+function nxfCxNet(coinObj, netId){
+ return (coinObj.networks||[]).find(n=>n.id===netId) || coinObj.networks[0];
+}
+function nxfCxCleanNum(v){
+ return r100NormalizeDigits(String(v||'')).replace(/[^0-9.]/g,'');
+}
+function nxfCxCalc(cx){
+ const coin = nxfCxCoin(cx.coin);
+ const net = nxfCxNet(coin, cx.network);
+ const raw = parseFloat(nxfCxCleanNum(cx.amount)) || 0;
+ let coinAmt = 0, tomanAmt = 0;
+ if(cx.mode === 'toman'){
+  tomanAmt = raw;
+  coinAmt = coin.refRateToman > 0 ? (raw / coin.refRateToman) : 0;
+ }else{
+  coinAmt = raw;
+  tomanAmt = Math.round(raw * coin.refRateToman);
+ }
+ const validAmt = coinAmt >= coin.minCoin && coinAmt <= coin.maxCoin;
+ const addr = nxfCxSanitizeAddr(cx.address);
+ const addrCheck = nxfCxValidateAddr(coin, net, addr);
+ const validAddr = addr.length > 0;
+ const needsMemo = !!(net.needsMemo ?? coin.needsMemo);
+ return { coin, net, raw, coinAmt, tomanAmt, validAmt, addr, addrCheck, validAddr, needsMemo };
+}
+function nxfCxFmtCoin(n){
+ if(!Number.isFinite(n) || n <= 0) return '0';
+ if(n >= 100) return formatNumber(Math.round(n));
+ return (Math.round(n * 100) / 100).toString();
+}
+function nxfCxShortAddr(a){
+ const s = nxfCxSanitizeAddr(a);
+ if(s.length <= 20) return s;
+ return s.slice(0, 9) + '…' + s.slice(-9);
+}
+function nxfCxUpdateAddrUi(cx, calc){
+ const wrap = document.getElementById('nxf-cx-addr-box');
+ if(wrap){
+  wrap.classList.toggle('is-ok', calc.addrCheck.state==='ok');
+  wrap.classList.toggle('is-bad', false);
+ }
+ const badge = document.getElementById('nxf-cx-addr-badge');
+ if(badge){
+  badge.className = 'nxf-cx-addr-badge ' + (calc.addrCheck.state==='ok'?'is-ok':'');
+  badge.textContent = calc.net.id;
+ }
+ const clearBtn = document.getElementById('nxf-cx-clear-btn');
+ if(clearBtn) clearBtn.style.display = calc.addr ? 'inline-flex' : 'none';
+ const statusEl = document.getElementById('nxf-cx-addr-status');
+ if(statusEl){
+  if(calc.addrCheck.state==='warn' && calc.addrCheck.switchTo){
+   statusEl.style.display = 'flex';
+   statusEl.className = 'nxf-cx-addr-status';
+   statusEl.innerHTML = `<span>${escapeHtml(calc.addrCheck.msg)}</span><button type="button" class="nxf-cx-switch-btn" data-action="cx-switch-net" data-net="${escapeHtml(calc.addrCheck.switchTo)}">تغییر به ${escapeHtml(calc.addrCheck.switchTo)}</button>`;
+  }else{
+   statusEl.style.display = 'none';
+   statusEl.innerHTML = '';
+  }
+ }
+}
+function nxfCxBindLiveInputs(){
+ const amtEl = document.getElementById('nxf-cx-amount');
+ if(amtEl && !amtEl.dataset.cxBound){
+  amtEl.dataset.cxBound = '1';
+  amtEl.addEventListener('input', ()=>{
+   const cx = nxfCxEnsureState();
+   cx.amount = amtEl.value;
+   cx.err = '';
+   const calc = nxfCxCalc(cx);
+   const estEl = document.getElementById('nxf-cx-est-val');
+   if(estEl){
+    estEl.textContent = cx.mode === 'toman'
+     ? `≈ ${nxfCxFmtCoin(calc.coinAmt)} ${calc.coin.symbol}`
+     : `≈ ${formatNumber(calc.tomanAmt)} تومان`;
+   }
+   const boxEl = amtEl.closest('.nxf-st-input-box');
+   if(boxEl) boxEl.classList.toggle('has-error', !!(cx.amount && !calc.validAmt));
+   const errEl = document.getElementById('nxf-cx-inline-err');
+   if(errEl) errEl.textContent = '';
+  });
+ }
+ const addrEl = document.getElementById('nxf-cx-address');
+ if(addrEl && !addrEl.dataset.cxBound){
+  addrEl.dataset.cxBound = '1';
+  const applyAddr = ()=>{
+   const cx = nxfCxEnsureState();
+   const clean = nxfCxSanitizeAddr(addrEl.value);
+   if(addrEl.value !== clean) addrEl.value = clean;
+   cx.address = clean;
+   cx.err = '';
+   const calc = nxfCxCalc(cx);
+   nxfCxUpdateAddrUi(cx, calc);
+   const errEl = document.getElementById('nxf-cx-inline-err');
+   if(errEl) errEl.textContent = '';
+  };
+  addrEl.addEventListener('input', applyAddr);
+  addrEl.addEventListener('paste', ()=>setTimeout(applyAddr, 0));
+ }
+ const memoEl = document.getElementById('nxf-cx-memo');
+ if(memoEl && !memoEl.dataset.cxBound){
+  memoEl.dataset.cxBound = '1';
+  memoEl.addEventListener('input', ()=>{
+   const clean = String(memoEl.value||'').replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g,'');
+   if(memoEl.value !== clean) memoEl.value = clean;
+   nxfCxEnsureState().memo = clean;
+  });
+ }
+}
+function nxfCxRerender(){
+ const v = $('#view');
+ if(!v) return;
+ v.innerHTML = r100RenderCrypto(storeServiceForKey('crypto') || {key:'crypto', title:'خرید ارز'});
+ setTimeout(nxfCxBindLiveInputs, 0);
+}
+async function nxfCxSubmitOrder(){
+ const cx = nxfCxEnsureState();
+ if(cx.busy) return;
+ const calc = nxfCxCalc(cx);
+ if(!calc.validAmt){ cx.err = `حداقل خرید ${nxfCxFmtCoin(calc.coin.minCoin)} ${calc.coin.symbol} است.`; cx.step = 2; nxfCxRerender(); return; }
+ if(!calc.validAddr){ cx.err = 'لطفاً آدرس کیف پول را وارد کنید.'; cx.step = 2; nxfCxRerender(); return; }
+ cx.busy = true; cx.err = ''; nxfCxRerender();
+ const payLabel = cx.payMethod === 'wallet' ? 'کیف پول نکس‌فای' : (cx.payMethod === 'card_to_card' ? 'کارت به کارت' : 'هماهنگی با پشتیبانی');
+ const reqCode = 'CR-' + String(Date.now()).slice(-6);
+ const msg = [
+  `درخواست خرید ارز (${reqCode})`,
+  `ارز: ${calc.coin.symbol} (${calc.coin.name})`,
+  `شبکه: ${calc.net.id}`,
+  `مقدار: ${nxfCxFmtCoin(calc.coinAmt)} ${calc.coin.symbol}`,
+  `معادل تقریبی: ${formatNumber(calc.tomanAmt)} تومان`,
+  `آدرس واریز: ${calc.addr}`,
+  cx.memo ? `Memo / Tag: ${cx.memo}` : '',
+  `روش پرداخت: ${payLabel}`
+ ].filter(Boolean).join('\n');
+ try{
+  await api('/api/miniapp/support', {
+   method:'POST',
+   body:{
+    subject:`خرید ${nxfCxFmtCoin(calc.coinAmt)} ${calc.coin.symbol} (${calc.net.id})`,
+    message: msg,
+    crypto_meta: {
+     coin: calc.coin.symbol,
+     network: calc.net.id,
+     amount: calc.coinAmt,
+     address: calc.addr,
+     memo: cx.memo || ''
+    }
+   }
+  });
+ }catch(e){
+  cx.busy = false;
+  showToast(e.message || 'خطا در ثبت درخواست');
+  nxfCxRerender();
+  return;
+ }
+ cx.busy = false;
+ cx.submitted = {
+  code: reqCode,
+  coin: calc.coin.symbol,
+  coinName: calc.coin.name,
+  network: calc.net.id,
+  coinAmt: nxfCxFmtCoin(calc.coinAmt),
+  tomanAmt: formatNumber(calc.tomanAmt),
+  addrShort: nxfCxShortAddr(calc.addr),
+  payLabel,
+  icon: calc.coin.icon
+ };
+ cx.step = 4;
+ showToast('درخواست خرید ثبت شد');
+ nxfCxRerender();
+}
+
 function r100RenderCrypto(svc){
- return `<section class="nxf-page nxf-svc-page">${headerTitle('خرید رمز ارز','درخواست خرید TON')}
-  ${r100Hero('crypto','ارز دیجیتال','خرید رمز ارز (TON)','ثبت درخواست خرید Toncoin با بررسی دستی توسط مدیر؛ قیمت زنده و انتقال خودکار فعال نیستند.','special/crypto-coins.webp')}
-  <div class="nxf-ton-panel">
-   <div class="nxf-ton-panel-title">وضعیت سرویس خرید TON</div>
-   <p>در نسخه فعلی، ثبت درخواست خرید TON از طریق منوی اصلی ربات تلگرام انجام می‌شود تا آدرس کیف پول و مبلغ پیش از پرداخت توسط مدیر بررسی شود.</p>
-   <div class="nxf-ton-status-grid">
-    <div><small>قیمت زنده</small><strong>فعال نیست</strong></div>
-    <div><small>پرداخت و انتقال</small><strong>بررسی دستی</strong></div>
-    <div><small>پیگیری</small><strong>بخش سفارش‌ها</strong></div>
-   </div>
-   <div class="nxf-order-summary-actions" style="margin-top:12px">
-    <button type="button" class="nxf-primary" data-action="return-to-bot">ثبت درخواست در ربات</button>
-    <button type="button" class="nxf-secondary" data-action="loyalty-open-page" data-page="orders">پیگیری درخواست‌های من</button>
-   </div>
+ const cx = nxfCxEnsureState();
+ const calc = nxfCxCalc(cx);
+ const boltIcon = imagePath('icons/premium/prem-bolt.webp');
+ const backBtn = `<div class="nxf-px-top-only">
+  <button type="button" class="nxf-px-back" data-action="back" aria-label="بازگشت">
+   <span class="nxf-px-back-chev" aria-hidden="true">${icons.back}</span>
+   <span>بازگشت</span>
+  </button>
+  <span class="nxf-cx-page-pill">خرید ارز</span>
+ </div>`;
+
+ const stepNum = cx.step === 4 ? 3 : cx.step;
+ const stepper = cx.step === 4 ? '' : `<div class="nxf-cx-stepper" aria-label="مراحل خرید">
+  <button type="button" class="nxf-cx-step ${stepNum===1?'is-active':(stepNum>1?'is-done':'')}" data-action="cx-goto-step" data-step="1">
+   <span class="nxf-cx-step-dot">${stepNum>1?'✓':'۱'}</span>
+   <span>انتخاب ارز</span>
+  </button>
+  <span class="nxf-cx-step-line ${stepNum>=2?'is-done':''}"></span>
+  <button type="button" class="nxf-cx-step ${stepNum===2?'is-active':(stepNum>2?'is-done':'')}" data-action="cx-goto-step" data-step="2">
+   <span class="nxf-cx-step-dot">${stepNum>2?'✓':'۲'}</span>
+   <span>مقدار و آدرس</span>
+  </button>
+  <span class="nxf-cx-step-line ${stepNum>=3?'is-done':''}"></span>
+  <button type="button" class="nxf-cx-step ${stepNum===3?'is-active':''}" data-action="cx-goto-step" data-step="3">
+   <span class="nxf-cx-step-dot">۳</span>
+   <span>ثبت نهایی</span>
+  </button>
+ </div>`;
+
+ let body = '';
+ if(cx.step === 1){
+  body = `<div class="nxf-cx-head-note">
+   <h2>ارز مورد نظر را انتخاب کنید</h2>
   </div>
- </section>`;
+  <div class="nxf-cx-coin-grid">
+   ${NXF_CRYPTO_COINS.map(c=>{
+    const isSel = c.key === cx.coin;
+    return `<button type="button" class="nxf-px-card nxf-cx-coin-card ${c.theme} ${isSel?'is-selected':''}" data-action="cx-pick-coin" data-coin="${c.key}">
+     <span class="nxf-cx-coin-tag">${c.tag}</span>
+     ${isSel?'<span class="nxf-cx-sel-check" aria-hidden="true">✓</span>':''}
+     <div class="nxf-cx-icon-wrap"><span class="nxf-cx-icon-glow"></span><img class="nxf-px-anim-box" src="${imagePath(c.icon)}" alt="${c.symbol}" loading="eager" decoding="async"></div>
+     <strong class="nxf-cx-sym">${c.symbol}</strong>
+     <small class="nxf-cx-fa">${c.name}</small>
+     <span class="nxf-cx-net-count">${c.networks.length>1?`${formatNumber(c.networks.length)} شبکه`:c.networks[0].id}</span>
+    </button>`;
+   }).join('')}
+  </div>
+  <section class="nxf-cx-card nxf-cx-net-box">
+   <div class="nxf-cx-net-head">
+    <span>شبکه ${calc.coin.symbol}</span>
+    ${calc.net.fee ? `<small>کارمزد: <strong dir="ltr">${calc.net.fee}</strong></small>` : `<small>حداقل: <strong dir="ltr">${nxfCxFmtCoin(calc.coin.minCoin)} ${calc.coin.symbol}</strong></small>`}
+   </div>
+   <div class="nxf-cx-net-pills">
+    ${calc.coin.networks.map(n=>`<button type="button" class="nxf-cx-net-pill ${n.id===calc.net.id?'is-active':''}" data-action="cx-pick-net" data-net="${n.id}" dir="ltr">${n.id}</button>`).join('')}
+   </div>
+  </section>
+  <button type="button" class="nxf-px-btn nxf-px-btn-quick nxf-cx-cta" data-action="cx-next">
+   <img class="nxf-px-btn-ico nxf-px-anim-bolt" src="${boltIcon}" alt="" aria-hidden="true">
+   <span>ادامه با ${calc.coin.symbol}</span>
+  </button>`;
+ } else if(cx.step === 2){
+  const presets = cx.mode === 'toman' ? calc.coin.tomanPresets : calc.coin.presets;
+  const addrCls = calc.addrCheck.state==='ok'?'is-ok':'';
+  const showWarn = calc.addrCheck.state==='warn' && calc.addrCheck.switchTo;
+  body = `<div class="nxf-cx-selected-bar ${calc.coin.theme}">
+   <div class="nxf-cx-sel-info">
+    <img src="${imagePath(calc.coin.icon)}" alt="${calc.coin.symbol}">
+    <div><strong>${calc.coin.symbol} · ${calc.coin.name}</strong><small dir="ltr">${calc.net.id}${calc.net.fee ? ` · ${calc.net.fee}` : ''}</small></div>
+   </div>
+   <button type="button" class="nxf-cx-change-btn" data-action="cx-goto-step" data-step="1">تغییر</button>
+  </div>
+
+  <section class="nxf-cx-card">
+   <div class="nxf-cx-mode-toggle" role="tablist">
+    <button type="button" class="nxf-cx-mode-btn ${cx.mode==='coin'?'is-active':''}" data-action="cx-mode" data-mode="coin">${calc.coin.symbol}</button>
+    <button type="button" class="nxf-cx-mode-btn ${cx.mode==='toman'?'is-active':''}" data-action="cx-mode" data-mode="toman">تومان</button>
+   </div>
+   <div class="nxf-st-input-box ${cx.amount&&!calc.validAmt?'has-error':''}" style="margin-top:10px">
+    <input lang="en" data-en-digits="1" id="nxf-cx-amount" type="text" inputmode="decimal" dir="ltr" value="${escapeHtml(cx.amount)}" placeholder="0" aria-label="مقدار" autocomplete="off">
+    <span class="nxf-st-input-unit">${cx.mode==='toman'?'تومان':calc.coin.symbol}</span>
+   </div>
+   <div class="nxf-cx-presets">
+    ${presets.map(p=>`<button type="button" class="nxf-cx-preset ${Number(nxfCxCleanNum(cx.amount))===p?'is-active':''}" data-action="cx-preset" data-val="${p}">${cx.mode==='toman'?`${formatNumber(p/1000000)}M`:formatNumber(p)}</button>`).join('')}
+   </div>
+   <div class="nxf-cx-est-row">
+    <span>معادل تقریبی</span>
+    <strong id="nxf-cx-est-val" dir="ltr">${cx.mode==='toman'?`≈ ${nxfCxFmtCoin(calc.coinAmt)} ${calc.coin.symbol}`:`≈ ${formatNumber(calc.tomanAmt)} تومان`}</strong>
+   </div>
+  </section>
+
+  <section class="nxf-cx-card nxf-cx-addr-card">
+   <div class="nxf-cx-field-head">
+    <span>آدرس کیف پول</span>
+    <span id="nxf-cx-addr-badge" class="nxf-cx-addr-badge ${addrCls}" dir="ltr">${escapeHtml(calc.net.id)}</span>
+   </div>
+   ${calc.coin.networks.length>1?`<div class="nxf-cx-inline-nets">
+    ${calc.coin.networks.map(n=>`<button type="button" class="nxf-cx-inline-net ${n.id===calc.net.id?'is-active':''}" data-action="cx-pick-net" data-net="${n.id}" dir="ltr">${n.id}</button>`).join('')}
+   </div>`:''}
+   <div id="nxf-cx-addr-box" class="nxf-cx-addr-box ${addrCls}">
+    <input id="nxf-cx-address" type="text" dir="ltr" value="${escapeHtml(cx.address)}" placeholder="${escapeHtml(calc.net.placeholder)}" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text">
+    <button type="button" id="nxf-cx-clear-btn" class="nxf-cx-clear-btn" data-action="cx-clear-addr" aria-label="پاک کردن آدرس" style="display:${calc.addr?'inline-flex':'none'}">×</button>
+    <button type="button" class="nxf-cx-paste-btn" data-action="cx-paste-addr">چسباندن</button>
+   </div>
+   <div id="nxf-cx-addr-status" class="nxf-cx-addr-status" style="display:${showWarn?'flex':'none'}">${showWarn?`<span>${escapeHtml(calc.addrCheck.msg)}</span><button type="button" class="nxf-cx-switch-btn" data-action="cx-switch-net" data-net="${escapeHtml(calc.addrCheck.switchTo)}">تغییر به ${escapeHtml(calc.addrCheck.switchTo)}</button>`:''}</div>
+   ${calc.needsMemo?`<div class="nxf-cx-memo-wrap">
+    <div class="nxf-cx-memo-head"><span>Memo / Tag</span></div>
+    <div class="nxf-cx-memo-box">
+     <input id="nxf-cx-memo" type="text" dir="ltr" value="${escapeHtml(cx.memo)}" placeholder="Memo / Tag" autocomplete="off" spellcheck="false">
+    </div>
+   </div>`:''}
+  </section>
+
+  <div id="nxf-cx-inline-err" class="nxf-cx-err">${cx.err?escapeHtml(cx.err):''}</div>
+  <div class="nxf-px-actions is-wide">
+   <button type="button" class="nxf-px-btn nxf-px-btn-cart" data-action="cx-prev">قبلی</button>
+   <button type="button" class="nxf-px-btn nxf-px-btn-quick" data-action="cx-next">
+    <img class="nxf-px-btn-ico nxf-px-anim-bolt" src="${boltIcon}" alt="" aria-hidden="true">
+    <span>ادامه</span>
+   </button>
+  </div>`;
+ } else if(cx.step === 3){
+  const pays = [
+   {id:'card_to_card', title:'کارت به کارت', sub:'ارسال فیش'},
+   {id:'wallet', title:'کیف پول', sub:'پرداخت آنی'},
+   {id:'manual', title:'پشتیبانی', sub:'هماهنگی مستقیم'}
+  ];
+  body = `<section class="nxf-cx-card nxf-cx-receipt">
+   <div class="nxf-cx-receipt-top">
+    <img src="${imagePath(calc.coin.icon)}" alt="${calc.coin.symbol}">
+    <div>
+     <strong>خرید ${nxfCxFmtCoin(calc.coinAmt)} ${calc.coin.symbol}</strong>
+     <small>شبکه: <span dir="ltr">${calc.net.id}</span></small>
+    </div>
+   </div>
+   <div class="nxf-cx-receipt-rows">
+    <div><span>مقدار</span><strong dir="ltr">${nxfCxFmtCoin(calc.coinAmt)} ${calc.coin.symbol}</strong></div>
+    <div><span>معادل تقریبی</span><strong>${formatNumber(calc.tomanAmt)} تومان</strong></div>
+    ${calc.net.fee ? `<div><span>کارمزد شبکه</span><strong dir="ltr">${calc.net.fee}</strong></div>` : ''}
+    ${cx.memo?`<div><span>Memo / Tag</span><strong dir="ltr" class="is-mono">${escapeHtml(cx.memo)}</strong></div>`:''}
+   </div>
+   <div class="nxf-cx-addr-verify" dir="ltr">${escapeHtml(calc.addr)}</div>
+  </section>
+
+  <section class="nxf-cx-card">
+   <div class="nxf-cx-net-head" style="margin-bottom:8px"><span>روش پرداخت</span></div>
+   <div class="nxf-cx-pay-grid">
+    ${pays.map(p=>`<button type="button" class="nxf-cx-pay-btn ${cx.payMethod===p.id?'is-active':''}" data-action="cx-pay" data-pay="${p.id}">
+     <strong>${p.title}</strong><small>${p.sub}</small>
+    </button>`).join('')}
+   </div>
+  </section>
+
+  <div class="nxf-px-actions is-wide">
+   <button type="button" class="nxf-px-btn nxf-px-btn-cart" data-action="cx-prev" ${cx.busy?'disabled':''}>ویرایش</button>
+   <button type="button" class="nxf-px-btn nxf-px-btn-quick" data-action="cx-submit" ${cx.busy?'disabled':''}>
+    <img class="nxf-px-btn-ico nxf-px-anim-bolt" src="${boltIcon}" alt="" aria-hidden="true">
+    <span>${cx.busy?'در حال ثبت...':'ثبت سفارش'}</span>
+   </button>
+  </div>`;
+ } else if(cx.step === 4 && cx.submitted){
+  const s = cx.submitted;
+  body = `<section class="nxf-cx-card nxf-cx-success">
+   <div class="nxf-cx-success-ring"><img src="${imagePath(s.icon)}" alt="${s.coin}"></div>
+   <h2>سفارش شما ثبت شد</h2>
+   <span class="nxf-cx-code-chip" dir="ltr">${escapeHtml(s.code)}</span>
+   <div class="nxf-cx-receipt-rows" style="margin-top:12px;text-align:right">
+    <div><span>ارز</span><strong dir="ltr">${s.coinAmt} ${s.coin} · ${s.network}</strong></div>
+    <div><span>مبلغ تقریبی</span><strong>${s.tomanAmt} تومان</strong></div>
+    <div><span>آدرس</span><strong dir="ltr" class="is-mono">${escapeHtml(s.addrShort)}</strong></div>
+    <div><span>پرداخت</span><strong>${escapeHtml(s.payLabel)}</strong></div>
+   </div>
+   <div class="nxf-px-actions is-wide" style="margin-top:14px">
+    <button type="button" class="nxf-px-btn nxf-px-btn-cart" data-action="cx-reset">خرید جدید</button>
+    <button type="button" class="nxf-px-btn nxf-px-btn-quick" data-action="loyalty-open-page" data-page="orders">پیگیری سفارش</button>
+   </div>
+  </section>`;
+ }
+
+ return `<section class="nxf-px-page nxf-cx-page">${backBtn}${stepper}${body}</section>`;
 }
 
 async function renderStore(){
@@ -7229,6 +7716,7 @@ async function renderWalletTransfer(){
 }
 
 /* Complete Admin Hub (Catalog + Create Product + Cost/Supplier + Orders + Support + Wallet + Dashboard) */
+
 function renderAdminCatalog(){return renderAdminHub('catalog');}
 async function renderAdminHub(tab){
  state.adminTab=tab||state.adminTab||'catalog';
@@ -8399,8 +8887,8 @@ document.addEventListener('focusout',e=>{if(e.target&&(e.target.id==='nxf-bs-qty
 
  function toEnDigits(str){
   return String(str==null?'':str)
-   .replace(/[0-9]/g,d=>'0123456789'['0123456789'.indexOf(d)])
-   .replace(/[0-9]/g,d=>'0123456789'['0123456789'.indexOf(d)]);
+   .replace(/[۰-۹]/g,d=>'0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)])
+   .replace(/[٠-٩]/g,d=>'0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)]);
  }
  function fmtNum(n){
   const v=Number(n);
