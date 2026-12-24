@@ -1104,8 +1104,8 @@ function announceEntryReady(){
  // the splash for API, catalog, or image requests; warm them in the background.
  window.__NXFAI_ENTRY_APP_READY=true;
  window.dispatchEvent(new Event('nxf:app-ready'));
- try{preloadStartupAssets().catch(error=>console.debug('NEXFAI asset warmup:',error?.message||error))}catch(_){}
- try{warmStartupData().catch(error=>console.debug('NEXFAI data warmup:',error?.message||error))}catch(_){}
+ try{preloadStartupAssets().catch(()=>{})}catch(_){}
+ try{warmStartupData().catch(()=>{})}catch(_){}
 }
 
 function openCart(){if(state.page!=='cart')state.cartReturn={page:state.page||'home',category:state.category||null,productId:state.productId||null};setPage('cart')}
@@ -1219,7 +1219,7 @@ function clickAction(target){const action=target.dataset.action;if(!action)retur
  if(action==='vn-multi-checkout'){r100SubmitVnMultiCheckout();return}
  if(action==='vn-open-order'){const oid=Number(target.dataset.id)||0;state.vnActiveOrderId=oid;state.vnTab='manager';state.vnSessionInfo=null;r100LoadVnInbox(oid);renderStore();return}
  if(action==='vn-close-order'){state.vnActiveOrderId=0;state.vnActiveInbox=null;if(state.vnAutoPollTimer){clearInterval(state.vnAutoPollTimer);state.vnAutoPollTimer=null;state.vnAutoPollOn=false;}renderStore();return}
- if(action==='vn-auto-poll'){state.vnAutoPollOn=!state.vnAutoPollOn;if(state.vnAutoPollTimer){clearInterval(state.vnAutoPollTimer);state.vnAutoPollTimer=null;}if(state.vnAutoPollOn&&state.vnActiveOrderId){state.vnAutoPollTimer=setInterval(()=>r100RefreshVnOtp(state.vnActiveOrderId,true),8000);}renderStore();return}
+ if(action==='vn-auto-poll'){state.vnAutoPollOn=!state.vnAutoPollOn;if(state.vnAutoPollTimer){clearInterval(state.vnAutoPollTimer);state.vnAutoPollTimer=null;}if(state.vnAutoPollOn&&state.vnActiveOrderId){state.vnAutoPollTimer=setInterval(()=>{if(!document.hidden)r100RefreshVnOtp(state.vnActiveOrderId,true);},8000);}renderStore();return}
  if(action==='vn-session-check'||action==='vn-session-logout'){const oid=Number(target.dataset.id)||0;const act=action==='vn-session-logout'?'logout':'check';api(`/api/miniapp/numbers/orders/${oid}/session`,{method:'POST',body:{action:act}}).then(res=>{state.vnSessionInfo=res;showToast(res?.detail||'وضعیت نشست بررسی شد.');renderStore();}).catch(e=>showToast(e.message||'خطا در بررسی نشست'));return}
  if(action==='vn-support-send'){const oid=Number(target.dataset.id)||0;const msg=String($('#nxf-vn-sup-msg')?.value||'').trim();if(msg.length<4){showToast('توضیح مشکل را حداقل در 4 کاراکتر بنویسید.');return;}api(`/api/miniapp/numbers/orders/${oid}/support`,{method:'POST',body:{message:msg}}).then(res=>{showToast(res?.message||'تیکت پشتیبانی ثبت شد.');if($('#nxf-vn-sup-msg'))$('#nxf-vn-sup-msg').value='';}).catch(e=>showToast(e.message||'خطا در ثبت تیکت'));return}
  if(action==='vn-adm-save-settings'){r100SaveVnAdminSettings();return}
@@ -8027,7 +8027,9 @@ window.__NXF_PREVIEW={setPage,getState:()=>state,render,renderAdminHub,openCart,
     }
   };
 
+  let __waitReadyTicks = 0;
   const waitReady = setInterval(() => {
+    if (++__waitReadyTicks > 200 && !window.__NXF_PREVIEW) { clearInterval(waitReady); return; }
     if (!window.__NXF_PREVIEW) return;
     clearInterval(waitReady);
 
@@ -9550,24 +9552,40 @@ document.addEventListener('focusout',e=>{if(e.target&&(e.target.id==='nxf-bs-qty
 /* === NEXFAI INTELLIGENT SALES ASSISTANT V2 END === */
 
 
-/* === NXF ZERO-DELAY ACCOUNT & EARNINGS CACHE SAVER === */
+/* === NXF ZERO-DELAY ACCOUNT & EARNINGS CACHE SAVER (V39 DEBOUNCED) === */
 (function(){
   try {
-    const obs = new MutationObserver(() => {
+    let saveTimer = null;
+    let lastHash = 0;
+    const quickHash = (s) => {
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i += 3) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0) + ':' + s.length;
+    };
+    const saveSnapshot = () => {
+      saveTimer = null;
+      if (document.hidden) return;
       try {
         const v = document.getElementById('view');
         if (!v) return;
+        if (!v.querySelector('.nxf-ref-page, .nxf-ref-friend, .nxf-ref-hero')) return;
         const html = v.innerHTML || '';
-        if ((html.includes('nxf-ref-page') || html.includes('nxf-ref-friend') || html.includes('nxf-ref-hero')) && !html.includes('در حال دریافت')) {
-          localStorage.setItem('nxf_swr_v1_earnings_html', html);
-        }
+        if (!html || html.includes('در حال دریافت')) return;
+        const h = quickHash(html);
+        if (h === lastHash) return;
+        lastHash = h;
+        localStorage.setItem('nxf_swr_v1_earnings_html', html);
       } catch(_e){}
+    };
+    const obs = new MutationObserver(() => {
+      if (saveTimer) return;
+      saveTimer = setTimeout(saveSnapshot, 350);
     });
-    const startObs = () => {
+    const startObs = (tries) => {
       const v = document.getElementById('view');
       if (v) obs.observe(v, { childList: true });
-      else setTimeout(startObs, 200);
+      else if ((tries || 0) < 25) setTimeout(() => startObs((tries || 0) + 1), 200);
     };
-    startObs();
+    startObs(0);
   } catch(_e){}
 })();
